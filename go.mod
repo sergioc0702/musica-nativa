@@ -9,6 +9,7 @@ require (
 	github.com/gopxl/beep v1.4.1
 	github.com/tc-hib/winres v0.3.1
 	github.com/wailsapp/wails/v3 v3.1.0
+	github.com/xiaowumin-mark/smtc-suite-go v0.2.1-0.20260628163119-d4b614a094ec
 	modernc.org/sqlite v1.62.0
 )
 

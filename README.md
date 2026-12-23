@@ -13,6 +13,7 @@ Reproductor de escritorio para escuchar música guardada en tu PC. Incluye bibli
 - Incluye tres temas y un editor para guardar colores e imagen de fondo.
 - Usa salida WASAPI compartida de forma predeterminada. El modo exclusivo es opcional y puede volver a compartido si el dispositivo no lo admite.
 - Muestra la letra de la canción, sincronizada letra por letra cuando tiene tiempos. La toma de un `.lrc` junto a la canción, de las etiquetas del archivo o de [LRCLIB](https://lrclib.net) (se puede apagar en Ajustes), y también puedes añadirla a mano. Se abre con el botón de la barra del reproductor o con la tecla L.
+- Publica la canción activa (título, artista, portada si está disponible y progreso) en los controles multimedia del sistema de Windows (SMTC). Permite reproducir, pausar y cambiar de canción desde aplicaciones compatibles como Frame-Rust y desde los controles multimedia de Windows.
 - Incluye un ecualizador de 10 bandas con preajustes, que se oye al instante. Se abre desde la barra del reproductor o con la tecla E, y está apagado de forma predeterminada.
 
 ## Instalar en Windows
@@ -76,3 +77,16 @@ La base de datos, las preferencias, los temas y los metadatos de la biblioteca s
 ## Tecnologías
 
 Go y Wails 3; React, TypeScript, Tailwind CSS y Motion; malgo/miniaudio para salida WASAPI; SQLite para la biblioteca y las playlists.
+
+### Prueba de integración multimedia en Windows
+
+En Frame-Rust, elige **Música → Reproductor → Cualquier aplicación** y reproduce una canción en Música Nativa. La información procede de Windows, sin activar una API web ni cambiar el motor WASAPI.
+Para verificar la integración real en una sesión interactiva de Windows, con salida de audio compartida:
+
+```powershell
+$env:MUSICA_NATIVA_SMTC_TEST = '1'
+go test -run '^TestWindowsMediaSessionEndToEnd$' -v .
+Remove-Item Env:MUSICA_NATIVA_SMTC_TEST
+```
+
+La prueba usa una biblioteca temporal y archivos WAV silenciosos. Las pruebas habituales no necesitan una sesión multimedia interactiva. La integración usa [smtc-suite-go](https://github.com/xiaowumin-mark/smtc-suite-go/tree/d4b614a094ec3955247987747faea1aeae083318) (MIT), fijada en go.mod. Si Windows no permite publicar la sesión, Música Nativa continúa reproduciendo audio normalmente.

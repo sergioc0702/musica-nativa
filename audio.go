@@ -491,6 +491,15 @@ func (p *AudioPlayer) Toggle() bool {
 	return p.playing
 }
 
+// setPlayingForPath applies an explicit media command only to the current track.
+func (p *AudioPlayer) setPlayingForPath(path string, playing bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if path != "" && p.path == path {
+		p.playing = playing
+	}
+}
+
 func (p *AudioPlayer) Pause() {
 	p.mu.Lock()
 	p.playing = false

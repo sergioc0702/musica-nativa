@@ -75,6 +75,8 @@ type LibraryService struct {
 	plays       playCounter
 	resumeSaved time.Time
 	updates     updateSource
+	mediaCancel context.CancelFunc
+	mediaDone   chan struct{}
 }
 
 func NewLibraryService(store *Store, player *AudioPlayer) *LibraryService {
@@ -111,10 +113,20 @@ func (s *LibraryService) ServiceStartup(ctx context.Context, _ application.Servi
 		s.startScan()
 	}
 	go s.playbackEvents(ctx)
+	if s.app != nil {
+		mediaCtx, cancel := context.WithCancel(ctx)
+		s.mediaCancel = cancel
+		s.mediaDone = make(chan struct{})
+		go s.runMediaSession(mediaCtx)
+	}
 	return nil
 }
 
 func (s *LibraryService) ServiceShutdown() error {
+	if s.mediaCancel != nil {
+		s.mediaCancel()
+		<-s.mediaDone
+	}
 	s.stopScanning()
 	s.player.Close()
 	return s.store.Close()
