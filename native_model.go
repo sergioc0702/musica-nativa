@@ -10,7 +10,6 @@ import (
 	"gioui.org/op/paint"
 	"github.com/nfnt/resize"
 	"image"
-	"log"
 	"musica-nativa/internal/library"
 	"os"
 	"path/filepath"
@@ -90,7 +89,8 @@ func (b *bridge) run() {
 	defer close(b.done)
 	dir, err := os.UserConfigDir()
 	if err != nil {
-		log.Fatal(err)
+		b.reportStartupError(err)
+		return
 	}
 	profile := filepath.Join(dir, "MusicaNativaGio", "library.db")
 	if slices.Contains(os.Args[1:], "--import-stable") {
@@ -106,7 +106,8 @@ func (b *bridge) run() {
 	}
 	db, err := OpenStore(profile)
 	if err != nil {
-		log.Fatal(err)
+		b.reportStartupError(err)
+		return
 	}
 	s := NewLibraryService(db, NewAudioPlayer())
 	b.service = s
@@ -141,7 +142,10 @@ func (b *bridge) run() {
 		}
 	}
 	if err = s.startup(ctx); err != nil {
-		log.Fatal(err)
+		cancel()
+		_ = s.ServiceShutdown()
+		b.reportStartupError(err)
+		return
 	}
 	if h, e := s.ListeningHistory(); e == nil {
 		b.publishHistory(h)
@@ -233,6 +237,14 @@ func (b *bridge) publishHistory(h ListeningHistory) {
 		case b.historyUpdates <- h:
 		default:
 		}
+	}
+	b.Invalidate()
+}
+
+func (b *bridge) reportStartupError(err error) {
+	select {
+	case b.errors <- fmt.Errorf("No se pudo abrir Música Nativa: %w", err):
+	default:
 	}
 	b.Invalidate()
 }

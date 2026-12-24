@@ -225,6 +225,12 @@ func (u *ui) draw(g ctx) PlaybackState {
 		u.homeExtras(g, x, 250+size+38, cw, bottom-(250+size+38))
 	} else if len(u.rows) > 0 {
 		u.table(g, x, 195, cw, bottom-195, p)
+	} else if (u.page == "Inicio" || u.page == "Canciones") && len(u.library.Tracks) == 0 {
+		u.label(g, x, 195, cw, 42, 22, "Tu biblioteca está vacía", fg, true)
+		u.label(g, x, 242, cw, 32, 15, "Añade una carpeta local para comenzar.", muted, false)
+		if u.button(g, "empty-add", x, 286, min(cw, 210), 40, icons.ContentAdd, "Añadir música", coral) {
+			u.chooseFolder()
+		}
 	}
 	u.label(g, rx, 13, rw, 40, 21, "Reproduciendo", fg, true)
 	size := min(rw-20, max(105, bottom-340))

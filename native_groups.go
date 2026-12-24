@@ -5,7 +5,6 @@ package main
 import (
 	"fmt"
 	"gioui.org/widget/material"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
 	"sort"
 	"strings"
@@ -85,9 +84,18 @@ func (u *ui) groupPanel(g ctx, x, y, w, h int) {
 				display += " · " + item.artist
 			}
 			display += fmt.Sprintf(" · %d canciones", len(item.tracks))
-			if u.button(g, fmt.Sprint("group:", item.key), 0, 2, w-15, 66, icons.AVAlbum, display, line) {
+			if u.button(g, fmt.Sprint("group:", item.key), 0, 2, w-15, 66, nil, "", line, display) {
 				u.openNativeGroup(item, u.page == "Álbumes")
 			}
+			if len(item.tracks) > 0 {
+				u.art(g, 8, 8, 54, item.tracks[0])
+			}
+			u.label(g, 74, 5, w-100, 34, 17, item.name, fg, true)
+			detail := fmt.Sprintf("%d canciones", len(item.tracks))
+			if u.page == "Álbumes" {
+				detail = item.artist + " · " + detail
+			}
+			u.label(g, 74, 36, w-100, 25, 13, detail, muted, false)
 			return dim{Size: image.Pt(px(g, w-14), px(g, 72))}
 		})
 	})
