@@ -15,6 +15,7 @@ Reproductor de escritorio para escuchar música guardada en tu PC. Incluye bibli
 - Muestra la letra de la canción, sincronizada letra por letra cuando tiene tiempos. La toma de un `.lrc` junto a la canción, de las etiquetas del archivo o de [LRCLIB](https://lrclib.net) (se puede apagar en Ajustes), y también puedes añadirla a mano. Se abre con el botón de la barra del reproductor o con la tecla L.
 - Publica la canción activa (título, artista, portada si está disponible y progreso) en los controles multimedia del sistema de Windows (SMTC). Permite reproducir, pausar y cambiar de canción desde aplicaciones compatibles como Frame-Rust y desde los controles multimedia de Windows.
 - En **Ajustes → Letras → Buscar en toda la biblioteca**, puedes buscar las letras sincronizadas pendientes en segundo plano y cancelar cuando quieras. Las coincidencias estrictas por título, artista y duración se guardan localmente; no se sustituyen las letras manuales ni se modifican archivos de audio. Respeta la opción de búsqueda en internet y las búsquedas recientes.
+- Desde la vista de letras, **Sincronizar** permite pegar texto, marcar el inicio de líneas o palabras según el tiempo de reproducción, ajustar marcas y desfase global, previsualizar y guardar. La exportación opcional en LRC no modifica el audio ni sobrescribe archivos existentes.
 - Incluye un ecualizador de 10 bandas con preajustes, que se oye al instante. Se abre desde la barra del reproductor o con la tecla E, y está apagado de forma predeterminada.
 
 ## Instalar en Windows

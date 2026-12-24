@@ -63,6 +63,15 @@ export function DeletePlaylist(id: string): $CancellablePromise<void> {
     return $Call.ByID(2018893399, id);
 }
 
+/**
+ * ExportSyncedLyrics opens a save dialog for an optional, portable LRC copy.
+ * The user chooses the path. Existing files (including an existing sidecar)
+ * are not overwritten and the audio itself is never modified.
+ */
+export function ExportSyncedLyrics(trackID: string, text: string): $CancellablePromise<boolean> {
+    return $Call.ByID(3700546530, trackID, text);
+}
+
 export function GetPlaylistTracks(playlistID: string): $CancellablePromise<library$0.Track[]> {
     return $Call.ByID(4244880336, playlistID).then(($result: any) => {
         return $$createType6($result);
