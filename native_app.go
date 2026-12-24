@@ -25,13 +25,18 @@ type ui struct {
 	*bridge
 	th                               *material.Theme
 	library                          AppState
+	libraryLoaded                    bool
+	folderRemove                     string
+	extraList                        widget.List
 	history                          ListeningHistory
+	scanProgress                     ScanProgress
 	all, rows, queue                 []song
 	byID                             map[string]song
 	list                             widget.List
 	search                           widget.Editor
 	seek, volume                     widget.Float
 	buttons                          map[string]*widget.Clickable
+	usedButtons                      map[string]struct{}
 	cache                            map[coverKey]paint.ImageOp
 	pending                          map[coverKey]bool
 	fifo                             []coverKey
@@ -68,7 +73,7 @@ func main() {
 	go func() {
 		w := new(app.Window)
 		w.Option(app.Title("Música Nativa · Gio"), app.Size(1280, 760), app.MinSize(900, 560), app.Maximized.Option())
-		b := &bridge{Window: w, jobs: make(chan command, 64), images: make(chan coverKey, 32), results: make(chan cover, 32), refresh: make(chan bool, 1), states: make(chan AppState, 2), historyUpdates: make(chan ListeningHistory, 1), errors: make(chan error, 4), stop: make(chan struct{}), done: make(chan struct{})}
+		b := &bridge{Window: w, jobs: make(chan command, 64), images: make(chan coverKey, 32), results: make(chan cover, 32), refresh: make(chan bool, 1), states: make(chan AppState, 2), historyUpdates: make(chan ListeningHistory, 1), scanUpdates: make(chan ScanProgress, 1), errors: make(chan error, 4), stop: make(chan struct{}), done: make(chan struct{})}
 		u := &ui{bridge: b, th: material.NewTheme(), page: "Inicio", buttons: map[string]*widget.Clickable{}, cache: map[coverKey]paint.ImageOp{}, pending: map[coverKey]bool{}, bench: make(chan string, 4)}
 		u.th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(gofont.Collection()))
 		u.list.Axis = layout.Vertical
@@ -79,6 +84,7 @@ func main() {
 		u.lyricResults = make(chan nativeLyricResult, 4)
 		u.lyricList.Axis = layout.Vertical
 		u.groupList.Axis = layout.Vertical
+		u.extraList.Axis = layout.Vertical
 		u.lyricActive = -1
 		u.search.SingleLine = true
 		probeEnabled := os.Getenv("MN_GIO_PROBE") == "1"
@@ -115,11 +121,20 @@ func main() {
 				} else {
 					u.keys(g)
 				}
+				if u.usedButtons == nil {
+					u.usedButtons = make(map[string]struct{})
+				}
+				clear(u.usedButtons)
 				p := u.draw(g)
+				for id := range u.buttons {
+					if _, ok := u.usedButtons[id]; !ok {
+						delete(u.buttons, id)
+					}
+				}
 				e.Frame(g.Ops)
 				frames++
 				if cmd != "" {
-					json.NewEncoder(os.Stdout).Encode([]any{cmd, len(u.rows), u.list.Position.First, u.list.Position.Count, u.selected, p.Path, p.IsPlaying, p.PositionMs, p.Volume, u.msg, len(u.queue), e.Size, frames, u.page, u.query, len(u.library.Tracks)})
+					json.NewEncoder(os.Stdout).Encode([]any{cmd, len(u.rows), u.list.Position.First, u.list.Position.Count, u.selected, p.Path, p.IsPlaying, p.PositionMs, p.Volume, u.msg, len(u.queue), e.Size, frames, u.page, u.query, len(u.library.Tracks), p.EqualizerOn, p.Equalizer, nativeTrackIDs(u.queue), u.scanProgress.Phase})
 				}
 			}
 		}
@@ -129,10 +144,13 @@ func main() {
 func (u *ui) drain() {
 	for {
 		select {
+		case scan := <-u.scanUpdates:
+			u.scanProgress = scan
 		case h := <-u.historyUpdates:
 			u.history = h
 		case a := <-u.states:
 			u.library = a
+			u.libraryLoaded = true
 			for _, t := range a.Themes {
 				if t.ID == a.ActiveTheme {
 					bg = parseInk(t.Background, bg)
@@ -193,6 +211,8 @@ func (u *ui) navigate(page string) {
 	u.msg = ""
 	if u.page != page {
 		u.confirmPlaylistDelete = false
+		u.folderRemove = ""
+		u.extraList.ScrollTo(0)
 	}
 	u.page = page
 	u.all = u.library.Tracks
@@ -212,7 +232,7 @@ func (u *ui) navigate(page string) {
 		}
 	case "Cola":
 		u.all = u.queue
-	case "Ajustes", "Playlists", "Letras":
+	case "Ajustes", "Playlists", "Letras", "Carpetas", "Ecualizador", "Atajos", "Diagnóstico":
 		u.all = nil
 	case "Lista":
 		u.all = u.playlistRows
@@ -264,6 +284,10 @@ func (u *ui) play(i int) {
 		return
 	}
 	u.selected = i
+	if u.page == "Cola" {
+		u.playNativeQueueAt(i)
+		return
+	}
 	rows := u.rows
 	u.send(func(s *LibraryService) error {
 		ids := make([]string, 0, len(rows))
@@ -285,6 +309,9 @@ func (u *ui) play(i int) {
 	u.queueDirty = true
 }
 func (u *ui) control(a string, n int) {
+	if !u.libraryLoaded {
+		return
+	}
 	if a == "toggle" && u.library.Tracks != nil && u.service.player.State().Path == "" {
 		u.play(u.selected)
 		return
@@ -327,6 +354,9 @@ func (u *ui) keys(g layout.Context) {
 			}
 			return
 		}
+		if u.handleNativeExtraKeys(g) {
+			continue
+		}
 		for _, b := range u.buttons {
 			if g.Focused(b) {
 				if _, ok := g.Event(key.Filter{Name: key.NameEscape}); ok {
@@ -350,6 +380,14 @@ func (u *ui) keys(g layout.Context) {
 		if e.Name == key.NameEscape {
 			g.Execute(key.FocusCmd{})
 			u.search.SetText("")
+			switch u.page {
+			case "Atajos", "Carpetas", "Ecualizador":
+				u.navigate("Ajustes")
+			case "Cola":
+				u.navigate("Canciones")
+			default:
+				u.filter()
+			}
 			u.msg = ""
 			continue
 		}
@@ -388,6 +426,17 @@ func (u *ui) probe(line string) {
 	case "group":
 		if n >= 0 && n < len(u.groups) && (u.page == "Álbumes" || u.page == "Artistas") {
 			u.openNativeGroup(u.groups[n], u.page == "Álbumes")
+		}
+	case "eq-preset":
+		u.setNativePreset(v)
+	case "queue-edit":
+		u.queueEdit(v)
+	case "folder-remove":
+		for _, path := range u.library.Folders {
+			if path == v {
+				u.removeNativeFolder(path)
+				break
+			}
 		}
 	case "favorite":
 		if n >= 0 && n < len(u.rows) {

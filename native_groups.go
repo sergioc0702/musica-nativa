@@ -85,7 +85,7 @@ func (u *ui) groupPanel(g ctx, x, y, w, h int) {
 				display += " · " + item.artist
 			}
 			display += fmt.Sprintf(" · %d canciones", len(item.tracks))
-			if u.button(g, fmt.Sprint("group", i%128), 0, 2, w-15, 66, icons.AVAlbum, display, line) {
+			if u.button(g, fmt.Sprint("group:", item.key), 0, 2, w-15, 66, icons.AVAlbum, display, line) {
 				u.openNativeGroup(item, u.page == "Álbumes")
 			}
 			return dim{Size: image.Pt(px(g, w-14), px(g, 72))}

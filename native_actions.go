@@ -169,6 +169,13 @@ func (u *ui) settingsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		m, dev := mode, p.DeviceID
 		rows = append(rows, entry{label, func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(m, dev); return nil }) }, -1})
 	}
+	rows = append(rows, entry{"Dispositivo: predeterminado de Windows", func() {
+		mode := p.OutputMode
+		if mode == "" {
+			mode = "shared"
+		}
+		u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, ""); return nil })
+	}, -1})
 	for _, d := range u.library.OutputDevices {
 		label := "Dispositivo: " + d.Name
 		if d.ID == p.DeviceID {
@@ -177,50 +184,15 @@ func (u *ui) settingsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		mode, id := p.OutputMode, d.ID
 		rows = append(rows, entry{label, func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, id); return nil }) }, -1})
 	}
-	eqLabel := "Activar ecualizador"
-	if p.EqualizerOn {
-		eqLabel = "Desactivar ecualizador"
-	}
-	rows = append(rows, entry{eqLabel, func() {
-		on, bands := !p.EqualizerOn, append([]float64(nil), p.Equalizer...)
-		u.send(func(s *LibraryService) error { s.SetEqualizer(on, bands); return nil })
-	}, -1})
-	if len(p.Equalizer) == 10 {
-		for i, f := range []string{"31 Hz", "62 Hz", "125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz", "8 kHz", "16 kHz"} {
-			rows = append(rows, entry{f, nil, i})
-		}
-	}
+	rows = append(rows, entry{"Gestionar carpetas", func() { u.navigate("Carpetas") }, -1})
+	rows = append(rows, entry{"Ecualizador y preajustes", func() { u.navigate("Ecualizador") }, -1})
+	rows = append(rows, entry{"Diagnóstico y escaneo", func() { u.navigate("Diagnóstico") }, -1})
+	rows = append(rows, entry{"Atajos de teclado", func() { u.navigate("Atajos") }, -1})
 	area(g, x, y, w, h, func(g ctx) {
 		material.List(u.th, &u.settingsList).Layout(g, len(rows), func(g ctx, i int) dim {
 			row := rows[i]
-			if row.eq < 0 {
-				if u.button(g, fmt.Sprint("setting", i), 0, 2, w-15, 42, nil, row.label, line) {
-					row.action()
-				}
-			} else {
-				b := row.eq
-				u.label(g, 6, 0, 80, 42, 14, row.label, fg, true)
-				v := &u.eqSliders[b]
-				area(g, 94, 0, w-200, 42, func(g ctx) {
-					if v.Update(g) {
-						gain := float64(v.Value)*24 - 12
-						u.send(func(s *LibraryService) error {
-							state := s.player.State()
-							if len(state.Equalizer) != 10 {
-								return fmt.Errorf("ecualizador no disponible")
-							}
-							state.Equalizer[b] = gain
-							s.SetEqualizer(state.EqualizerOn, state.Equalizer)
-							return nil
-						})
-					} else if !v.Dragging() {
-						v.Value = float32((p.Equalizer[b] + 12) / 24)
-					}
-					slider := material.Slider(u.th, v)
-					slider.Color = coral
-					slider.Layout(g)
-				})
-				u.label(g, w-95, 0, 78, 42, 14, fmt.Sprintf("%+.1f dB", p.Equalizer[b]), muted, false)
+			if u.button(g, fmt.Sprint("setting", i), 0, 2, w-15, 42, nil, row.label, line) {
+				row.action()
 			}
 			return dim{Size: imagePoint(px(g, w-14), px(g, 48))}
 		})

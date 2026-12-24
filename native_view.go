@@ -25,7 +25,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 	paint.Fill(g.Ops, bg)
 	box(g, 0, 0, left, H, 0, panel)
 	box(g, W-right, 0, right, H, 0, panel)
-	if u.library.Tracks == nil {
+	if !u.libraryLoaded {
 		u.label(g, x, 40, cw, 50, 22, "Abriendo biblioteca…", fg, true)
 		return PlaybackState{}
 	}
@@ -42,8 +42,10 @@ func (u *ui) draw(g ctx) PlaybackState {
 		u.lastPath = p.Path
 		u.queueDirty = false
 		if u.page == "Cola" && !sameOrder(old, u.queue) {
+			selected := u.selected
 			u.all = u.queue
 			u.filter()
+			u.selectRow(selected)
 		}
 	}
 	var cur song
@@ -131,11 +133,14 @@ func (u *ui) draw(g ctx) PlaybackState {
 	if u.page == "Ajustes" {
 		info = "Biblioteca, audio y apariencia"
 	}
+	if u.scanProgress.Phase != "" && u.scanProgress.Phase != "done" && u.msg == "" {
+		info = fmt.Sprintf("Escaneando: %d pistas", u.scanProgress.Discovered)
+	}
 	if u.msg != "" {
 		info = u.msg
 	}
 	u.label(g, x, 108, cw, 24, 14, info, muted, false)
-	if len(u.rows) > 0 {
+	if len(u.rows) > 0 && u.page != "Cola" {
 		if u.button(g, "playall", x, 143, 180, 38, icons.AVPlayArrow, "Reproducir todo", coral) {
 			u.play(0)
 		}
@@ -168,6 +173,16 @@ func (u *ui) draw(g ctx) PlaybackState {
 		u.playlistsPanel(g, x, 143, cw, bottom-143)
 	} else if u.page == "Letras" {
 		u.lyricsPanel(g, x, 143, cw, bottom-143, p)
+	} else if u.page == "Carpetas" {
+		u.folderPanel(g, x, 143, cw, bottom-143)
+	} else if u.page == "Ecualizador" {
+		u.equalizerPanel(g, x, 143, cw, bottom-143, p)
+	} else if u.page == "Diagnóstico" {
+		u.diagnosticPanel(g, x, 143, cw, bottom-143, p)
+	} else if u.page == "Atajos" {
+		u.shortcutsPanel(g, x, 143, cw, bottom-143)
+	} else if u.page == "Cola" {
+		u.queuePanel(g, x, 143, cw, bottom-143, p)
 	} else if u.page == "Ajustes" {
 		u.settingsPanel(g, x, 143, cw, bottom-143, p)
 	} else if u.page == "Lista" {
@@ -194,7 +209,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 			xx := x + i*(size+14)
 			u.artSize(g, xx, 248, size, t, 256)
 			u.label(g, xx, 250+size, size, 29, 14, t.Album, fg, true)
-			if u.button(g, fmt.Sprint("album", i), xx, 248, size, size, nil, "", ink{}) {
+			if u.button(g, fmt.Sprint("album", i), xx, 248, size, size, nil, "", ink{}, t.Album) {
 				u.play(j)
 			}
 			i++
@@ -292,8 +307,12 @@ func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
 			} else if i == u.selected {
 				fill = line
 			}
-			if u.button(g, fmt.Sprint("row", i%128), 0, 1, w-14, 47, nil, "", fill) {
-				u.play(i)
+			if u.button(g, fmt.Sprintf("row:%d:%s", i, t.ID), 0, 1, w-14, 47, nil, "", fill, t.Title+" — "+t.Artist) {
+				if u.page == "Cola" {
+					u.selectRow(i)
+				} else {
+					u.play(i)
+				}
 			}
 			box(g, 0, 49, w-14, 1, 0, line)
 			if t.Path == p.Path {

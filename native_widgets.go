@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"gioui.org/font"
 	"gioui.org/io/pointer"
+	"gioui.org/io/semantic"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -66,7 +67,11 @@ func icon(g ctx, x, y, size int, data []byte, c ink) {
 	}
 	area(g, x, y, size, size, func(g ctx) { ic.Layout(g, c) })
 }
-func (u *ui) button(g ctx, id string, x, y, w, h int, data []byte, title string, fill ink) bool {
+func (u *ui) button(g ctx, id string, x, y, w, h int, data []byte, title string, fill ink, names ...string) bool {
+	if u.usedButtons == nil {
+		u.usedButtons = make(map[string]struct{})
+	}
+	u.usedButtons[id] = struct{}{}
 	b := u.buttons[id]
 	if b == nil {
 		b = new(widget.Clickable)
@@ -76,6 +81,15 @@ func (u *ui) button(g ctx, id string, x, y, w, h int, data []byte, title string,
 	area(g, x, y, w, h, func(g ctx) {
 		b.Layout(g, func(g ctx) dim {
 			pointer.CursorPointer.Add(g.Ops)
+			label := title
+			if len(names) > 0 && names[0] != "" {
+				label = names[0]
+			}
+			if label == "" {
+				label = nativeButtonLabel(id)
+			}
+			semantic.LabelOp(label).Add(g.Ops)
+			semantic.ClassOp(semantic.Button).Add(g.Ops)
 			c := fg
 			r := 8
 			if fill == coral {
@@ -155,4 +169,25 @@ func parseInk(s string, fallback ink) ink {
 		return rgb(v)
 	}
 	return fallback
+}
+
+func nativeButtonLabel(id string) string {
+	switch id {
+	case "heart":
+		return "Marcar o quitar favorito"
+	case "addqueue":
+		return "Añadir a cola"
+	case "addtoplaylist":
+		return "Añadir a playlist"
+	case "repeat":
+		return "Cambiar repetición"
+	case "prev":
+		return "Canción anterior"
+	case "next":
+		return "Siguiente canción"
+	case "toggle":
+		return "Reproducir o pausar"
+	default:
+		return id
+	}
 }

@@ -73,6 +73,7 @@ type bridge struct {
 	refresh        chan bool
 	states         chan AppState
 	historyUpdates chan ListeningHistory
+	scanUpdates    chan ScanProgress
 	errors         chan error
 	stop           chan struct{}
 	done           chan struct{}
@@ -111,8 +112,23 @@ func (b *bridge) run() {
 	b.service = s
 	ctx, cancel := context.WithCancel(context.Background())
 	s.emit = func(name string, v any) {
-		if p, ok := v.(ScanProgress); ok && p.Phase == "done" {
-			b.reload()
+		if p, ok := v.(ScanProgress); ok {
+			select {
+			case b.scanUpdates <- p:
+			default:
+				select {
+				case <-b.scanUpdates:
+				default:
+				}
+				select {
+				case b.scanUpdates <- p:
+				default:
+				}
+			}
+			if p.Phase == "done" {
+				b.reload()
+			}
+			b.Invalidate()
 		}
 		if h, ok := v.(ListeningHistory); ok {
 			b.publishHistory(h)
