@@ -96,3 +96,5 @@ La prueba usa una biblioteca temporal y archivos WAV silenciosos. Las pruebas ha
 ## Edición nativa Gio (en desarrollo)
 
 La interfaz nativa se puede construir con `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1`. Utiliza un perfil separado y todavía no reemplaza la edición estable. Consulta [migración a Gio](docs/performance/gio-migracion.md) para la importación explícita del perfil y las limitaciones.
+
+El candidato nativo completo y su instalador separado se describen en [dictamen de migración Gio](docs/performance/gio-candidato-integrado.md). Usa el flujo de candidato sin publicación para validar los artefactos.

@@ -1,0 +1,50 @@
+name: Candidato Gio (sin publicar)
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '**.go'
+      - 'go.mod'
+      - 'go.sum'
+      - 'scripts/**'
+      - 'third_party/**'
+      - '.github/workflows/native-candidate.yml'
+permissions:
+  contents: read
+concurrency:
+  group: native-candidate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc
+          path-type: inherit
+      - name: Usar MinGW-w64
+        shell: pwsh
+        run: Add-Content -Path $env:GITHUB_PATH -Value "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin"
+      - name: Compilar y probar Gio
+        shell: powershell
+        run: .\scripts\build-native.ps1
+      - name: Prueba aislada de instalacion
+        shell: powershell
+        run: .\scripts\test-native-install.ps1 -Executable (Join-Path (Get-Location) 'bin\musica-nativa-gio.exe')
+      - name: Preparar archivos sin publicar
+        shell: powershell
+        run: |
+          $version = (Select-String -Path version.go -Pattern 'appVersion = "([^"]+)"').Matches[0].Groups[1].Value
+          .\scripts\prepare-native-release.ps1 -Version $version -SkipBuild
+      - uses: actions/upload-artifact@v7
+        with:
+          name: musica-nativa-gio-candidate-${{ github.sha }}
+          path: bin/native-releases/
+          if-no-files-found: error
+          retention-days: 14

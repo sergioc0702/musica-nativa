@@ -39,3 +39,13 @@ tasks:
     cmds:
       - go test -tags gio ./...
       - go vet -tags gio ./...
+
+  native:package:
+    summary: Creates an isolated native Gio installer without publishing
+    cmds:
+      - powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-native.ps1
+
+  native:verify-install:
+    deps: [native:build]
+    cmds:
+      - powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-native-install.ps1 -Executable bin/musica-nativa-gio.exe
