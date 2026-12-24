@@ -149,6 +149,7 @@ func (u *ui) settingsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		eq     int
 	}
 	var rows []entry
+	rows = append(rows, entry{"Letras: búsquedas y lotes", u.openNativeLyricSettings, -1})
 	rows = append(rows, entry{"Actualizar biblioteca", func() { u.send(func(s *LibraryService) error { s.RefreshLibrary(); return nil }) }, -1})
 	rows = append(rows, entry{"Personalizar temas e imágenes", func() { u.navigate("Temas") }, -1})
 	for _, t := range u.library.Themes {

@@ -63,6 +63,8 @@ type ui struct {
 	lyricEditing                     bool
 	lyricLoaded                      bool
 	lyricActive                      int
+	timing                           nativeTimingState
+	lyricTools                       nativeLyricTools
 	groupKey, groupName              string
 	groupAlbum                       bool
 	groups                           []nativeGroup
@@ -83,6 +85,7 @@ func main() {
 		u.playlistName.SingleLine = true
 		u.playlistResults = make(chan playlistViewResult, 8)
 		u.lyricResults = make(chan nativeLyricResult, 4)
+		u.lyricTools.results = make(chan nativeLyricToolResult, 4)
 		u.lyricList.Axis = layout.Vertical
 		u.groupList.Axis = layout.Vertical
 		u.extraList.Axis = layout.Vertical
@@ -175,18 +178,33 @@ func (u *ui) drain() {
 					u.filter()
 				}
 			}
+		case r := <-u.lyricTools.results:
+			u.nativeLyricToolResult(r)
 		case r := <-u.lyricResults:
 			if r.id == u.lyricTrackID && r.generation == u.lyricGeneration && u.page == "Letras" {
+				wasSearch := u.lyricTools.searching
+				u.lyricTools.searching = false
+				u.timing.saving = false
 				if r.err != nil {
 					u.msg = r.err.Error()
 					u.lyricLoaded = true
 				} else {
 					u.lyricData = r.lyrics
+					if wasSearch {
+						if r.lyrics.Found {
+							u.msg = "Letra encontrada o conservada"
+						} else {
+							u.msg = r.lyrics.Message
+						}
+					}
 					u.lyricLoaded = true
 					u.lyricEditor.SetText(r.lyrics.Text)
 					u.lyricActive = -1
 					if r.saved {
 						u.lyricEditing = false
+						u.timing.open = false
+						u.timing.draft = nil
+						u.timing.id = ""
 						u.msg = "Letra guardada"
 					}
 				}
@@ -339,6 +357,9 @@ func (u *ui) control(a string, n int) {
 	})
 }
 func (u *ui) keys(g layout.Context) {
+	if u.nativeLyricsKeyboard(g) {
+		return
+	}
 	if _, ok := g.Event(key.Filter{Name: "K", Required: key.ModCtrl}); ok {
 		g.Execute(key.FocusCmd{Tag: &u.search})
 	}
@@ -458,6 +479,44 @@ func (u *ui) probe(line string) {
 		if n >= 0 && n < len(u.rows) {
 			u.openLyrics(u.rows[n].ID)
 		}
+	case "timing":
+		if u.page == "Letras" && u.lyricLoaded {
+			u.beginNativeTiming()
+		}
+	case "timing-word":
+		if u.timing.open {
+			u.timing.word = true
+			u.refreshNativeMarkInput()
+		}
+	case "timing-line":
+		if u.timing.open {
+			u.timing.word = false
+			u.refreshNativeMarkInput()
+		}
+	case "timing-text":
+		if u.timing.open {
+			u.timing.base.SetText(strings.ReplaceAll(v, "\\n", "\n"))
+			u.prepareNativeTiming()
+		}
+	case "timing-export":
+		if u.timing.open && u.service != nil {
+			u.timing.exportPath.SetText(v)
+			u.nativeTimingExport(u.service.player.State())
+		}
+	case "timing-mark":
+		if u.timing.open && u.service != nil {
+			u.applyNativeMark(int64(n), u.service.player.State(), false)
+		}
+	case "timing-next":
+		if u.timing.open {
+			u.moveNativeTimingSelection(1)
+		}
+	case "timing-save":
+		if u.timing.open && u.service != nil {
+			u.nativeTimingSave(u.service.player.State())
+		}
+	case "lyrics-settings":
+		u.openNativeLyricSettings()
 	case "save-lyrics":
 		if u.page == "Letras" {
 			u.lyricEditor.SetText(v)
