@@ -92,3 +92,7 @@ Remove-Item Env:MUSICA_NATIVA_SMTC_TEST
 ```
 
 La prueba usa una biblioteca temporal y archivos WAV silenciosos. Las pruebas habituales no necesitan una sesión multimedia interactiva. La integración usa [smtc-suite-go](https://github.com/xiaowumin-mark/smtc-suite-go/tree/d4b614a094ec3955247987747faea1aeae083318) (MIT), fijada en go.mod. Si Windows no permite publicar la sesión, Música Nativa continúa reproduciendo audio normalmente.
+
+## Edición nativa Gio (en desarrollo)
+
+La interfaz nativa se puede construir con `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1`. Utiliza un perfil separado y todavía no reemplaza la edición estable. Consulta [migración a Gio](docs/performance/gio-migracion.md) para la importación explícita del perfil y las limitaciones.

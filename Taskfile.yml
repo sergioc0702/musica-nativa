@@ -29,3 +29,13 @@ tasks:
     summary: Starts Wails with Vite hot reload
     cmds:
       - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
+
+  native:build:
+    summary: Builds the experimental native Gio edition without WebView2
+    cmds:
+      - powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1
+
+  native:test:
+    cmds:
+      - go test -tags gio ./...
+      - go vet -tags gio ./...

@@ -23,33 +23,63 @@ import (
 
 type ui struct {
 	*bridge
-	th               *material.Theme
-	library          AppState
-	all, rows, queue []song
-	byID             map[string]song
-	list             widget.List
-	search           widget.Editor
-	seek, volume     widget.Float
-	buttons          map[string]*widget.Clickable
-	cache            map[coverKey]paint.ImageOp
-	pending          map[coverKey]bool
-	fifo             []coverKey
-	page, query, msg string
-	selected, col    int
-	desc             bool
-	bench            chan string
-	lastPath         string
-	queueDirty       bool
+	th                               *material.Theme
+	library                          AppState
+	history                          ListeningHistory
+	all, rows, queue                 []song
+	byID                             map[string]song
+	list                             widget.List
+	search                           widget.Editor
+	seek, volume                     widget.Float
+	buttons                          map[string]*widget.Clickable
+	cache                            map[coverKey]paint.ImageOp
+	pending                          map[coverKey]bool
+	fifo                             []coverKey
+	page, query, msg                 string
+	selected, col                    int
+	desc                             bool
+	bench                            chan string
+	lastPath                         string
+	queueDirty                       bool
+	playlistID, playlistPendingTrack string
+	playlistRows                     []song
+	playlistGeneration               uint64
+	playlistName                     widget.Editor
+	playlistList, settingsList       widget.List
+	playlistResults                  chan playlistViewResult
+	confirmPlaylistDelete            bool
+	eqSliders                        [10]widget.Float
+	lyricTrackID                     string
+	lyricGeneration                  uint64
+	lyricData                        Lyrics
+	lyricEditor                      widget.Editor
+	lyricList                        widget.List
+	lyricResults                     chan nativeLyricResult
+	lyricEditing                     bool
+	lyricLoaded                      bool
+	lyricActive                      int
+	groupKey, groupName              string
+	groupAlbum                       bool
+	groups                           []nativeGroup
+	groupList                        widget.List
 }
 
 func main() {
 	go func() {
 		w := new(app.Window)
 		w.Option(app.Title("Música Nativa · Gio"), app.Size(1280, 760), app.MinSize(900, 560), app.Maximized.Option())
-		b := &bridge{Window: w, jobs: make(chan command, 64), images: make(chan coverKey, 32), results: make(chan cover, 32), refresh: make(chan bool, 1), states: make(chan AppState, 2), errors: make(chan error, 4), stop: make(chan struct{}), done: make(chan struct{})}
+		b := &bridge{Window: w, jobs: make(chan command, 64), images: make(chan coverKey, 32), results: make(chan cover, 32), refresh: make(chan bool, 1), states: make(chan AppState, 2), historyUpdates: make(chan ListeningHistory, 1), errors: make(chan error, 4), stop: make(chan struct{}), done: make(chan struct{})}
 		u := &ui{bridge: b, th: material.NewTheme(), page: "Inicio", buttons: map[string]*widget.Clickable{}, cache: map[coverKey]paint.ImageOp{}, pending: map[coverKey]bool{}, bench: make(chan string, 4)}
 		u.th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(gofont.Collection()))
 		u.list.Axis = layout.Vertical
+		u.playlistList.Axis = layout.Vertical
+		u.settingsList.Axis = layout.Vertical
+		u.playlistName.SingleLine = true
+		u.playlistResults = make(chan playlistViewResult, 8)
+		u.lyricResults = make(chan nativeLyricResult, 4)
+		u.lyricList.Axis = layout.Vertical
+		u.groupList.Axis = layout.Vertical
+		u.lyricActive = -1
 		u.search.SingleLine = true
 		if os.Getenv("MN_GIO_PROBE") == "1" {
 			go func() {
@@ -93,6 +123,8 @@ func main() {
 func (u *ui) drain() {
 	for {
 		select {
+		case h := <-u.historyUpdates:
+			u.history = h
 		case a := <-u.states:
 			u.library = a
 			for _, t := range a.Themes {
@@ -109,7 +141,38 @@ func (u *ui) drain() {
 				u.byID[t.ID] = t
 			}
 			u.queueDirty = true
-			u.navigate(u.page)
+			oldPage, oldMsg := u.page, u.msg
+			u.navigate(oldPage)
+			u.msg = oldMsg
+			if oldPage == "Lista" && u.playlistID != "" {
+				u.loadPlaylist(u.playlistID)
+			}
+		case r := <-u.playlistResults:
+			if u.page == "Lista" && u.playlistID == r.id && u.playlistGeneration == r.generation {
+				if r.err != nil {
+					u.msg = r.err.Error()
+				} else {
+					u.playlistRows = r.rows
+					u.all = r.rows
+					u.filter()
+				}
+			}
+		case r := <-u.lyricResults:
+			if r.id == u.lyricTrackID && r.generation == u.lyricGeneration && u.page == "Letras" {
+				if r.err != nil {
+					u.msg = r.err.Error()
+					u.lyricLoaded = true
+				} else {
+					u.lyricData = r.lyrics
+					u.lyricLoaded = true
+					u.lyricEditor.SetText(r.lyrics.Text)
+					u.lyricActive = -1
+					if r.saved {
+						u.lyricEditing = false
+						u.msg = "Letra guardada"
+					}
+				}
+			}
 		case e := <-u.errors:
 			u.msg = e.Error()
 		case c := <-u.results:
@@ -122,6 +185,9 @@ func (u *ui) drain() {
 }
 func (u *ui) navigate(page string) {
 	u.msg = ""
+	if u.page != page {
+		u.confirmPlaylistDelete = false
+	}
 	u.page = page
 	u.all = u.library.Tracks
 	u.col = 0
@@ -140,20 +206,43 @@ func (u *ui) navigate(page string) {
 		}
 	case "Cola":
 		u.all = u.queue
-	case "Ajustes", "Playlists":
+	case "Ajustes", "Playlists", "Letras":
 		u.all = nil
-		u.msg = "Disponible en la versión completa"
+	case "Lista":
+		u.all = u.playlistRows
+	case "Grupo":
+		u.all = nil
+		for _, group := range nativeGroups(u.library.Tracks, u.groupAlbum) {
+			if group.key == u.groupKey {
+				u.all = group.tracks
+				u.groupName = group.name
+				break
+			}
+		}
 	}
 	u.filter()
 }
 func (u *ui) filter() {
 	u.query = u.search.Text()
+	if u.page == "Álbumes" || u.page == "Artistas" {
+		groups := nativeGroups(u.library.Tracks, u.page == "Álbumes")
+		query := strings.ToLower(strings.TrimSpace(u.query))
+		u.groups = nil
+		for _, group := range groups {
+			if query == "" || strings.Contains(strings.ToLower(group.name+" "+group.artist), query) {
+				u.groups = append(u.groups, group)
+			}
+		}
+		u.rows = nil
+		u.groupList.ScrollTo(0)
+		return
+	}
 	for id := range u.buttons {
 		if strings.HasPrefix(id, "row") {
 			delete(u.buttons, id)
 		}
 	}
-	if u.page == "Cola" && u.query == "" {
+	if (u.page == "Cola" || u.page == "Lista" || u.page == "Grupo") && u.query == "" {
 		u.rows = u.all
 	} else {
 		u.rows = filterSongs(u.all, u.query, u.col, u.desc)
@@ -217,7 +306,13 @@ func (u *ui) control(a string, n int) {
 	})
 }
 func (u *ui) keys(g layout.Context) {
+	if _, ok := g.Event(key.Filter{Name: "K", Required: key.ModCtrl}); ok {
+		g.Execute(key.FocusCmd{Tag: &u.search})
+	}
 	for {
+		if g.Focused(&u.playlistName) || g.Focused(&u.lyricEditor) {
+			return
+		}
 		if g.Focused(&u.search) {
 			if _, ok := g.Event(key.Filter{Name: key.NameEscape}); ok {
 				g.Execute(key.FocusCmd{})
@@ -284,6 +379,35 @@ func (u *ui) probe(line string) {
 	case "find":
 		u.search.SetText(v)
 		u.filter()
+	case "group":
+		if n >= 0 && n < len(u.groups) && (u.page == "Álbumes" || u.page == "Artistas") {
+			u.openNativeGroup(u.groups[n], u.page == "Álbumes")
+		}
+	case "favorite":
+		if n >= 0 && n < len(u.rows) {
+			u.toggleNativeFavorite(u.rows[n].ID)
+		}
+	case "create-list":
+		u.createNativePlaylist(v)
+	case "add-list":
+		if u.selected >= 0 && u.selected < len(u.rows) {
+			u.addNativePlaylistTrack(u.findNativePlaylist(v), u.rows[u.selected].ID)
+		}
+	case "open-list":
+		if id := u.findNativePlaylist(v); id != "" {
+			u.openPlaylist(id)
+		}
+	case "remove-list-track":
+		u.removeSelectedFromPlaylist()
+	case "lyrics":
+		if n >= 0 && n < len(u.rows) {
+			u.openLyrics(u.rows[n].ID)
+		}
+	case "save-lyrics":
+		if u.page == "Letras" {
+			u.lyricEditor.SetText(v)
+			u.saveNativeLyrics()
+		}
 	case "sort":
 		u.desc = !u.desc
 		u.filter()

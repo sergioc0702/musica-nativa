@@ -221,6 +221,9 @@ func readSidecarLyrics(songPath string) string {
 // then the song's own (.lrc next to it, then its tags), then LRCLIB. Lyrics
 // without times are only used when nothing synced turns up.
 func (s *LibraryService) Lyrics(trackID string) (Lyrics, error) {
+	return s.lyricsForTrack(trackID, true)
+}
+func (s *LibraryService) lyricsForTrack(trackID string, allowOnline bool) (Lyrics, error) {
 	ctx := context.Background()
 	track, err := s.trackByID(trackID)
 	if err != nil {
@@ -259,7 +262,7 @@ func (s *LibraryService) Lyrics(trackID string) (Lyrics, error) {
 	if hasStored && stored.Source == "none" && time.Since(stored.Checked) < lyricsRetryAfter {
 		return notFound(local, lyricsNotFound), nil
 	}
-	if !s.LyricsOnline() {
+	if !allowOnline || !s.LyricsOnline() {
 		return notFound(local, lyricsOffline), nil
 	}
 	persist := func(next storedLyrics) (Lyrics, bool) {

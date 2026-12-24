@@ -1,0 +1,26 @@
+param([switch]$SkipTests)
+$ErrorActionPreference='Stop'
+$root=Split-Path -Parent $PSScriptRoot
+Push-Location $root
+$resource=Join-Path $root 'native_gio_windows_amd64.syso'
+if(Test-Path -LiteralPath $resource){Pop-Location;throw "Un recurso de compilacion ya existe: $resource"}
+try {
+    $env:GOOS='windows'
+    $env:GOARCH='amd64'
+    $env:CGO_ENABLED='1'
+    if(!$SkipTests){
+        go test -tags gio ./...
+        if($LASTEXITCODE -ne 0){throw 'Fallaron las pruebas nativas'}
+        go vet -tags gio ./...
+        if($LASTEXITCODE -ne 0){throw 'Fallo go vet'}
+    }
+    go run ./cmd/resourcegen -arch amd64 -icon build/windows/icon.ico -info build/windows/info.json -version version.go -out $resource
+    if($LASTEXITCODE -ne 0){throw 'No se pudieron generar los recursos de Windows'}
+    New-Item -ItemType Directory -Path bin -Force | Out-Null
+    go build -tags gio -trimpath -ldflags '-s -w -H windowsgui' -o bin/musica-nativa-gio.exe .
+    if($LASTEXITCODE -ne 0){throw 'No se pudo compilar Gio'}
+    Get-FileHash -LiteralPath bin/musica-nativa-gio.exe -Algorithm SHA256
+} finally {
+    if(Test-Path -LiteralPath $resource){Remove-Item -LiteralPath $resource}
+    Pop-Location
+}

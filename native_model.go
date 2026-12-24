@@ -14,6 +14,7 @@ import (
 	"musica-nativa/internal/library"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -65,16 +66,17 @@ type cover struct {
 type command func(*LibraryService) error
 type bridge struct {
 	*app.Window
-	changed atomic.Bool
-	jobs    chan command
-	images  chan coverKey
-	results chan cover
-	refresh chan bool
-	states  chan AppState
-	errors  chan error
-	stop    chan struct{}
-	done    chan struct{}
-	service *LibraryService
+	changed        atomic.Bool
+	jobs           chan command
+	images         chan coverKey
+	results        chan cover
+	refresh        chan bool
+	states         chan AppState
+	historyUpdates chan ListeningHistory
+	errors         chan error
+	stop           chan struct{}
+	done           chan struct{}
+	service        *LibraryService
 }
 
 func (b *bridge) reload() {
@@ -89,7 +91,19 @@ func (b *bridge) run() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	db, err := OpenStore(filepath.Join(dir, "MusicaNativaGio", "library.db"))
+	profile := filepath.Join(dir, "MusicaNativaGio", "library.db")
+	if slices.Contains(os.Args[1:], "--import-stable") {
+		if e := copyNativeProfile(filepath.Join(dir, "MusicaNativa", "library.db"), profile); e != nil {
+			// The import is explicit, and may never overwrite an existing profile.
+			select {
+			case b.errors <- e:
+			default:
+			}
+			b.Invalidate()
+			return
+		}
+	}
+	db, err := OpenStore(profile)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -100,12 +114,21 @@ func (b *bridge) run() {
 		if p, ok := v.(ScanProgress); ok && p.Phase == "done" {
 			b.reload()
 		}
+		if h, ok := v.(ListeningHistory); ok {
+			b.publishHistory(h)
+		}
+		if name == "audio:devices" {
+			b.reload()
+		}
 		if name == "player:state" {
 			b.Invalidate()
 		}
 	}
 	if err = s.startup(ctx); err != nil {
 		log.Fatal(err)
+	}
+	if h, e := s.ListeningHistory(); e == nil {
+		b.publishHistory(h)
 	}
 	var wg sync.WaitGroup
 	wg.Add(1)
@@ -180,4 +203,20 @@ func (b *bridge) send(c command) {
 		default:
 		}
 	}
+}
+
+func (b *bridge) publishHistory(h ListeningHistory) {
+	select {
+	case b.historyUpdates <- h:
+	default:
+		select {
+		case <-b.historyUpdates:
+		default:
+		}
+		select {
+		case b.historyUpdates <- h:
+		default:
+		}
+	}
+	b.Invalidate()
 }

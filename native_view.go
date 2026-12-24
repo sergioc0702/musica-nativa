@@ -55,6 +55,17 @@ func (u *ui) draw(g ctx) PlaybackState {
 			break
 		}
 	}
+	if cur.ID == "" && p.Path != "" {
+		for _, t := range u.library.Tracks {
+			if t.Path == p.Path {
+				cur = t
+				break
+			}
+		}
+	}
+	if cur.ID == "" && u.page == "Letras" {
+		cur = u.byID[u.lyricTrackID]
+	}
 	if cur.ID == "" && len(u.rows) > 0 {
 		cur = u.rows[min(u.selected, len(u.rows)-1)]
 	}
@@ -100,8 +111,26 @@ func (u *ui) draw(g ctx) PlaybackState {
 	if u.button(g, "add", x+cw-154, 15, 154, 40, icons.ContentAdd, "Añadir música", coral) {
 		u.chooseFolder()
 	}
-	u.label(g, x, 67, cw, 43, 31, u.page, fg, true)
+	heading := u.page
+	if u.page == "Grupo" {
+		heading = u.groupName
+	}
+	if u.page == "Lista" {
+		for _, pl := range u.library.Playlists {
+			if pl.ID == u.playlistID {
+				heading = pl.Name
+				break
+			}
+		}
+	}
+	u.label(g, x, 67, cw, 43, 31, heading, fg, true)
 	info := fmt.Sprintf("%d canciones", len(u.rows))
+	if u.page == "Álbumes" || u.page == "Artistas" {
+		info = fmt.Sprintf("%d %s", len(u.groups), u.page)
+	}
+	if u.page == "Ajustes" {
+		info = "Biblioteca, audio y apariencia"
+	}
 	if u.msg != "" {
 		info = u.msg
 	}
@@ -122,7 +151,36 @@ func (u *ui) draw(g ctx) PlaybackState {
 			u.filter()
 		}
 	}
-	if u.page == "Inicio" && len(u.rows) > 0 {
+	if u.page == "Álbumes" || u.page == "Artistas" {
+		u.groupPanel(g, x, 143, cw, bottom-143)
+	} else if u.page == "Grupo" {
+		if u.button(g, "backgroup", x, 190, 155, 32, icons.NavigationArrowBack, "Volver", line) {
+			if u.groupAlbum {
+				u.navigate("Álbumes")
+			} else {
+				u.navigate("Artistas")
+			}
+		}
+		if len(u.rows) > 0 {
+			u.table(g, x, 228, cw, bottom-228, p)
+		}
+	} else if u.page == "Playlists" {
+		u.playlistsPanel(g, x, 143, cw, bottom-143)
+	} else if u.page == "Letras" {
+		u.lyricsPanel(g, x, 143, cw, bottom-143, p)
+	} else if u.page == "Ajustes" {
+		u.settingsPanel(g, x, 143, cw, bottom-143, p)
+	} else if u.page == "Lista" {
+		if u.button(g, "backlists", x, 190, 155, 32, icons.NavigationArrowBack, "Listas", line) {
+			u.navigate("Playlists")
+		}
+		if len(u.rows) > 0 && u.button(g, "removefromlist", x+160, 190, 178, 32, icons.ContentRemove, "Quitar selección", line) {
+			u.removeSelectedFromPlaylist()
+		}
+		if len(u.rows) > 0 {
+			u.table(g, x, 228, cw, bottom-228, p)
+		}
+	} else if u.page == "Inicio" && len(u.rows) > 0 {
 		u.label(g, x, 200, cw, 35, 20, "En tu biblioteca", fg, true)
 		n := min(16, max(3, cw/155))
 		size := min((cw-14*(n-1))/n, bottom-297)
@@ -144,6 +202,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 				break
 			}
 		}
+		u.homeExtras(g, x, 250+size+38, cw, bottom-(250+size+38))
 	} else if len(u.rows) > 0 {
 		u.table(g, x, 195, cw, bottom-195, p)
 	}
@@ -153,11 +212,14 @@ func (u *ui) draw(g ctx) PlaybackState {
 	yy := size + 72
 	u.label(g, rx, yy, rw, 30, 18, cur.Title, fg, true)
 	u.label(g, rx, yy+30, rw, 23, 14, cur.Artist, muted, false)
-	box(g, rx, yy+65, rw, 1, 0, line)
-	u.label(g, rx, yy+75, rw, 30, 16, "A continuación", fg, true)
+	if cur.ID != "" {
+		u.trackActions(g, rx, yy+57, rw, cur)
+	}
+	box(g, rx, yy+101, rw, 1, 0, line)
+	u.label(g, rx, yy+105, rw, 30, 16, "A continuación", fg, true)
 	for i := 0; i < 3 && at+1+i < len(u.queue); i++ {
 		t := u.queue[at+1+i]
-		y := yy + 113 + i*50
+		y := yy + 141 + i*50
 		if y+43 > bottom-52 {
 			break
 		}
@@ -165,7 +227,10 @@ func (u *ui) draw(g ctx) PlaybackState {
 		u.label(g, rx+48, y, rw-49, 21, 14, t.Title, fg, true)
 		u.label(g, rx+48, y+21, rw-49, 18, 12, t.Artist, muted, false)
 	}
-	if u.button(g, "queue", rx, bottom-48, rw, 36, icons.AVQueueMusic, "Ver cola completa", line) {
+	if cur.ID != "" && u.button(g, "lyrics", rx, bottom-48, rw/2-4, 36, icons.AVSubtitles, "Letras", line) {
+		u.openLyrics(cur.ID)
+	}
+	if u.button(g, "queue", rx+rw/2+4, bottom-48, rw/2-4, 36, icons.AVQueueMusic, "Cola", line) {
 		u.navigate("Cola")
 	}
 	box(g, 0, bottom, W, 86, 0, panel)
