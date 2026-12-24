@@ -14,6 +14,7 @@ export {
     LyricLine,
     LyricWord,
     Lyrics,
+    LyricsBatchProgress,
     PlayMode,
     PlaybackState,
     Playlist,

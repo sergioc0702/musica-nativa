@@ -40,8 +40,9 @@ func (r lrclibRecord) hasLyrics() bool {
 }
 
 type lrclibClient struct {
-	baseURL string
-	client  *http.Client
+	baseURL       string
+	client        *http.Client
+	beforeRequest func(context.Context) error
 }
 
 func newLRCLIBClient(baseURL string) *lrclibClient {
@@ -211,6 +212,11 @@ func (c *lrclibClient) find(ctx context.Context, track library.Track) (lrclibRec
 
 // request gets path from LRCLIB into into. It returns false for "not found".
 func (c *lrclibClient) request(ctx context.Context, path string, query url.Values, into any) (bool, error) {
+	if c.beforeRequest != nil {
+		if err := c.beforeRequest(ctx); err != nil {
+			return false, err
+		}
+	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+path+"?"+query.Encode(), nil)
 	if err != nil {
 		return false, err

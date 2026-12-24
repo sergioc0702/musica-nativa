@@ -31,25 +31,31 @@ export function ApplyTheme(themeID: string): $CancellablePromise<void> {
     return $Call.ByID(278371055, themeID);
 }
 
+export function CancelLyricsBatch(): $CancellablePromise<$models.LyricsBatchProgress> {
+    return $Call.ByID(2884239028).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
 /**
  * CheckForUpdates only looks for a newer version; it never downloads. The
  * interface runs it when the app opens to show that an update is available.
  */
 export function CheckForUpdates(): $CancellablePromise<$models.UpdateCheckResult> {
     return $Call.ByID(1347291861).then(($result: any) => {
-        return $$createType1($result);
+        return $$createType2($result);
     });
 }
 
 export function ChooseMusicFolders(): $CancellablePromise<string[]> {
     return $Call.ByID(387948083).then(($result: any) => {
-        return $$createType2($result);
+        return $$createType3($result);
     });
 }
 
 export function CreatePlaylist(name: string): $CancellablePromise<$models.Playlist> {
     return $Call.ByID(4167498172, name).then(($result: any) => {
-        return $$createType3($result);
+        return $$createType4($result);
     });
 }
 
@@ -59,7 +65,7 @@ export function DeletePlaylist(id: string): $CancellablePromise<void> {
 
 export function GetPlaylistTracks(playlistID: string): $CancellablePromise<library$0.Track[]> {
     return $Call.ByID(4244880336, playlistID).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType6($result);
     });
 }
 
@@ -68,7 +74,7 @@ export function GetPlaylistTracks(playlistID: string): $CancellablePromise<libra
  */
 export function ListeningHistory(): $CancellablePromise<$models.ListeningHistory> {
     return $Call.ByID(3824284985).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType7($result);
     });
 }
 
@@ -79,7 +85,13 @@ export function ListeningHistory(): $CancellablePromise<$models.ListeningHistory
  */
 export function Lyrics(trackID: string): $CancellablePromise<$models.Lyrics> {
     return $Call.ByID(38745706, trackID).then(($result: any) => {
-        return $$createType7($result);
+        return $$createType8($result);
+    });
+}
+
+export function LyricsBatchStatus(): $CancellablePromise<$models.LyricsBatchProgress> {
+    return $Call.ByID(2300820248).then(($result: any) => {
+        return $$createType1($result);
     });
 }
 
@@ -100,7 +112,7 @@ export function NextTrack(): $CancellablePromise<void> {
  */
 export function PlayMode(): $CancellablePromise<$models.PlayMode> {
     return $Call.ByID(3730127379).then(($result: any) => {
-        return $$createType8($result);
+        return $$createType9($result);
     });
 }
 
@@ -114,7 +126,7 @@ export function PreviousTrack(): $CancellablePromise<void> {
 
 export function Queue(): $CancellablePromise<library$0.Track[]> {
     return $Call.ByID(216558361).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType6($result);
     });
 }
 
@@ -147,13 +159,13 @@ export function ResumeListening(): $CancellablePromise<void> {
  */
 export function SaveLyrics(trackID: string, text: string): $CancellablePromise<$models.Lyrics> {
     return $Call.ByID(1724109263, trackID, text).then(($result: any) => {
-        return $$createType7($result);
+        return $$createType8($result);
     });
 }
 
 export function SaveTheme(theme: $models.Theme): $CancellablePromise<$models.ThemeSaveResult> {
     return $Call.ByID(3314450868, theme).then(($result: any) => {
-        return $$createType9($result);
+        return $$createType10($result);
     });
 }
 
@@ -162,13 +174,13 @@ export function SaveTheme(theme: $models.Theme): $CancellablePromise<$models.The
  */
 export function SearchLyricsAgain(trackID: string): $CancellablePromise<$models.Lyrics> {
     return $Call.ByID(2933226698, trackID).then(($result: any) => {
-        return $$createType7($result);
+        return $$createType8($result);
     });
 }
 
 export function SearchTracks(query: string): $CancellablePromise<library$0.Track[]> {
     return $Call.ByID(3245913466, query).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType6($result);
     });
 }
 
@@ -178,7 +190,7 @@ export function SearchTracks(query: string): $CancellablePromise<library$0.Track
  */
 export function SeekTo(positionMs: number): $CancellablePromise<$models.PlaybackState> {
     return $Call.ByID(2805307339, positionMs).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType11($result);
     });
 }
 
@@ -189,7 +201,7 @@ export function SeekTo(positionMs: number): $CancellablePromise<$models.Playback
  */
 export function SetAudioOptions(mode: string, deviceID: string): $CancellablePromise<$models.PlaybackState> {
     return $Call.ByID(610199086, mode, deviceID).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType11($result);
     });
 }
 
@@ -199,7 +211,7 @@ export function SetAudioOptions(mode: string, deviceID: string): $CancellablePro
  */
 export function SetEqualizer(enabled: boolean, bands: number[]): $CancellablePromise<$models.PlaybackState> {
     return $Call.ByID(3776357154, enabled, bands).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType11($result);
     });
 }
 
@@ -216,7 +228,7 @@ export function SetQueue(trackIDs: string[], startAt: number): $CancellablePromi
  */
 export function SetRepeat(repeat: string): $CancellablePromise<$models.PlayMode> {
     return $Call.ByID(1683618681, repeat).then(($result: any) => {
-        return $$createType8($result);
+        return $$createType9($result);
     });
 }
 
@@ -226,13 +238,23 @@ export function SetRepeat(repeat: string): $CancellablePromise<$models.PlayMode>
  */
 export function SetShuffle(on: boolean): $CancellablePromise<$models.PlayMode> {
     return $Call.ByID(223705903, on).then(($result: any) => {
-        return $$createType8($result);
+        return $$createType9($result);
     });
 }
 
 export function SetVolume(value: number): $CancellablePromise<$models.PlaybackState> {
     return $Call.ByID(2893769448, value).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType11($result);
+    });
+}
+
+/**
+ * The batch only runs when explicitly requested. It neither changes audio files
+ * nor sends audio or file paths to the lyrics service.
+ */
+export function StartLyricsBatch(): $CancellablePromise<$models.LyricsBatchProgress> {
+    return $Call.ByID(4158062662).then(($result: any) => {
+        return $$createType1($result);
     });
 }
 
@@ -242,7 +264,7 @@ export function ToggleFavorite(trackID: string): $CancellablePromise<void> {
 
 export function TogglePlayback(): $CancellablePromise<$models.PlaybackState> {
     return $Call.ByID(1738909299).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType11($result);
     });
 }
 
@@ -254,19 +276,20 @@ export function TogglePlayback(): $CancellablePromise<$models.PlaybackState> {
  */
 export function UpdateNow(): $CancellablePromise<$models.UpdateCheckResult> {
     return $Call.ByID(806399569).then(($result: any) => {
-        return $$createType1($result);
+        return $$createType2($result);
     });
 }
 
 // Private type creation functions
 const $$createType0 = $models.AppState.createFrom;
-const $$createType1 = $models.UpdateCheckResult.createFrom;
-const $$createType2 = $Create.Array($Create.Any);
-const $$createType3 = $models.Playlist.createFrom;
-const $$createType4 = library$0.Track.createFrom;
-const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = $models.ListeningHistory.createFrom;
-const $$createType7 = $models.Lyrics.createFrom;
-const $$createType8 = $models.PlayMode.createFrom;
-const $$createType9 = $models.ThemeSaveResult.createFrom;
-const $$createType10 = $models.PlaybackState.createFrom;
+const $$createType1 = $models.LyricsBatchProgress.createFrom;
+const $$createType2 = $models.UpdateCheckResult.createFrom;
+const $$createType3 = $Create.Array($Create.Any);
+const $$createType4 = $models.Playlist.createFrom;
+const $$createType5 = library$0.Track.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = $models.ListeningHistory.createFrom;
+const $$createType8 = $models.Lyrics.createFrom;
+const $$createType9 = $models.PlayMode.createFrom;
+const $$createType10 = $models.ThemeSaveResult.createFrom;
+const $$createType11 = $models.PlaybackState.createFrom;

@@ -262,19 +262,40 @@ func (s *LibraryService) Lyrics(trackID string) (Lyrics, error) {
 	if !s.LyricsOnline() {
 		return notFound(local, lyricsOffline), nil
 	}
+	persist := func(next storedLyrics) (Lyrics, bool) {
+		saved, err := s.store.saveBatchLyrics(ctx, trackID, stored, hasStored, next)
+		if err != nil || saved {
+			return Lyrics{}, false
+		}
+		// A manual edit or a background search won the race. Prefer its result
+		// instead of overwriting it with the old foreground request.
+		current, exists, err := s.store.StoredLyrics(ctx, trackID)
+		if err != nil || !exists || current.Source == "none" {
+			return Lyrics{}, false
+		}
+		chosen := lyricsFrom(current.Source, current.Text, current.Instrumental)
+		if current.Source != "manual" && !chosen.Synced && !chosen.Instrumental && local.Found {
+			return local, true
+		}
+		return chosen, true
+	}
 	record, ok, err := s.lrclib.find(ctx, track)
 	if err != nil {
 		return notFound(local, lyricsNoLink), nil
 	}
 	if !ok {
-		_ = s.store.SaveStoredLyrics(ctx, trackID, storedLyrics{Source: "none", Checked: time.Now()})
+		if chosen, ok := persist(storedLyrics{Source: "none", Checked: time.Now()}); ok {
+			return chosen, nil
+		}
 		return notFound(local, lyricsNotFound), nil
 	}
 	text := record.SyncedLyrics
 	if strings.TrimSpace(text) == "" {
 		text = record.PlainLyrics
 	}
-	_ = s.store.SaveStoredLyrics(ctx, trackID, storedLyrics{Source: "lrclib", Text: text, Instrumental: record.Instrumental, Checked: time.Now()})
+	if chosen, ok := persist(storedLyrics{Source: "lrclib", Text: text, Instrumental: record.Instrumental, Checked: time.Now()}); ok {
+		return chosen, nil
+	}
 	lyrics := lyricsFrom("lrclib", text, record.Instrumental)
 	if !lyrics.Synced && !lyrics.Instrumental && local.Found {
 		return local, nil
@@ -318,4 +339,7 @@ func (s *LibraryService) LyricsOnline() bool {
 
 func (s *LibraryService) SetLyricsOnline(on bool) {
 	_ = s.store.SetPreference(context.Background(), "lyricsOnline", strconv.FormatBool(on))
+	if !on {
+		s.CancelLyricsBatch()
+	}
 }

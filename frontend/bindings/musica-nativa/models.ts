@@ -326,6 +326,52 @@ export class Lyrics {
     }
 }
 
+export class LyricsBatchProgress {
+    "phase": string;
+    "total": number;
+    "processed": number;
+    "synced": number;
+    "kept": number;
+    "pending": number;
+    "errors": number;
+    "message"?: string;
+
+    /** Creates a new LyricsBatchProgress instance. */
+    constructor($$source: Partial<LyricsBatchProgress> = {}) {
+        if (!("phase" in $$source)) {
+            this["phase"] = "";
+        }
+        if (!("total" in $$source)) {
+            this["total"] = 0;
+        }
+        if (!("processed" in $$source)) {
+            this["processed"] = 0;
+        }
+        if (!("synced" in $$source)) {
+            this["synced"] = 0;
+        }
+        if (!("kept" in $$source)) {
+            this["kept"] = 0;
+        }
+        if (!("pending" in $$source)) {
+            this["pending"] = 0;
+        }
+        if (!("errors" in $$source)) {
+            this["errors"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new LyricsBatchProgress instance from a string or object.
+     */
+    static createFrom($$source: any = {}): LyricsBatchProgress {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new LyricsBatchProgress($$parsedSource as Partial<LyricsBatchProgress>);
+    }
+}
+
 /**
  * PlayMode is how the queue goes on: shuffled or in order, and whether it
  * starts again or repeats the song when it gets to the end.
