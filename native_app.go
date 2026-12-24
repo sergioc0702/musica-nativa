@@ -22,6 +22,7 @@ import (
 )
 
 type ui struct {
+	nativeUpdateReady, nativeUpdateReported bool
 	*bridge
 	th                               *material.Theme
 	library                          AppState
@@ -73,6 +74,15 @@ type ui struct {
 }
 
 func main() {
+	if nativeRunHelper(os.Args[1:]) {
+		return
+	}
+	lock, err := nativeLockProfile()
+	if err != nil {
+		nativeProfileLockedMessage(err)
+		return
+	}
+	defer nativeUnlockProfile(lock)
 	go func() {
 		w := new(app.Window)
 		w.Option(app.Title("Música Nativa · Gio"), app.Size(1280, 760), app.MinSize(900, 560), app.Maximized.Option())
@@ -137,6 +147,10 @@ func main() {
 					}
 				}
 				e.Frame(g.Ops)
+				if u.nativeUpdateReady && !u.nativeUpdateReported {
+					u.nativeUpdateReported = true
+					nativeReportHealth(os.Args[1:])
+				}
 				frames++
 				if cmd != "" {
 					json.NewEncoder(os.Stdout).Encode([]any{cmd, len(u.rows), u.list.Position.First, u.list.Position.Count, u.selected, p.Path, p.IsPlaying, p.PositionMs, p.Volume, u.msg, len(u.queue), e.Size, frames, u.page, u.query, len(u.library.Tracks), p.EqualizerOn, p.Equalizer, nativeTrackIDs(u.queue), u.scanProgress.Phase})
@@ -157,6 +171,7 @@ func (u *ui) drain() {
 			u.library = a
 			u.libraryLoaded = true
 			u.refreshNativeThemePalette()
+			u.nativeUpdateReady = true
 			u.byID = make(map[string]song, len(a.Tracks))
 			for _, t := range a.Tracks {
 				u.byID[t.ID] = t

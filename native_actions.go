@@ -142,65 +142,71 @@ func (u *ui) playlistsPanel(g ctx, x, y, w, h int) {
 	})
 }
 func imagePoint(x, y int) (p image.Point) { p.X = x; p.Y = y; return }
+
+// Stable action identities matter: the update action appears only after
+// checking, and must never inherit focus or a pending click from another row.
 func (u *ui) settingsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 	type entry struct {
-		label  string
-		action func()
-		eq     int
+		id, label string
+		action    func()
 	}
 	var rows []entry
-	rows = append(rows, entry{"Letras: búsquedas y lotes", u.openNativeLyricSettings, -1})
-	rows = append(rows, entry{"Actualizar biblioteca", func() { u.send(func(s *LibraryService) error { s.RefreshLibrary(); return nil }) }, -1})
-	rows = append(rows, entry{"Personalizar temas e imágenes", func() { u.navigate("Temas") }, -1})
+	add := func(id, label string, action func()) { rows = append(rows, entry{id, label, action}) }
+	add("library-folders", "Gestionar carpetas", func() { u.navigate("Carpetas") })
+	add("library-refresh", "Actualizar biblioteca", func() { u.send(func(s *LibraryService) error { s.RefreshLibrary(); return nil }) })
+	add("lyrics", "Letras: búsquedas y lotes", u.openNativeLyricSettings)
+	add("theme-edit", "Personalizar temas e imágenes", func() { u.navigate("Temas") })
+	add("eq", "Ecualizador y preajustes", func() { u.navigate("Ecualizador") })
 	for _, t := range u.library.Themes {
 		label := "Tema: " + t.Name
 		if t.ID == u.library.ActiveTheme {
 			label += " (activo)"
 		}
 		id := t.ID
-		rows = append(rows, entry{label, func() { u.changeLibrary(func(s *LibraryService) error { return s.ApplyTheme(id) }) }, -1})
+		add("theme:"+id, label, func() { u.changeLibrary(func(s *LibraryService) error { return s.ApplyTheme(id) }) })
 	}
-	for _, mode := range []string{"shared", "exclusive"} {
+	for _, m := range []string{"shared", "exclusive"} {
 		label := "Salida: compartida"
-		if mode == "exclusive" {
+		if m == "exclusive" {
 			label = "Salida: exclusiva"
 		}
-		if p.OutputMode == mode {
+		if p.OutputMode == m {
 			label += " (activa)"
 		}
-		m, dev := mode, p.DeviceID
-		rows = append(rows, entry{label, func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(m, dev); return nil }) }, -1})
+		mode, dev := m, p.DeviceID
+		add("mode:"+mode, label, func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, dev); return nil }) })
 	}
-	rows = append(rows, entry{"Dispositivo: predeterminado de Windows", func() {
+	add("default-output", "Dispositivo: predeterminado de Windows", func() {
 		mode := p.OutputMode
 		if mode == "" {
 			mode = "shared"
 		}
 		u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, ""); return nil })
-	}, -1})
+	})
 	for _, d := range u.library.OutputDevices {
 		label := "Dispositivo: " + d.Name
 		if d.ID == p.DeviceID {
 			label += " (activo)"
 		}
 		mode, id := p.OutputMode, d.ID
-		rows = append(rows, entry{label, func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, id); return nil }) }, -1})
+		add("device:"+id, label, func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, id); return nil }) })
 	}
-	rows = append(rows, entry{"Gestionar carpetas", func() { u.navigate("Carpetas") }, -1})
-	rows = append(rows, entry{"Ecualizador y preajustes", func() { u.navigate("Ecualizador") }, -1})
-	rows = append(rows, entry{"Diagnóstico y escaneo", func() { u.navigate("Diagnóstico") }, -1})
-	rows = append(rows, entry{"Atajos de teclado", func() { u.navigate("Atajos") }, -1})
+	add("diagnostics", "Diagnóstico y escaneo", func() { u.navigate("Diagnóstico") })
+	add("shortcuts", "Atajos de teclado", func() { u.navigate("Atajos") })
+	add("native-update-check", nativeUpdateStatus(), u.checkNativeUpdates)
+	if nativeUpdateAvailable() {
+		add("native-update-apply", "Descargar, instalar y reiniciar Gio", u.applyNativeUpdate)
+	}
 	area(g, x, y, w, h, func(g ctx) {
 		material.List(u.th, &u.settingsList).Layout(g, len(rows), func(g ctx, i int) dim {
 			row := rows[i]
-			if u.button(g, fmt.Sprint("setting", i), 0, 2, w-15, 42, nil, row.label, line) {
+			if u.button(g, "settings:"+row.id, 0, 2, w-15, 42, nil, row.label, line) {
 				row.action()
 			}
 			return dim{Size: imagePoint(px(g, w-14), px(g, 48))}
 		})
 	})
 }
-
 func (u *ui) toggleNativeFavorite(id string) {
 	if id != "" {
 		u.changeLibrary(func(s *LibraryService) error { return s.ToggleFavorite(id) })

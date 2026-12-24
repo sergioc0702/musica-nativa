@@ -1,0 +1,23 @@
+param([Parameter(Mandatory=$true)][string]$Version,[switch]$SkipBuild)
+$ErrorActionPreference='Stop'
+$root=Split-Path -Parent $PSScriptRoot
+if($Version -notmatch '^\d+\.\d+\.\d+$'){throw 'Version invalida'}
+$source=Get-Content -LiteralPath (Join-Path $root 'version.go') -Raw
+if($source -notmatch ('appVersion\s*=\s*"'+[regex]::Escape($Version)+'"')){throw 'Version no coincide con version.go'}
+if(-not $SkipBuild){
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build-native.ps1')
+    if($LASTEXITCODE -ne 0){throw 'Compilacion nativa fallida'}
+}
+$folder=Join-Path $root "bin\native-releases\v$Version"
+if ((Test-Path -LiteralPath $folder) -and (Get-ChildItem -LiteralPath $folder -Force)){throw 'Ya existen artefactos para esa version; no se sobrescriben'}
+New-Item -ItemType Directory -Force -Path $folder | Out-Null
+$exe=Join-Path $root 'bin\musica-nativa-gio.exe'
+$asset='musica-nativa-gio-windows-amd64.exe'
+$setup="Musica-Nativa-Gio-Setup-v$Version.exe"
+Copy-Item -LiteralPath $exe -Destination (Join-Path $folder $asset)
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'package-native.ps1') -SkipBuild -Executable $exe -OutputFile (Join-Path $folder $setup)
+if($LASTEXITCODE -ne 0){throw 'Empaquetado nativo fallido'}
+$lines=foreach($name in @($asset,$setup)){'{0}  {1}' -f (Get-FileHash -LiteralPath (Join-Path $folder $name)).Hash.ToLowerInvariant(),$name}
+Set-Content -LiteralPath (Join-Path $folder 'SHA256SUMS-GIO') -Value $lines -Encoding ASCII
+Get-ChildItem -LiteralPath $folder
+Write-Output 'Artefactos nativos preparados localmente; no se ha publicado un release.'
