@@ -5,6 +5,7 @@ import type { Lyrics } from '../../bindings/musica-nativa/models'
 import type { Track } from '../../bindings/musica-nativa/internal/library/models'
 import { positionNow } from '../lib/playback'
 import { currentLineIndex, filledLetters } from '../lib/lyrics'
+import { SyncLyricsEditor } from './SyncLyricsEditor'
 
 const sourceNames: Record<string, string> = {
   manual: 'Letra añadida por ti',
@@ -20,7 +21,10 @@ type Loaded = { trackID: string; lyrics?: Lyrics; loading: boolean }
 export function LyricsView({ track, reducedMotion, onSeek, onError }: { track?: Track; reducedMotion: boolean; onSeek: (positionMs: number) => void; onError: (error: unknown) => void }) {
   const [loaded, setLoaded] = useState<Loaded>({ trackID: '', loading: false })
   const [draft, setDraft] = useState<string | null>(null)
+  const [syncTrackID, setSyncTrackID] = useState('')
   const trackID = track?.id ?? ''
+  const currentTrackID = useRef(trackID)
+  currentTrackID.current = trackID
   // The parent passes a new function on every render; asking again for
   // lyrics should depend on the song alone.
   const reportError = useRef(onError)
@@ -60,13 +64,17 @@ export function LyricsView({ track, reducedMotion, onSeek, onError }: { track?: 
         <h1>{track.title}</h1>
         <p>{track.artist}{lyrics?.found ? ` · ${sourceNames[lyrics.source] ?? 'Letra'}${lyrics.synced ? '' : ', sin tiempos'}` : ''}</p>
       </div>
-      {draft === null && !loading && <div className="lyrics-actions">
+      {draft === null && syncTrackID !== trackID && !loading && <div className="lyrics-actions">
+        <button className="secondary-button compact-button" onClick={() => setSyncTrackID(trackID)}><MicVocal size={14} /> Sincronizar</button>
         <button className="secondary-button compact-button" onClick={() => setDraft(lyrics?.source === 'manual' ? lyrics.text : '')}><Pencil size={14} /> {lyrics?.source === 'manual' ? 'Editar mi letra' : 'Añadir letra'}</button>
         {lyrics?.source !== 'manual' && lyrics?.source !== 'lrc' && lyrics?.source !== 'tags' && <button className="quiet-button compact-button" onClick={() => load((id) => LibraryService.SearchLyricsAgain(id))}><RefreshCw size={14} /> Buscar de nuevo</button>}
       </div>}
     </header>
 
-    {draft !== null ? <LyricsEditor draft={draft} onDraft={setDraft} onSave={save} onCancel={() => setDraft(null)} canRemove={lyrics?.source === 'manual'} onError={onError} />
+    {syncTrackID === trackID ? <SyncLyricsEditor key={trackID} track={track} lyrics={lyrics} onSeek={onSeek} onClose={() => setSyncTrackID('')} onSave={async (text) => {
+      const saved = await LibraryService.SaveLyrics(trackID, text)
+      if (currentTrackID.current === trackID) { setLoaded({ trackID, lyrics: saved, loading: false }); setSyncTrackID('') }
+    }} /> :draft !== null ? <LyricsEditor draft={draft} onDraft={setDraft} onSave={save} onCancel={() => setDraft(null)} canRemove={lyrics?.source === 'manual'} onError={onError} />
       : loading ? <p className="lyrics-note">Buscando la letra…</p>
         : !lyrics?.found ? <div className="lyrics-empty"><MicVocal size={36} strokeWidth={1.3} /><p>{lyrics?.message || 'No encontramos la letra de esta canción.'}</p><p className="lyrics-hint">Puedes pegarla tú con «Añadir letra», o poner un archivo .lrc con el mismo nombre junto a la canción.</p></div>
           : lyrics.instrumental && !lyrics.lines.length ? <div className="lyrics-empty"><MicVocal size={36} strokeWidth={1.3} /><p>Esta canción es instrumental.</p></div>
