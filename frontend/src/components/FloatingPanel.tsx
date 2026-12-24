@@ -27,6 +27,17 @@ export function FloatingPanel({ id, title, icon, initial, min, layer, onFocus, o
   const gesture = useRef<{ kind: 'move' | 'resize'; pointerX: number; pointerY: number; start: Rect } | null>(null)
   const latest = useRef(rect)
   latest.current = rect
+  const panel = useRef<HTMLElement>(null)
+
+  // Opening a panel moves the focus into it (so Escape and Tab work right
+  // away) and remembers where the focus was; closing it gives the focus back.
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
+    panel.current?.focus({ preventScroll: true })
+    return () => {
+      if (previous?.isConnected) previous.focus({ preventScroll: true })
+    }
+  }, [])
 
   // A smaller window pulls the panel back inside.
   useEffect(() => {
@@ -60,7 +71,7 @@ export function FloatingPanel({ id, title, icon, initial, min, layer, onFocus, o
     saveRect(id, latest.current)
   }
 
-  return <section className="floating-panel" role="dialog" aria-label={title}
+  return <section ref={panel} className="floating-panel" role="dialog" aria-label={title} tabIndex={-1}
     style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height, zIndex: 30 + layer }}
     onPointerDownCapture={onFocus}
     onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); onClose() } }}>

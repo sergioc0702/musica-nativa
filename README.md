@@ -78,7 +78,7 @@ La base de datos, las preferencias, los temas y los metadatos de la biblioteca s
 
 ## Tecnologías
 
-Go y Wails 3; React, TypeScript, Tailwind CSS y Motion; malgo/miniaudio para salida WASAPI; SQLite para la biblioteca y las playlists.
+Go y Wails 3; React, TypeScript, Motion y CSS propio; malgo/miniaudio para salida WASAPI; SQLite para la biblioteca y las playlists.
 
 ### Prueba de integración multimedia en Windows
 

@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowLeft, Disc3, Play, Shuffle, UserRound } from 'lucide-react'
+import { ArrowLeft, Disc3, Play, Search, Shuffle, UserRound } from 'lucide-react'
 import type { Track } from '../../bindings/musica-nativa/internal/library/models'
 import type { AlbumGroup } from '../lib/albums'
 import { useCoverColor } from '../lib/coverColor'
@@ -16,7 +16,7 @@ function ArtistPicture({ artist, index, className }: { artist: ArtistSummary; in
   return <span className={className} style={coverStyle(cover, index)}>{cover ? null : <span className="artist-initials">{artistInitials(artist.name)}</span>}</span>
 }
 
-export function ArtistsPage({ artists, onOpen, onPlay }: { artists: ArtistSummary[]; onOpen: (artist: ArtistSummary) => void; onPlay: (artist: ArtistSummary) => void }) {
+export function ArtistsPage({ artists, searching = false, onClearSearch, onOpen, onPlay }: { artists: ArtistSummary[]; searching?: boolean; onClearSearch?: () => void; onOpen: (artist: ArtistSummary) => void; onPlay: (artist: ArtistSummary) => void }) {
   const [sort, setSort] = useState<ArtistSort>('name')
   const sorted = useMemo(() => sortArtists(artists, sort), [artists, sort])
   return <>
@@ -35,7 +35,7 @@ export function ArtistsPage({ artists, onOpen, onPlay }: { artists: ArtistSummar
         <small>{artist.tracks.length} {artist.tracks.length === 1 ? 'canción' : 'canciones'}</small>
       </button>
       <button className="artist-tile-play" onClick={() => onPlay(artist)} aria-label={`Reproducir ${artist.name}`}><Play size={16} fill="currentColor" className="play-icon" /></button>
-    </div>)}</div> : <div className="empty-state"><div className="empty-icon"><UserRound size={23} /></div><h2>Todavía no hay artistas.</h2><p>Al añadir música, los artistas aparecen aquí.</p></div>}
+    </div>)}</div> : <div className="empty-state"><div className="empty-icon">{searching ? <Search size={23} /> : <UserRound size={23} />}</div><h2>{searching ? 'Ningún artista coincide con tu búsqueda.' : 'Todavía no hay artistas.'}</h2><p>{searching ? 'Prueba con otro nombre o borra la búsqueda.' : 'Al añadir música, los artistas aparecen aquí.'}</p>{searching && onClearSearch && <button className="secondary-button" onClick={onClearSearch}>Borrar búsqueda</button>}</div>}
   </>
 }
 

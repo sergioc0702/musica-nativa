@@ -7,9 +7,11 @@ require (
 	github.com/gen2brain/malgo v0.11.28
 	github.com/google/uuid v1.6.0
 	github.com/gopxl/beep v1.4.1
+	github.com/nfnt/resize v0.0.0-20180221191011-83c6a9932646
 	github.com/tc-hib/winres v0.3.1
 	github.com/wailsapp/wails/v3 v3.1.0
 	github.com/xiaowumin-mark/smtc-suite-go v0.2.1-0.20260628163119-d4b614a094ec
+	golang.org/x/image v0.45.0
 	modernc.org/sqlite v1.62.0
 )
 
@@ -25,10 +27,8 @@ require (
 	github.com/mewkiz/flac v1.0.8 // indirect
 	github.com/mewkiz/pkg v0.0.0-20230226050401-4010bf0fec14 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
-	github.com/nfnt/resize v0.0.0-20180221191011-83c6a9932646 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
-	golang.org/x/image v0.45.0 // indirect
 	golang.org/x/mod v0.42.0 // indirect
 	golang.org/x/sys v0.49.0 // indirect
 	golang.org/x/term v0.46.0 // indirect

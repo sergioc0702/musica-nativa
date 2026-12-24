@@ -207,3 +207,33 @@ func TestSetAudioOptionsChangesDeviceAndModeTogether(t *testing.T) {
 		t.Fatalf("saved output = %s on %q; want exclusive on usb-dac", mode, device)
 	}
 }
+
+func TestDeleteThemeReportsRemainingThemesAndActiveTheme(t *testing.T) {
+	store := openTestStore(t)
+	service := NewLibraryService(store, nil)
+	saved, err := service.SaveTheme(Theme{Name: "Temporal", Background: "#101010", Accent: "#ff0000", Surface: "#202020", Text: "#ffffff", Muted: "#999999"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := service.ApplyTheme(saved.Theme.ID); err != nil {
+		t.Fatal(err)
+	}
+	result, err := service.DeleteTheme(saved.Theme.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.ActiveTheme != "nocturno" {
+		t.Fatalf("active theme after delete = %q; want nocturno", result.ActiveTheme)
+	}
+	for _, theme := range result.Themes {
+		if theme.ID == saved.Theme.ID {
+			t.Fatalf("deleted theme is still listed: %+v", result.Themes)
+		}
+	}
+	if len(result.Themes) != 3 {
+		t.Fatalf("remaining themes = %d; want 3", len(result.Themes))
+	}
+	if _, err := service.DeleteTheme("nocturno"); err == nil {
+		t.Fatal("expected deleting an included theme to fail")
+	}
+}

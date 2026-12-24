@@ -343,6 +343,47 @@ func TestThemeBackgroundIsServedAsArtworkAndKeptOnResave(t *testing.T) {
 	}
 }
 
+func TestDeleteThemeRemovesCustomThemeAndCleansUp(t *testing.T) {
+	store := openTestStore(t)
+	ctx := context.Background()
+	picture := testPNG("fondo borrado")
+	saved, err := store.SaveTheme(ctx, Theme{Name: "Pasajero", Background: "#101010", Accent: "#ff0000", Surface: "#202020",
+		Text: "#ffffff", Muted: "#999999", BackgroundImage: "data:image/png;base64," + base64.StdEncoding.EncodeToString(picture)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetPreference(ctx, "activeTheme", saved.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := store.DeleteTheme(ctx, "nocturno"); err == nil {
+		t.Fatal("expected a built-in theme to be protected")
+	}
+	if err := store.DeleteTheme(ctx, "does-not-exist"); err == nil {
+		t.Fatal("expected deleting a missing theme to fail")
+	}
+	if err := store.DeleteTheme(ctx, saved.ID); err != nil {
+		t.Fatal(err)
+	}
+	themes, err := store.Themes(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(themes) != 3 {
+		t.Fatalf("themes after delete = %d; want the 3 included ones", len(themes))
+	}
+	active, err := store.Preference(ctx, "activeTheme", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if active != "nocturno" {
+		t.Fatalf("activeTheme after deleting the active theme = %q; want nocturno", active)
+	}
+	if _, err := store.Artwork(ctx, strings.TrimPrefix(saved.BackgroundImage, "/artwork/")); err == nil {
+		t.Fatal("expected the deleted theme's background artwork to be cleaned up")
+	}
+}
+
 func TestOpenStoreUpgradesImagesSavedByEarlierVersions(t *testing.T) {
 	dir := t.TempDir()
 	songPath := filepath.Join(dir, "music", "song.mp3")

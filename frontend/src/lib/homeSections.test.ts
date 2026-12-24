@@ -28,6 +28,14 @@ test('the summary counts songs, albums, artists and listening time', () => {
   assert.equal(libraryStats([song('l', 'L', 'L', 3 * 3600 + 100)]).time, '3 h')
 })
 
+test('the summary counts an artist written in different ways only once', () => {
+  const tracks = [
+    song('t1', 'A', 'Luna Verde'), song('t2', 'B', 'luna verde '), song('t3', 'C', 'LUNA VERDE'),
+    song('t4', 'D', 'Beyoncé'), song('t5', 'E', 'beyonce'),
+  ]
+  assert.equal(libraryStats(tracks).artists, 2)
+})
+
 test('the mix of the day stays the same all day and changes the next', () => {
   const big = Array.from({ length: 60 }, (_, i) => song(`s${i}`, `A${i % 7}`, `R${i % 5}`))
   const today = dailyMix(big, '2026-11-19').map((track) => track.id)

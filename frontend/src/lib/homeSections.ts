@@ -20,7 +20,7 @@ export function libraryStats(tracks: Track[]) {
   return {
     songs: tracks.length,
     albums: new Set(tracks.map(albumKey)).size,
-    artists: new Set(tracks.map((track) => track.artist)).size,
+    artists: new Set(tracks.map((track) => nameKey(track.artist))).size,
     time: seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${Math.round(seconds / 3600)} h`,
   }
 }

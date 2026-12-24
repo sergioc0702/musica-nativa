@@ -46,6 +46,12 @@ type ThemeSaveResult struct {
 	Themes []Theme `json:"themes"`
 }
 
+// ThemeDeleteResult is the list of themes left and the theme now active.
+type ThemeDeleteResult struct {
+	Themes      []Theme `json:"themes"`
+	ActiveTheme string  `json:"activeTheme"`
+}
+
 const (
 	// scanBatchSize tracks are saved together while a scan runs, so stopping
 	// a scan keeps what it already found.
@@ -685,6 +691,22 @@ func (s *LibraryService) SaveTheme(theme Theme) (ThemeSaveResult, error) {
 		return ThemeSaveResult{}, err
 	}
 	return ThemeSaveResult{Theme: saved, Themes: themes}, nil
+}
+
+func (s *LibraryService) DeleteTheme(themeID string) (ThemeDeleteResult, error) {
+	ctx := context.Background()
+	if err := s.store.DeleteTheme(ctx, themeID); err != nil {
+		return ThemeDeleteResult{}, err
+	}
+	themes, err := s.store.Themes(ctx)
+	if err != nil {
+		return ThemeDeleteResult{}, err
+	}
+	activeTheme, err := s.store.Preference(ctx, "activeTheme", "nocturno")
+	if err != nil {
+		return ThemeDeleteResult{}, err
+	}
+	return ThemeDeleteResult{Themes: themes, ActiveTheme: activeTheme}, nil
 }
 
 func (s *LibraryService) ApplyTheme(themeID string) error {

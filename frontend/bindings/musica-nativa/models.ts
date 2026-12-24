@@ -631,6 +631,38 @@ export class Theme {
 }
 
 /**
+ * ThemeDeleteResult is the list of themes left and the theme now active.
+ */
+export class ThemeDeleteResult {
+    "themes": Theme[];
+    "activeTheme": string;
+
+    /** Creates a new ThemeDeleteResult instance. */
+    constructor($$source: Partial<ThemeDeleteResult> = {}) {
+        if (!("themes" in $$source)) {
+            this["themes"] = [];
+        }
+        if (!("activeTheme" in $$source)) {
+            this["activeTheme"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ThemeDeleteResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ThemeDeleteResult {
+        const $$createField0_0 = $$createType6;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("themes" in $$parsedSource) {
+            $$parsedSource["themes"] = $$createField0_0($$parsedSource["themes"]);
+        }
+        return new ThemeDeleteResult($$parsedSource as Partial<ThemeDeleteResult>);
+    }
+}
+
+/**
  * ThemeSaveResult is the theme as saved and the updated list of themes.
  */
 export class ThemeSaveResult {

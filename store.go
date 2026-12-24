@@ -300,6 +300,39 @@ func (s *Store) SaveTheme(ctx context.Context, theme Theme) (Theme, error) {
 	return theme, nil
 }
 
+// DeleteTheme removes a listener theme. Included themes stay, and the active
+// theme falls back to Nocturno when the deleted one was in use.
+func (s *Store) DeleteTheme(ctx context.Context, id string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var builtIn int
+	err = tx.QueryRowContext(ctx, `SELECT built_in FROM themes WHERE id=?`, id).Scan(&builtIn)
+	if errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("no se encontró el tema")
+	}
+	if err != nil {
+		return err
+	}
+	if builtIn == 1 {
+		return fmt.Errorf("los temas incluidos no se pueden eliminar")
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM themes WHERE id=?`, id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE preferences SET value='nocturno' WHERE key='activeTheme' AND value=?`, id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM artwork
+		WHERE id NOT IN (SELECT cover_id FROM tracks WHERE cover_id<>'')
+		AND id NOT IN (SELECT background_image_id FROM themes WHERE background_image_id<>'')`); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 func (s *Store) Themes(ctx context.Context) ([]Theme, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT id,name,background,accent,surface,text_color,muted,background_image_id,built_in FROM themes ORDER BY built_in DESC,name COLLATE NOCASE`)
 	if err != nil {

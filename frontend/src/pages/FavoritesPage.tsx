@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { Heart, Music2, Play, Shuffle } from 'lucide-react'
+import { Heart, Music2, Play, Search, Shuffle } from 'lucide-react'
 import type { Track } from '../../bindings/musica-nativa/internal/library/models'
 import { useCoverColor } from '../lib/coverColor'
 import { coverStyle } from '../lib/format'
@@ -7,7 +7,7 @@ import { formatLength } from '../lib/trackSort'
 
 // FavoritesView is the songs marked with a heart: a mosaic of their covers,
 // tinted by the first one, and the list below.
-export function FavoritesView({ tracks, searching, onPlay, onShuffle, onBrowse, children }: { tracks: Track[]; searching: boolean; onPlay: () => void; onShuffle: () => void; onBrowse: () => void; children: ReactNode }) {
+export function FavoritesView({ tracks, searching, onPlay, onShuffle, onBrowse, onClearSearch, children }: { tracks: Track[]; searching: boolean; onPlay: () => void; onShuffle: () => void; onBrowse: () => void; onClearSearch?: () => void; children: ReactNode }) {
   const seen = new Set<string>()
   const covers = tracks.filter((track) => track.coverUrl && !seen.has(track.coverUrl) && seen.add(track.coverUrl)).slice(0, 4)
   const tint = useCoverColor(covers[0]?.coverUrl)
@@ -18,7 +18,8 @@ export function FavoritesView({ tracks, searching, onPlay, onShuffle, onBrowse, 
       <span className="favorites-empty-icon"><Heart size={30} /></span>
       <h1>{searching ? 'Ninguna favorita coincide' : 'Aún no tienes favoritas'}</h1>
       <p>{searching ? 'Prueba con otra búsqueda.' : 'Toca el corazón de cualquier canción, en una lista o en el reproductor, y aparecerá aquí.'}</p>
-      {!searching && <button className="secondary-button" onClick={onBrowse}><Music2 size={15} /> Ir a Canciones</button>}
+      {searching ? (onClearSearch && <button className="secondary-button" onClick={onClearSearch}><Search size={15} /> Borrar búsqueda</button>)
+        : <button className="secondary-button" onClick={onBrowse}><Music2 size={15} /> Ir a Canciones</button>}
     </div>
   }
 

@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowLeft, Disc3, Play, Shuffle } from 'lucide-react'
+import { ArrowLeft, Disc3, Play, Search, Shuffle } from 'lucide-react'
 import { albumSeconds, albumSortNames, albumYear, sortAlbums, type AlbumGroup, type AlbumSort } from '../lib/albums'
 import { useCoverColor } from '../lib/coverColor'
 import { coverStyle } from '../lib/format'
@@ -9,7 +9,7 @@ const albumCover = (album: AlbumGroup) => album.tracks.find((track) => track.cov
 
 // AlbumsPage is the grid of albums. A click opens the album; the round
 // button plays it straight away.
-export function AlbumsPage({ albums, onOpen, onPlay }: { albums: AlbumGroup[]; onOpen: (album: AlbumGroup) => void; onPlay: (album: AlbumGroup) => void }) {
+export function AlbumsPage({ albums, searching = false, onClearSearch, onOpen, onPlay }: { albums: AlbumGroup[]; searching?: boolean; onClearSearch?: () => void; onOpen: (album: AlbumGroup) => void; onPlay: (album: AlbumGroup) => void }) {
   const [sort, setSort] = useState<AlbumSort>('name')
   const sorted = useMemo(() => sortAlbums(albums, sort), [albums, sort])
   return <>
@@ -32,7 +32,7 @@ export function AlbumsPage({ albums, onOpen, onPlay }: { albums: AlbumGroup[]; o
         </button>
         <button className="album-tile-play" onClick={() => onPlay(album)} aria-label={`Reproducir ${album.name}`}><Play size={17} fill="currentColor" className="play-icon" /></button>
       </div>
-    })}</div> : <div className="empty-state"><div className="empty-icon"><Disc3 size={23} /></div><h2>Aún no hay álbumes.</h2><p>Los álbumes aparecen a partir de las etiquetas de tu música.</p></div>}
+    })}</div> : <div className="empty-state"><div className="empty-icon">{searching ? <Search size={23} /> : <Disc3 size={23} />}</div><h2>{searching ? 'Ningún álbum coincide con tu búsqueda.' : 'Aún no hay álbumes.'}</h2><p>{searching ? 'Prueba con otro nombre o borra la búsqueda.' : 'Los álbumes aparecen a partir de las etiquetas de tu música.'}</p>{searching && onClearSearch && <button className="secondary-button" onClick={onClearSearch}>Borrar búsqueda</button>}</div>}
   </>
 }
 

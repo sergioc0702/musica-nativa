@@ -21,6 +21,7 @@ export {
     ResumePoint,
     ScanProgress,
     Theme,
+    ThemeDeleteResult,
     ThemeSaveResult,
     TrackPlays,
     UpdateCheckResult

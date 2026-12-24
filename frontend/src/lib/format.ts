@@ -23,3 +23,12 @@ export function coverStyle(track?: Track, index = 0): CSSProperties {
   if (track?.coverUrl) return { backgroundImage: `url("${track.coverUrl}")` }
   return { backgroundImage: fallbackCovers[index % fallbackCovers.length] }
 }
+
+// Only the small covers in virtualized rows use thumbnails. Large artwork,
+// themes and the current player keep the original source and resolution.
+export function rowCoverStyle(track?: Track, index = 0): CSSProperties {
+  if (track?.coverUrl && /^\/artwork\/[a-f0-9]{64}$/i.test(track.coverUrl)) {
+    return { backgroundImage: `url("${track.coverUrl.replace('/artwork/', '/artwork/thumb/')}")` }
+  }
+  return coverStyle(track, index)
+}
