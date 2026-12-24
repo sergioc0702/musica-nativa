@@ -1,6 +1,6 @@
 # Edición de compatibilidad Wails
 
-La versión pública 1.0.6 utiliza Wails y WebView2. Esta guía conserva las instrucciones de ese canal; para Gio consulta [la guía principal](../README.md).
+La edición Wails utiliza WebView2 y conserva sus activos de compatibilidad en 1.1.0. Esta guía conserva las instrucciones de ese canal; para Gio consulta [la guía principal](../README.md).
 
 ## Instalar en Windows
 
@@ -30,7 +30,7 @@ GitHub Actions compila, prueba y publica cada versión (`.github/workflows/relea
    git push origin master vX.Y.Z
    ```
 
-Al recibir la etiqueta, el flujo publica el release `vX.Y.Z` con `musica-nativa-windows-amd64.exe` (lo que descarga el actualizador), `Musica-Nativa-Setup-vX.Y.Z.exe` (para instalaciones nuevas) y `SHA256SUMS`. Cada push a `master` también compila y prueba la app, y guarda esos archivos 14 días como artefacto del flujo.
+Al recibir la etiqueta, o un commit explícito de master con el mensaje exacto `Release vX.Y.Z`, el flujo compila y verifica ambas ediciones antes de publicar el release `vX.Y.Z` con `musica-nativa-windows-amd64.exe` (lo que descarga el actualizador), `Musica-Nativa-Setup-vX.Y.Z.exe` (para instalaciones nuevas) y `SHA256SUMS`. Asimismo incluye los tres activos Gio con sus nombres propios. Los pushes ordinarios a `master` compilan y prueban ambas ediciones y guardan los paquetes 14 días como artefactos, sin crear release.
 
 Para generar los mismos archivos en tu equipo sin publicar nada, ejecuta `.\scripts\prepare-release.ps1 -Version x.y.z`; quedan en `bin/releases/vX.Y.Z`.
 

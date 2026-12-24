@@ -6,10 +6,10 @@ La edición Gio conserva el recurso de Windows (identidad e icono de Música Nat
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-native-release.ps1 -Version 1.0.6 -SkipBuild
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-native-release.ps1 -Version 1.1.0 -SkipBuild
 ```
 
-La segunda orden prepara `bin/native-releases/v1.0.6/` con un ejecutable, un instalador IExpress y SHA-256. La versión debe coincidir con version.go. El directorio de destino debe estar vacío o no existir; no sobrescribe un paquete terminado. Para producir únicamente el instalador se puede usar `scripts/package-native.ps1 -SkipBuild`. Los recursos del ejecutable salen de build/windows y la compilación nativa. No se ha publicado ningún release; 1.0.6 estable sigue intacta.
+La segunda orden prepara `bin/native-releases/v1.1.0/` con un ejecutable, un instalador IExpress y SHA-256. La versión debe coincidir con version.go. El directorio de destino debe estar vacío o no existir; no sobrescribe un paquete terminado. Para producir únicamente el instalador se puede usar `scripts/package-native.ps1 -SkipBuild`. Los recursos del ejecutable salen de build/windows y la compilación nativa. El empaquetado local no publica ni modifica los releases anteriores.
 
 El canal de actualizaciones Gio acepta **exclusivamente** releases oficiales no draft/prerelease con versión semántica creciente y ambos archivos:
 
@@ -33,4 +33,4 @@ El helper **nunca restaura automáticamente la base de datos ni borra datos de l
 - `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-native-install.ps1 -Executable (Join-Path (Get-Location) 'bin\\musica-nativa-gio.exe')`: prueba instalación, reinstalación, hash, desinstalación y conservación de un respaldo/perfil sintético en carpeta temporal con espacios y Unicode. No cambia registro ni biblioteca real.
 - Preparación IExpress local; los scripts de primera instalación y desinstalación se prueban con prefijo aislado. No se ejecuta el instalador real contra la instalación del usuario.
 
-No hay aún un release Gio oficial posterior, por lo que **una actualización en producción no se pudo realizar**. Las descargas se validan mediante transporte HTTP simulado, y el rollback se verifica con archivos temporales. El helper y su señal de salud se compilan; falta una prueba integral de actualización desde dos versiones publicadas firmadas o de laboratorio, en Windows limpio y perfil aislado. No promover la edición nativa a estable hasta completar esa prueba, la paridad funcional y las mediciones.
+La prueba anterior del candidato se realizó sin un release Gio posterior. La publicación de 1.1.0 incorpora los activos nativos; la actualización en producción debe verificarse por separado. Las descargas se validan mediante transporte HTTP simulado, y el rollback se verifica con archivos temporales. El helper y su señal de salud se compilan; falta una prueba integral de actualización desde dos versiones publicadas firmadas o de laboratorio, en Windows limpio y perfil aislado. La comprobación de instalación aislada no equivale a la aceptación manual completa en Windows limpio.

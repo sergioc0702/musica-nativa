@@ -1,6 +1,6 @@
 # Arquitectura de Música Nativa
 
-El proyecto contiene dos interfaces construidas sobre un mismo motor en Go. Gio es la nueva interfaz; Wails permanece como canal de compatibilidad con la edición pública 1.0.6 hasta que se autorice y verifique su retirada.
+El proyecto contiene dos interfaces construidas sobre un mismo motor en Go. Gio es la nueva interfaz; Wails permanece como canal de compatibilidad con la edición Wails hasta que se autorice y verifique su retirada.
 
 ## Mapa del repositorio
 
@@ -15,7 +15,7 @@ El proyecto contiene dos interfaces construidas sobre un mismo motor en Go. Gio 
 | `scripts/`, `build/`, `cmd/` | Compilación, recursos Windows, empaquetado, instalación y verificación. |
 | `*_test.go`, `frontend/src/**/*.test.ts`, `audio-testdata/` | Pruebas y recursos de prueba con sus avisos de licencia. |
 | `third_party/malgo/` | Dependencia local parcheada; conservar fuentes, licencia y pruebas. |
-| `.github/workflows/` | Automatización de compilación y publicación Wails, candidato Gio sin publicación. |
+| `.github/workflows/` | Automatización de compilación de ambas ediciones, publicación explícita y candidato Gio sin publicación. |
 | `docs/` | Guías actuales, auditorías, historial de versiones y licencias. |
 
 ## Flujo de datos

@@ -1,8 +1,8 @@
 name: Compilar y publicar
 
-# Every push to master builds, tests and packages the Windows app, keeping the
-# files as a downloadable artifact. Pushing a tag vX.Y.Z also publishes them
-# as the GitHub release that the in-app updater reads.
+# Build both editions on each push. Publish only a version tag or an explicit
+# master commit named exactly "Release vX.Y.Z"; ordinary pushes keep artifacts.
+# The master release path creates its tag at the tested commit.
 on:
   push:
     branches: [master]
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   windows:
-    name: Windows amd64
+    name: Windows amd64 (Gio y Wails)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -71,6 +71,28 @@ jobs:
         working-directory: third_party/malgo
         run: go test -run TestLogDuringDeviceEnumerationDoesNotDeadlock .
 
+      - name: Compilar y probar Gio (sin WebView2)
+        shell: powershell
+        run: .\scripts\build-native.ps1
+
+      - name: Instalación y desinstalación aisladas de Gio
+        shell: powershell
+        run: .\scripts\test-native-install.ps1 -Executable (Join-Path (Get-Location) 'bin\musica-nativa-gio.exe')
+
+      - name: Preparar y verificar paquete Gio
+        shell: powershell
+        run: |
+          .\scripts\prepare-native-release.ps1 -Version $env:VERSION -SkipBuild
+          .\scripts\verify-release-assets.ps1 -Version $env:VERSION
+
+      - name: Guardar los archivos nativos
+        uses: actions/upload-artifact@v7
+        with:
+          name: musica-nativa-gio-v${{ env.VERSION }}
+          path: bin/native-releases/v${{ env.VERSION }}/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Guardar los archivos del build
         uses: actions/upload-artifact@v7
         with:
@@ -79,17 +101,37 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publicar el release
-        if: github.ref_type == 'tag'
+      - name: Publicar el release de ambas ediciones
+        if: github.ref_type == 'tag' || (github.event_name == 'push' && github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'Release v'))
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          REQUEST_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
-          $tag = $env:GITHUB_REF_NAME
-          $files = Get-ChildItem "bin/releases/$tag" -File | ForEach-Object FullName
-          $notes = "docs/releases/$tag.md"
-          if (Test-Path $notes) {
-            gh release create $tag @files --verify-tag --title "Música Nativa $env:VERSION" --notes-file $notes
+          $ErrorActionPreference = 'Stop'
+          $tag = "v$env:VERSION"
+          $files = @(
+            Get-ChildItem "bin/releases/$tag" -File | ForEach-Object FullName
+            Get-ChildItem "bin/native-releases/$tag" -File | ForEach-Object FullName
+          )
+          if ($files.Count -ne 6) { throw 'Se esperaban seis activos comprobados.' }
+          $arguments = @('release', 'create', $tag) + $files + @('--title', "Música Nativa $env:VERSION")
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -cne $tag) { throw 'Etiqueta incorrecta.' }
+            $arguments += '--verify-tag'
           } else {
-            gh release create $tag @files --verify-tag --title "Música Nativa $env:VERSION" --generate-notes
+            if ($env:GITHUB_REF -cne 'refs/heads/master' -or $env:REQUEST_MESSAGE -cne "Release $tag") {
+              throw 'No hay una solicitud explícita de publicación para esta versión.'
+            }
+            git ls-remote --exit-code --tags origin "refs/tags/$tag"
+            $tagStatus = $LASTEXITCODE
+            if ($tagStatus -ne 2) { throw 'La etiqueta ya existe o no se pudo verificar su ausencia.' }
+            $arguments += @('--target', $env:GITHUB_SHA)
           }
+          $notes = "docs/releases/$tag.md"
+          if (Test-Path -LiteralPath $notes) { $arguments += @('--notes-file', $notes) }
+          else { $arguments += '--generate-notes' }
+          gh @arguments
+          if ($LASTEXITCODE -ne 0) { throw 'No se publicó el release.' }
+          gh release view $tag --json tagName,url,isDraft,isPrerelease,assets
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo confirmar el release.' }
