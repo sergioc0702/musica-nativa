@@ -81,7 +81,9 @@ func main() {
 		u.groupList.Axis = layout.Vertical
 		u.lyricActive = -1
 		u.search.SingleLine = true
-		if os.Getenv("MN_GIO_PROBE") == "1" {
+		probeEnabled := os.Getenv("MN_GIO_PROBE") == "1"
+		benchmarkIsolate := probeEnabled && os.Getenv("MN_GIO_BENCH_ISOLATE_INPUT") == "1"
+		if probeEnabled {
 			go func() {
 				s := bufio.NewScanner(os.Stdin)
 				for s.Scan() {
@@ -108,12 +110,16 @@ func main() {
 					u.probe(cmd)
 				default:
 				}
-				u.keys(g)
+				if benchmarkIsolate {
+					g = g.Disabled() // do not let desktop mouse/keyboard change benchmark scenario
+				} else {
+					u.keys(g)
+				}
 				p := u.draw(g)
 				e.Frame(g.Ops)
 				frames++
 				if cmd != "" {
-					json.NewEncoder(os.Stdout).Encode([]any{cmd, len(u.rows), u.list.Position.First, u.list.Position.Count, u.selected, p.Path, p.IsPlaying, p.PositionMs, p.Volume, u.msg, len(u.queue), e.Size, frames})
+					json.NewEncoder(os.Stdout).Encode([]any{cmd, len(u.rows), u.list.Position.First, u.list.Position.Count, u.selected, p.Path, p.IsPlaying, p.PositionMs, p.Volume, u.msg, len(u.queue), e.Size, frames, u.page, u.query, len(u.library.Tracks)})
 				}
 			}
 		}
