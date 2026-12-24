@@ -123,9 +123,8 @@ jobs:
             if ($env:GITHUB_REF -cne 'refs/heads/master' -or $env:REQUEST_MESSAGE -cne "Release $tag") {
               throw 'No hay una solicitud explícita de publicación para esta versión.'
             }
-            git ls-remote --exit-code --tags origin "refs/tags/$tag"
-            $tagStatus = $LASTEXITCODE
-            if ($tagStatus -ne 2) { throw 'La etiqueta ya existe o no se pudo verificar su ausencia.' }
+            $existingTag = git ls-remote --tags origin "refs/tags/$tag"
+            if ($LASTEXITCODE -ne 0 -or $existingTag) { throw 'La etiqueta ya existe o no se pudo verificar su ausencia.' }
             $arguments += @('--target', $env:GITHUB_SHA)
           }
           $notes = "docs/releases/$tag.md"

@@ -27,16 +27,39 @@ foreach($edition in $editions){
 }
 # Extract the actual IExpress package, without executing it or touching a profile.
 $native=Join-Path $root "bin\native-releases\v$Version"
-$extract=Join-Path $env:RUNNER_TEMP ("mn-release-cab-"+[Guid]::NewGuid().ToString('N'))
 if(-not $env:RUNNER_TEMP){throw 'RUNNER_TEMP requerido para esta comprobacion CI'}
+$extract=Join-Path $env:RUNNER_TEMP ("mn-release-cab-"+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $extract | Out-Null
-& (Join-Path $env:WINDIR 'System32\expand.exe') '-F:*' (Join-Path $native "Musica-Nativa-Gio-Setup-v$Version.exe") $extract
-if($LASTEXITCODE -ne 0){throw 'No se pudo extraer el paquete Gio'}
+# IExpress produces a PE self-extractor with an embedded Cabinet. Expand.exe
+# recognizes a standalone CAB, not the PE wrapper. Find and validate CFHEADER.
+$setup=Join-Path $native "Musica-Nativa-Gio-Setup-v$Version.exe"
+$bytes=[IO.File]::ReadAllBytes($setup)
+$ascii=[Text.Encoding]::ASCII.GetString($bytes)
+$candidates=@()
+for($i=$ascii.IndexOf('MSCF',[StringComparison]::Ordinal); $i -ge 0; $i=$ascii.IndexOf('MSCF',$i+4,[StringComparison]::Ordinal)){
+    if($i -gt $bytes.Length-36){continue}
+    $size=[BitConverter]::ToUInt32($bytes,$i+8)
+    $filesOffset=[BitConverter]::ToUInt32($bytes,$i+16)
+    $folders=[BitConverter]::ToUInt16($bytes,$i+26)
+    $filesCount=[BitConverter]::ToUInt16($bytes,$i+28)
+    if($size -lt 36 -or $size -gt ($bytes.Length-$i) -or $filesOffset -lt 36 -or $filesOffset -ge $size){continue}
+    if($bytes[$i+24] -ne 3 -or $bytes[$i+25] -ne 1 -or $folders -lt 1 -or $filesCount -ne 3){continue}
+    if([BitConverter]::ToUInt32($bytes,$i+4) -ne 0 -or [BitConverter]::ToUInt32($bytes,$i+12) -ne 0 -or [BitConverter]::ToUInt32($bytes,$i+20) -ne 0){continue}
+    $candidates+=@{Offset=$i;Size=$size}
+}
+if($candidates.Count -ne 1){throw "Se esperaba un Cabinet valido con tres archivos; hallados $($candidates.Count)"}
+$cab="$extract.cab"
+$stream=[IO.File]::Open($cab,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write)
+try{$stream.Write($bytes,[int]$candidates[0].Offset,[int]$candidates[0].Size)}finally{$stream.Dispose()}
+& (Join-Path $env:WINDIR 'System32\expand.exe') '-F:*' $cab $extract
+if($LASTEXITCODE -ne 0){throw 'No se pudo extraer el Cabinet Gio'}
 $expectedFiles=@(
     @{Name='musica-nativa-gio.exe'; Source=(Join-Path $native 'musica-nativa-gio-windows-amd64.exe')},
     @{Name='install-native.ps1'; Source=(Join-Path $PSScriptRoot 'install-native.ps1')},
     @{Name='uninstall-native.ps1'; Source=(Join-Path $PSScriptRoot 'uninstall-native.ps1')}
 )
+$actual=@(Get-ChildItem -LiteralPath $extract -File | Select-Object -ExpandProperty Name)
+if($actual.Count -ne 3 -or @(Compare-Object @($expectedFiles | ForEach-Object Name) $actual).Count -ne 0){throw 'Contenido inesperado en Cabinet Gio'}
 foreach($entry in $expectedFiles){
     $file=Join-Path $extract $entry.Name
     if((Get-FileHash -LiteralPath $file).Hash -ne (Get-FileHash -LiteralPath $entry.Source).Hash){throw "Contenido del paquete incorrecto: $($entry.Name)"}
