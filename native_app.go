@@ -67,6 +67,7 @@ type ui struct {
 	groupAlbum                       bool
 	groups                           []nativeGroup
 	groupList                        widget.List
+	themeUI                          nativeThemeUI
 }
 
 func main() {
@@ -87,6 +88,7 @@ func main() {
 		u.extraList.Axis = layout.Vertical
 		u.lyricActive = -1
 		u.search.SingleLine = true
+		u.themeUI.init()
 		probeEnabled := os.Getenv("MN_GIO_PROBE") == "1"
 		benchmarkIsolate := probeEnabled && os.Getenv("MN_GIO_BENCH_ISOLATE_INPUT") == "1"
 		if probeEnabled {
@@ -151,15 +153,7 @@ func (u *ui) drain() {
 		case a := <-u.states:
 			u.library = a
 			u.libraryLoaded = true
-			for _, t := range a.Themes {
-				if t.ID == a.ActiveTheme {
-					bg = parseInk(t.Background, bg)
-					panel = parseInk(t.Surface, panel)
-					fg = parseInk(t.Text, fg)
-					muted = parseInk(t.Muted, muted)
-					coral = parseInk(t.Accent, coral)
-				}
-			}
+			u.refreshNativeThemePalette()
 			u.byID = make(map[string]song, len(a.Tracks))
 			for _, t := range a.Tracks {
 				u.byID[t.ID] = t
@@ -197,6 +191,8 @@ func (u *ui) drain() {
 					}
 				}
 			}
+		case r := <-u.themeUI.results:
+			u.acceptNativeThemeResult(r)
 		case e := <-u.errors:
 			u.msg = e.Error()
 		case c := <-u.results:
@@ -213,6 +209,10 @@ func (u *ui) navigate(page string) {
 		u.confirmPlaylistDelete = false
 		u.folderRemove = ""
 		u.extraList.ScrollTo(0)
+		u.themeUI.deleteID = ""
+		if u.page == "Editar tema" {
+			u.themeUI.abandon()
+		}
 	}
 	u.page = page
 	u.all = u.library.Tracks
@@ -232,7 +232,7 @@ func (u *ui) navigate(page string) {
 		}
 	case "Cola":
 		u.all = u.queue
-	case "Ajustes", "Playlists", "Letras", "Carpetas", "Ecualizador", "Atajos", "Diagnóstico":
+	case "Ajustes", "Playlists", "Letras", "Carpetas", "Ecualizador", "Atajos", "Diagnóstico", "Temas", "Editar tema":
 		u.all = nil
 	case "Lista":
 		u.all = u.playlistRows
@@ -343,7 +343,7 @@ func (u *ui) keys(g layout.Context) {
 		g.Execute(key.FocusCmd{Tag: &u.search})
 	}
 	for {
-		if g.Focused(&u.playlistName) || g.Focused(&u.lyricEditor) {
+		if g.Focused(&u.playlistName) || g.Focused(&u.lyricEditor) || (u.page == "Editar tema" && u.themeUI.focused(g)) {
 			return
 		}
 		if g.Focused(&u.search) {
@@ -463,6 +463,37 @@ func (u *ui) probe(line string) {
 			u.lyricEditor.SetText(v)
 			u.saveNativeLyrics()
 		}
+	case "theme-new":
+		u.openNativeTheme(newNativeThemeDraft())
+	case "theme-edit":
+		if t, ok := u.nativeThemeByID(v); ok {
+			u.openNativeTheme(t)
+		}
+	case "theme-dup":
+		if t, ok := u.nativeThemeByID(v); ok {
+			u.openNativeTheme(duplicateNativeTheme(t))
+		}
+	case "theme-field":
+		index, text, ok := strings.Cut(v, " ")
+		if i, err := strconv.Atoi(index); ok && err == nil && i >= 0 && i < len(u.themeUI.fields) && u.page == "Editar tema" {
+			u.themeUI.fields[i].SetText(text)
+		}
+	case "theme-save":
+		if u.page == "Editar tema" {
+			u.saveNativeTheme()
+		}
+	case "theme-preview":
+		if u.page == "Editar tema" {
+			u.previewNativeThemeImage()
+		}
+	case "theme-clear":
+		if u.page == "Editar tema" {
+			u.clearNativeThemeBackground()
+		}
+	case "theme-apply":
+		u.applyNativeTheme(v)
+	case "theme-delete":
+		u.deleteNativeTheme(v)
 	case "sort":
 		u.desc = !u.desc
 		u.filter()
@@ -477,7 +508,13 @@ func clock(s int) string { return fmt.Sprintf("%d:%02d", s/60, s%60) }
 // Keep album tiles separate from the single now-playing image. Otherwise
 // each tile evicts the next one, invalidating the window indefinitely.
 func (u *ui) remember(c cover) {
-	limit := map[int]int{96: 64, 256: 16, 640: 1}[c.key.size]
+	if c.key.size == nativeThemeBackgroundSize && c.key.id != nativeThemeImageID(u.activeNativeTheme().BackgroundImage) {
+		return
+	}
+	limit := map[int]int{96: 64, 256: 16, 640: 1, nativeThemeBackgroundSize: 1, nativeThemePreviewSize: 2}[c.key.size]
+	if limit == 0 {
+		return
+	}
 	first, count := -1, 0
 	for i, k := range u.fifo {
 		if k.size == c.key.size {

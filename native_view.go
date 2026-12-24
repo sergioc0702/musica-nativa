@@ -23,6 +23,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 	rx := W - right + 18
 	rw := right - 36
 	paint.Fill(g.Ops, bg)
+	u.drawNativeThemeBackground(g, left, 0, W-left-right, H)
 	box(g, 0, 0, left, H, 0, panel)
 	box(g, W-right, 0, right, H, 0, panel)
 	if !u.libraryLoaded {
@@ -183,6 +184,10 @@ func (u *ui) draw(g ctx) PlaybackState {
 		u.shortcutsPanel(g, x, 143, cw, bottom-143)
 	} else if u.page == "Cola" {
 		u.queuePanel(g, x, 143, cw, bottom-143, p)
+	} else if u.page == "Temas" {
+		u.themeListPanel(g, x, 143, cw, bottom-143)
+	} else if u.page == "Editar tema" {
+		u.themeEditorPanel(g, x, 143, cw, bottom-143)
 	} else if u.page == "Ajustes" {
 		u.settingsPanel(g, x, 143, cw, bottom-143, p)
 	} else if u.page == "Lista" {
