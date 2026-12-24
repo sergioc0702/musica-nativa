@@ -15,3 +15,7 @@ Solo `context.go`: los callbacks de log de miniaudio usan su propio candado (`lo
 ## Al actualizar malgo
 
 Copia la versión nueva sobre esta carpeta, vuelve a aplicar el cambio de `context.go` si upstream no lo ha corregido, y ejecuta `go test -run TestLogDuringDeviceEnumerationDoesNotDeadlock .` aquí. Si upstream ya lo corrigió, elimina esta carpeta y la línea `replace` del `go.mod`.
+
+## Alcance de la copia
+
+Se conservan las fuentes necesarias para compilar, las pruebas, el parche y la licencia. Los ejemplos y el workflow de CI propios del repositorio upstream se consultan en su versión original; no forman parte de Música Nativa.

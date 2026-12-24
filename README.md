@@ -1,100 +1,68 @@
 # Música Nativa
 
-Reproductor de escritorio para escuchar música guardada en tu PC. Incluye biblioteca local, playlists, favoritos, cola, salida WASAPI y temas visuales personalizables. No necesita una cuenta ni conexión a un servicio de streaming.
+Reproductor de música local para Windows 10/11 x64, escrito en Go. La interfaz nativa Gio permite escuchar y organizar tu biblioteca sin un navegador integrado ni conexión obligatoria.
+
+> **Estado:** Gio es la nueva interfaz integrada en `master`, disponible como candidato local. La última release pública 1.0.6 sigue siendo Wails. Son ediciones separadas y no comparten una base de datos activa. No se ha publicado una release oficial de Gio.
 
 ## Funciones
 
-- Lee archivos **MP3, WAV y FLAC** de las carpetas que elijas; no copia ni modifica las canciones.
-- Lee etiquetas y portadas cuando están disponibles y muestra valores de reemplazo cuando faltan.
-- Organiza canciones, álbumes y artistas; permite buscar, crear playlists, marcar favoritos y administrar la cola. Los álbumes suenan en el orden del disco.
-- Reproduce en orden o en aleatorio, y puede repetir la cola o una canción. Tiene atajos de teclado (lista en Ajustes).
-- Recuerda las carpetas y actualiza la biblioteca al abrir la app.
-- El inicio muestra lo que suena o la canción que dejaste a medias, mezclas rápidas (todo en aleatorio, favoritas y una mezcla del día), lo escuchado hace poco, lo que más escuchas, tus artistas y álbumes para redescubrir. El historial de escucha se guarda solo en tu equipo.
-- Incluye tres temas y un editor para guardar colores e imagen de fondo.
-- Usa salida WASAPI compartida de forma predeterminada. El modo exclusivo es opcional y puede volver a compartido si el dispositivo no lo admite.
-- Muestra la letra de la canción, sincronizada letra por letra cuando tiene tiempos. La toma de un `.lrc` junto a la canción, de las etiquetas del archivo o de [LRCLIB](https://lrclib.net) (se puede apagar en Ajustes), y también puedes añadirla a mano. Se abre con el botón de la barra del reproductor o con la tecla L.
-- Publica la canción activa (título, artista, portada si está disponible y progreso) en los controles multimedia del sistema de Windows (SMTC). Permite reproducir, pausar y cambiar de canción desde aplicaciones compatibles como Frame-Rust y desde los controles multimedia de Windows.
-- En **Ajustes → Letras → Buscar en toda la biblioteca**, puedes buscar las letras sincronizadas pendientes en segundo plano y cancelar cuando quieras. Las coincidencias estrictas por título, artista y duración se guardan localmente; no se sustituyen las letras manuales ni se modifican archivos de audio. Respeta la opción de búsqueda en internet y las búsquedas recientes.
-- Desde la vista de letras, **Sincronizar** permite pegar texto, marcar el inicio de líneas o palabras según el tiempo de reproducción, ajustar marcas y desfase global, previsualizar y guardar. La exportación opcional en LRC no modifica el audio ni sobrescribe archivos existentes.
-- Incluye un ecualizador de 10 bandas con preajustes, que se oye al instante. Se abre desde la barra del reproductor o con la tecla E, y está apagado de forma predeterminada.
+- Biblioteca MP3, WAV y FLAC organizada por canciones, álbumes, artistas y carpetas; imágenes y metadatos locales.
+- Búsqueda, favoritos, playlists, cola editable, repetición, reproducción aleatoria, historial y mezcla del día.
+- Salida WASAPI compartida y modo exclusivo opcional, selección de dispositivo, ecualizador de diez bandas con preajustes y controles multimedia SMTC (compatible con Frame-Rust).
+- Temas personalizados, colores, imagen de fondo, navegación por teclado y diagnóstico.
+- Letras locales y sincronizadas, editor por línea y palabra, exportación LRC sin sobrescribir, búsqueda explícita y por lotes cancelable mediante [LRCLIB](https://lrclib.net).
+- Instalación por usuario y actualizador nativo voluntario con verificación SHA-256 y recuperación del ejecutable anterior si no inicia.
 
-## Instalar en Windows
+## Descargar e instalar
 
-Ejecuta el archivo `Musica-Nativa-Setup-*.exe` de la carpeta `bin`. La instalación es por usuario y no requiere permisos de administrador. Si falta Microsoft Edge WebView2 Runtime, el instalador intentará instalarlo. Luego abre **Música Nativa** desde el menú Inicio y añade las carpetas donde guardas música.
+Las [releases públicas](https://github.com/sergioc0702/musica-nativa/releases) contienen la edición que se haya publicado oficialmente. La release 1.0.6 corresponde a Wails; para probar Gio, genera su instalador local siguiendo los pasos de abajo. Los instaladores no tienen firma Authenticode.
 
-El instalador lo genera el proyecto localmente y no cuenta con firma de editor. Windows puede mostrar una confirmación de seguridad al abrirlo.
+Instala Gio mediante `Musica-Nativa-Gio-Setup-v<version>.exe` y abre **Música Nativa Gio** desde Inicio. No requiere WebView2. Añade las carpetas donde guardas tus canciones; el reproductor no las copia ni modifica. La edición nativa conserva su biblioteca al desinstalarse.
 
-La app se abre maximizada y puedes restaurarla y cambiar su tamaño. El tamaño mínimo restaurado es **900 × 560**; la navegación, las cuadrículas y el reproductor se reorganizan según el espacio disponible.
+## Desarrollo y pruebas (Gio)
 
-## Actualizaciones dentro de la app
-
-Al abrirse, la app comprueba si hay una versión nueva y, si la hay, marca **Ajustes** con un punto; no descarga nada por su cuenta. En **Ajustes > Actualizaciones**, pulsa **Actualizar**: la app descarga la versión nueva, verifica el SHA-256 publicado junto con el ejecutable, pausa la música y se reinicia ya actualizada. Tu biblioteca y tus preferencias se conservan.
-
-Las versiones se buscan en el repositorio público [`sergioc0702/musica-nativa`](https://github.com/sergioc0702/musica-nativa): el botón solo encuentra las versiones publicadas allí como release.
-
-### Publicar una versión
-
-GitHub Actions compila, prueba y publica cada versión (`.github/workflows/release.yml`):
-
-1. Cambia la versión con `.\scripts\set-version.ps1 -Version x.y.z`; actualiza `version.go`, `build/config.yml` y `scripts/install.ps1`. Las propiedades del `.exe` en Windows toman la versión de `version.go`.
-2. Opcional: escribe las notas del release en `docs/releases/vX.Y.Z.md`. Sin ese archivo, GitHub genera la lista de cambios.
-3. Haz commit, crea la etiqueta y súbelas:
-
-   ```powershell
-   git commit -am "Versión x.y.z"
-   git tag vX.Y.Z
-   git push origin master vX.Y.Z
-   ```
-
-Al recibir la etiqueta, el flujo publica el release `vX.Y.Z` con `musica-nativa-windows-amd64.exe` (lo que descarga el actualizador), `Musica-Nativa-Setup-vX.Y.Z.exe` (para instalaciones nuevas) y `SHA256SUMS`. Cada push a `master` también compila y prueba la app, y guarda esos archivos 14 días como artefacto del flujo.
-
-Para generar los mismos archivos en tu equipo sin publicar nada, ejecuta `.\scripts\prepare-release.ps1 -Version x.y.z`; quedan en `bin/releases/vX.Y.Z`.
-
-## Desarrollo
-
-Requisitos: Windows 10/11 de 64 bits, Go, Node.js/npm, GCC compatible con MinGW-w64 para CGO, Wails 3 CLI y Microsoft Edge WebView2 Runtime.
-
-Desde la raíz del proyecto:
+Requisitos: Windows x64, Go (versión indicada en `go.mod`), GCC compatible con MinGW-w64/CGO y PowerShell. No es necesario instalar Node.js ni Wails CLI para compilar Gio.
 
 ```powershell
-npm --prefix frontend ci
-wails3 task dev
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1
+.\bin\musica-nativa-gio.exe
 ```
 
-Compilar y crear el instalador:
+El script ejecuta las pruebas y go vet, genera los recursos Windows y compila el ejecutable nativo. Para preparar un paquete local sin publicarlo:
 
 ```powershell
-wails3 task build
-wails3 task package
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-native-release.ps1 -Version 1.0.6 -SkipBuild
 ```
 
-El ejecutable de desarrollo queda en `bin/musica-nativa.exe`. El instalador queda en `bin/Musica-Nativa-Setup-*.exe`.
-
-La librería de audio `malgo` se usa desde `third_party/malgo`, una copia con un parche que evita que la app se bloquee cuando el dispositivo de audio está ocupado; [`third_party/malgo/MUSICA-NATIVA.md`](third_party/malgo/MUSICA-NATIVA.md) explica el cambio y cómo actualizarla.
-
-## Datos locales
-
-La base de datos, las preferencias, los temas y los metadatos de la biblioteca se guardan en `%APPDATA%\MusicaNativa\library.db`. Al desinstalar se conserva esta carpeta para no borrar playlists ni preferencias.
-
-## Tecnologías
-
-Go y Wails 3; React, TypeScript, Motion y CSS propio; malgo/miniaudio para salida WASAPI; SQLite para la biblioteca y las playlists.
-
-### Prueba de integración multimedia en Windows
-
-En Frame-Rust, elige **Música → Reproductor → Cualquier aplicación** y reproduce una canción en Música Nativa. La información procede de Windows, sin activar una API web ni cambiar el motor WASAPI.
-Para verificar la integración real en una sesión interactiva de Windows, con salida de audio compartida:
+Cambia el número de versión solo cuando coincida con `version.go`. Los archivos quedan en `bin/native-releases/v<version>/`. Para revisar únicamente las pruebas:
 
 ```powershell
-$env:MUSICA_NATIVA_SMTC_TEST = '1'
-go test -run '^TestWindowsMediaSessionEndToEnd$' -v .
-Remove-Item Env:MUSICA_NATIVA_SMTC_TEST
+go test -tags gio ./...
+go vet -tags gio ./...
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-native-install.ps1 -Executable bin/musica-nativa-gio.exe
 ```
 
-La prueba usa una biblioteca temporal y archivos WAV silenciosos. Las pruebas habituales no necesitan una sesión multimedia interactiva. La integración usa [smtc-suite-go](https://github.com/xiaowumin-mark/smtc-suite-go/tree/d4b614a094ec3955247987747faea1aeae083318) (MIT), fijada en go.mod. Si Windows no permite publicar la sesión, Música Nativa continúa reproduciendo audio normalmente.
+Este último ensayo usa una instalación aislada, no tus datos personales.
 
-## Edición nativa Gio (en desarrollo)
+## Datos locales e importación
 
-La interfaz nativa se puede construir con `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1`. Utiliza un perfil separado y todavía no reemplaza la edición estable. Consulta [migración a Gio](docs/performance/gio-migracion.md) para la importación explícita del perfil y las limitaciones.
+Gio usa `%APPDATA%\MusicaNativaGio\library.db`. Wails usa `%APPDATA%\MusicaNativa\library.db`.
 
-El candidato nativo completo y su instalador separado se describen en [dictamen de migración Gio](docs/performance/gio-candidato-integrado.md). Usa el flujo de candidato sin publicación para validar los artefactos.
+Antes de abrir Gio por primera vez puedes importar voluntariamente una instantánea del perfil de Wails:
+
+```powershell
+.\bin\musica-nativa-gio.exe --import-stable
+```
+
+La importación no sustituye un perfil Gio existente ni modifica la base original. No borres la base de datos si ya usabas Gio; conserva un respaldo de ambos perfiles.
+
+## Documentación
+
+- [Arquitectura y organización del código](docs/architecture.md)
+- [Letras y editor de sincronización](docs/native/lyrics.md)
+- [Instalación, actualizaciones, recuperación y publicación de Gio](docs/native/install-update.md)
+- [Resultados del candidato integrado y límites de la verificación](docs/performance/gio-candidato-integrado.md)
+- [Edición de compatibilidad Wails y publicación 1.0.6](docs/legacy-wails.md)
+- [Índice de documentación, notas de versión y licencias](docs/README.md)
+
+La biblioteca de audio usa una copia de malgo con un [parche documentado](third_party/malgo/MUSICA-NATIVA.md). No se cambió el motor al migrar la interfaz.

@@ -1,0 +1,12 @@
+# Documentación
+
+| Área | Guías |
+| --- | --- |
+| Desarrollo | [Arquitectura](architecture.md), [README principal](../README.md) |
+| Gio | [Letras](native/lyrics.md), [instalación y actualizaciones](native/install-update.md) |
+| Compatibilidad | [Wails 1.0.6](legacy-wails.md) |
+| Rendimiento | [Candidato integrado Gio](performance/gio-candidato-integrado.md), [memoria 1.0.6](performance/memoria-1.0.6.md) |
+| Notas de versiones | [1.0.4](releases/v1.0.4.md), [1.0.5](releases/v1.0.5.md), [1.0.6](releases/v1.0.6.md) |
+| Licencias | [Gio](performance/gio-LICENSE.txt), [smtc-suite-go](LICENSE-smtc-suite-go.txt), [malgo](../third_party/malgo/LICENSE), [recursos de prueba](../audio-testdata/NOTICE) |
+
+Las pruebas y mediciones históricas no se presentan como resultados de una release posterior. Los documentos de los primeros prototipos quedan recuperables desde el historial Git.
