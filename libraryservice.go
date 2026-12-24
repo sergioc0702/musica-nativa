@@ -72,11 +72,16 @@ type LibraryService struct {
 	// lrclib finds lyrics on lrclib.net when the song brings none.
 	lrclib *lrclibClient
 	// plays counts listened songs; resumeSaved is when the resume point was last saved.
-	plays       playCounter
-	resumeSaved time.Time
-	updates     updateSource
-	mediaCancel context.CancelFunc
-	mediaDone   chan struct{}
+	plays             playCounter
+	resumeSaved       time.Time
+	updates           updateSource
+	mediaCancel       context.CancelFunc
+	mediaDone         chan struct{}
+	lyricsBatchMu     sync.Mutex
+	lyricsBatch       LyricsBatchProgress
+	lyricsBatchCancel context.CancelFunc
+	lyricsBatchDone   chan struct{}
+	lyricsBatchClosed bool
 }
 
 func NewLibraryService(store *Store, player *AudioPlayer) *LibraryService {
@@ -123,6 +128,7 @@ func (s *LibraryService) ServiceStartup(ctx context.Context, _ application.Servi
 }
 
 func (s *LibraryService) ServiceShutdown() error {
+	s.stopLyricsBatch()
 	if s.mediaCancel != nil {
 		s.mediaCancel()
 		<-s.mediaDone

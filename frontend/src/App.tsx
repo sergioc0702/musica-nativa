@@ -25,6 +25,7 @@ import { artistAlbums, topArtists, type ArtistSummary } from './lib/homeSections
 import { formatLength, sortNames, sortTracks, type SortKey } from './lib/trackSort'
 import { EqualizerPanel } from './components/EqualizerPanel'
 import { LyricsView } from './components/LyricsView'
+import { LyricsBatchCard } from './components/LyricsBatchCard'
 
 const panelTitles: Record<PanelID, string> = { equalizer: 'Ecualizador', queue: 'Cola', lyrics: 'Letra' }
 const panelIcons: Record<PanelID, ReactNode> = {
@@ -860,6 +861,7 @@ function SettingsPage({ state, activeTheme, editor, imagePreview, update, update
         {tab === 'lyrics' && <>
           {head('Letras', 'Primero se buscan en tus archivos: un .lrc con el mismo nombre que la canción, o la letra guardada dentro de ella.')}
           <div className="audio-settings"><div className="output-setting lyrics-setting"><div><strong>Buscar letras en internet</strong><small>Si la canción no trae letra, se busca en LRCLIB, una base de datos libre. Para eso se envían el título, el artista, el álbum y la duración de la canción.</small></div><button role="switch" aria-checked={lyricsOnline} aria-label="Buscar letras en internet" className={`toggle-switch ${lyricsOnline ? 'on' : ''}`} onClick={() => { const next = !lyricsOnline; setLyricsOnline(next); void LibraryService.SetLyricsOnline(next) }}><span /></button></div></div>
+          <LyricsBatchCard online={lyricsOnline} songs={songs} scanning={state.scanning} />
           <p className="settings-note">Si una canción no tiene letra en ningún sitio, puedes añadirla tú desde la vista de letras (tecla L).</p>
         </>}
 
