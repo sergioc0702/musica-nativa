@@ -1,0 +1,183 @@
+//go:build gio
+
+package main
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"gioui.org/app"
+	"gioui.org/op/paint"
+	"github.com/nfnt/resize"
+	"image"
+	"log"
+	"musica-nativa/internal/library"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"sync/atomic"
+)
+
+type desktopHost struct{ emit func(string, any) }
+type song = library.Track
+
+func (s *LibraryService) queueSnapshot() ([]string, int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.queue.ids...), s.queue.at
+}
+func filterSongs(src []song, q string, col int, desc bool) []song {
+	q = strings.ToLower(strings.TrimSpace(q))
+	out := make([]song, 0, len(src))
+	for _, t := range src {
+		if q == "" || strings.Contains(strings.ToLower(t.Title+" "+t.Artist+" "+t.Album), q) {
+			out = append(out, t)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if desc {
+			i, j = j, i
+		}
+		a, b := out[i], out[j]
+		switch col {
+		case 1:
+			return a.Artist < b.Artist
+		case 2:
+			return a.Album < b.Album
+		case 3:
+			return a.DurationSeconds < b.DurationSeconds
+		}
+		return a.Title < b.Title
+	})
+	return out
+}
+
+type coverKey struct {
+	id   string
+	size int
+}
+type cover struct {
+	key coverKey
+	img paint.ImageOp
+}
+type command func(*LibraryService) error
+type bridge struct {
+	*app.Window
+	changed atomic.Bool
+	jobs    chan command
+	images  chan coverKey
+	results chan cover
+	refresh chan bool
+	states  chan AppState
+	errors  chan error
+	stop    chan struct{}
+	done    chan struct{}
+	service *LibraryService
+}
+
+func (b *bridge) reload() {
+	select {
+	case b.refresh <- true:
+	default:
+	}
+}
+func (b *bridge) run() {
+	defer close(b.done)
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		log.Fatal(err)
+	}
+	db, err := OpenStore(filepath.Join(dir, "MusicaNativaGio", "library.db"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	s := NewLibraryService(db, NewAudioPlayer())
+	b.service = s
+	ctx, cancel := context.WithCancel(context.Background())
+	s.emit = func(name string, v any) {
+		if p, ok := v.(ScanProgress); ok && p.Phase == "done" {
+			b.reload()
+		}
+		if name == "player:state" {
+			b.Invalidate()
+		}
+	}
+	if err = s.startup(ctx); err != nil {
+		log.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for {
+			select {
+			case <-b.stop:
+				return
+			case k := <-b.images:
+				var img paint.ImageOp
+				if a, e := db.Artwork(ctx, k.id); e == nil {
+					if cfg, _, e := image.DecodeConfig(bytes.NewReader(a.Data)); e == nil && cfg.Height > 0 && cfg.Width <= maxArtworkThumbnailPixels/cfg.Height {
+						if im, _, e := image.Decode(bytes.NewReader(a.Data)); e == nil {
+							if max(cfg.Width, cfg.Height) > k.size {
+								im = resize.Thumbnail(uint(k.size), uint(k.size), im, resize.Bilinear)
+							}
+							img = paint.NewImageOp(im)
+						}
+					}
+				}
+				select {
+				case b.results <- cover{k, img}:
+					b.Invalidate()
+				case <-b.stop:
+					return
+				}
+			}
+		}
+	}()
+	b.reload()
+	for {
+		select {
+		case <-b.stop:
+			cancel()
+			wg.Wait()
+			s.ServiceShutdown()
+			return
+		case <-b.refresh:
+			var a AppState
+			a, err = s.AppState()
+			if err == nil {
+				select {
+				case b.states <- a:
+				case <-b.stop:
+					cancel()
+					wg.Wait()
+					s.ServiceShutdown()
+					return
+				}
+			}
+		case job := <-b.jobs:
+			err = job(s)
+			b.changed.Store(true)
+		}
+		if err != nil {
+			select {
+			case b.errors <- err:
+			default:
+			}
+			err = nil
+		}
+		b.Invalidate()
+	}
+}
+func (b *bridge) send(c command) {
+	select {
+	case b.jobs <- c:
+	default:
+		select {
+		case b.errors <- fmt.Errorf("Espera un momento"):
+		default:
+		}
+	}
+}

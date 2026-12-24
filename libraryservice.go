@@ -12,7 +12,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/wailsapp/wails/v3/pkg/application"
 	"musica-nativa/internal/library"
 )
 
@@ -61,7 +60,7 @@ const (
 )
 
 type LibraryService struct {
-	app    *application.App
+	desktopHost
 	store  *Store
 	player *AudioPlayer
 	// scanLibrary walks the music folders; it is library.ScanRoots.
@@ -78,9 +77,9 @@ type LibraryService struct {
 	// lrclib finds lyrics on lrclib.net when the song brings none.
 	lrclib *lrclibClient
 	// plays counts listened songs; resumeSaved is when the resume point was last saved.
-	plays             playCounter
-	resumeSaved       time.Time
-	updates           updateSource
+	plays       playCounter
+	resumeSaved time.Time
+
 	mediaCancel       context.CancelFunc
 	mediaDone         chan struct{}
 	lyricsBatchMu     sync.Mutex
@@ -96,7 +95,7 @@ func NewLibraryService(store *Store, player *AudioPlayer) *LibraryService {
 
 func (s *LibraryService) ServiceName() string { return "LibraryService" }
 
-func (s *LibraryService) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
+func (s *LibraryService) startup(ctx context.Context) error {
 	if volume, err := s.store.Preference(ctx, "volume", "72"); err == nil {
 		var value int
 		if _, scanErr := fmt.Sscanf(volume, "%d", &value); scanErr == nil {
@@ -124,7 +123,7 @@ func (s *LibraryService) ServiceStartup(ctx context.Context, _ application.Servi
 		s.startScan()
 	}
 	go s.playbackEvents(ctx)
-	if s.app != nil {
+	if s.emit != nil {
 		mediaCtx, cancel := context.WithCancel(ctx)
 		s.mediaCancel = cancel
 		s.mediaDone = make(chan struct{})
@@ -168,24 +167,6 @@ func (s *LibraryService) AppState() (AppState, error) {
 	s.mu.Unlock()
 	return AppState{Version: appVersion, Tracks: tracks, Folders: folders, Playlists: playlists, Themes: themes,
 		OutputDevices: s.player.Devices(), ActiveTheme: activeTheme, Playback: s.player.State(), Scanning: scanning}, nil
-}
-
-func (s *LibraryService) ChooseMusicFolders() ([]string, error) {
-	if s.app == nil {
-		return nil, fmt.Errorf("la aplicación todavía no está lista")
-	}
-	selected, err := s.app.Dialog.OpenFile().
-		SetTitle("Elige tus carpetas de música").
-		CanChooseDirectories(true).
-		CanChooseFiles(false).
-		PromptForMultipleSelection()
-	if err != nil {
-		return nil, err
-	}
-	if len(selected) == 0 {
-		return []string{}, nil
-	}
-	return s.addFolders(selected)
 }
 
 // addFolders adds music folders and makes sure they get scanned, even when a
@@ -402,8 +383,8 @@ func (s *LibraryService) scanFolders(ctx context.Context, folders []string, know
 }
 
 func (s *LibraryService) emitScan(progress ScanProgress) {
-	if s.app != nil {
-		s.app.Event.Emit("library:scan-progress", progress)
+	if s.emit != nil {
+		s.emit("library:scan-progress", progress)
 	}
 }
 
@@ -737,8 +718,8 @@ func (s *LibraryService) trackByID(trackID string) (library.Track, error) {
 }
 
 func (s *LibraryService) emitPlayback() {
-	if s.app != nil {
-		s.app.Event.Emit("player:state", s.player.State())
+	if s.emit != nil {
+		s.emit("player:state", s.player.State())
 	}
 }
 
@@ -768,8 +749,8 @@ func (s *LibraryService) playbackEvents(ctx context.Context) {
 			refreshDefault := false
 			if signature != lastDeviceSignature {
 				lastDeviceSignature = signature
-				if s.app != nil {
-					s.app.Event.Emit("audio:devices", AudioDevicesChanged{Devices: devices})
+				if s.emit != nil {
+					s.emit("audio:devices", AudioDevicesChanged{Devices: devices})
 				}
 				state := s.player.State()
 				if state.DeviceID != "" {

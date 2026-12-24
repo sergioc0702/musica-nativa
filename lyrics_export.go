@@ -29,38 +29,6 @@ func validateSyncedLyricsExport(text string) error {
 // ExportSyncedLyrics opens a save dialog for an optional, portable LRC copy.
 // The user chooses the path. Existing files (including an existing sidecar)
 // are not overwritten and the audio itself is never modified.
-func (s *LibraryService) ExportSyncedLyrics(trackID, text string) (bool, error) {
-	if err := validateSyncedLyricsExport(text); err != nil {
-		return false, err
-	}
-	track, err := s.trackByID(trackID)
-	if err != nil {
-		return false, err
-	}
-	if s.app == nil {
-		return false, fmt.Errorf("la aplicación todavía no está lista")
-	}
-	name := strings.TrimSuffix(filepath.Base(track.Path), filepath.Ext(track.Path)) + ".lrc"
-	path, err := s.app.Dialog.SaveFile().
-		SetDirectory(filepath.Dir(track.Path)).
-		SetFilename(name).
-		AddFilter("Letra sincronizada LRC", "*.lrc").
-		PromptForSingleSelection()
-	if err != nil {
-		return false, err
-	}
-	if path == "" {
-		return false, nil
-	}
-	if filepath.Ext(path) == "" {
-		path += ".lrc"
-	}
-	if err := writeSyncedLyricsFile(path, text); err != nil {
-		return false, err
-	}
-	return true, nil
-}
-
 func writeSyncedLyricsFile(path, text string) error {
 	if !strings.EqualFold(filepath.Ext(path), ".lrc") {
 		return fmt.Errorf("elige un archivo con extensión .lrc")

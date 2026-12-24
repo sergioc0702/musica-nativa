@@ -192,10 +192,10 @@ func (s *LibraryService) ResumeListening() error {
 }
 
 func (s *LibraryService) emitHistory() {
-	if s.app == nil {
+	if s.emit == nil {
 		return
 	}
 	if history, err := s.ListeningHistory(); err == nil {
-		s.app.Event.Emit("history:changed", history)
+		s.emit("history:changed", history)
 	}
 }

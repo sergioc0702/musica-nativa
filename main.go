@@ -1,3 +1,5 @@
+//go:build !gio
+
 package main
 
 import (
@@ -42,6 +44,7 @@ func main() {
 		log.Fatal(err)
 	}
 	service.app = app
+	service.emit = func(name string, data any) { app.Event.Emit(name, data) }
 	service.updates = app.Updater
 
 	app.Window.NewWithOptions(application.WebviewWindowOptions{

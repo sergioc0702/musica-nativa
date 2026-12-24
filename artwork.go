@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/nfnt/resize"
-	"github.com/wailsapp/wails/v3/pkg/application"
+
 	_ "golang.org/x/image/webp"
 	"musica-nativa/internal/library"
 )
@@ -110,7 +110,7 @@ func artworkFromDataURL(value string) (library.Artwork, error) {
 
 // artworkMiddleware serves GET /artwork/{id} from the store and passes every
 // other request to the app's assets.
-func artworkMiddleware(store *Store) application.Middleware {
+func artworkMiddleware(store *Store) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			id, thumbnail := strings.CutPrefix(r.URL.Path, artworkThumbnailPathPrefix)
