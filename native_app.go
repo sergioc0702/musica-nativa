@@ -26,6 +26,7 @@ type ui struct {
 	redrawAfterClick                        bool
 	shell                                   nativeShell
 	nowPlayingMenuTrack                     string
+	related                                 nativeRelatedCache
 	floatLyricsResults                      chan floatLyricsResult
 	nativeUpdateReady, nativeUpdateReported bool
 	updateConfirmVersion                    string
@@ -201,6 +202,7 @@ func (u *ui) drain() {
 			u.homeDirty = true
 		case a := <-u.states:
 			u.library = a
+			u.related = nativeRelatedCache{}
 			u.homeDirty = true
 			u.libraryLoaded = true
 			u.refreshNativeThemePalette()

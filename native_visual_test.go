@@ -300,6 +300,21 @@ func TestNativeVisualFixture(t *testing.T) {
 			u.shell.panels[floatEQ].open = false
 			u.shell.panels[floatQueue].open = false
 			u.shell.panels[floatLyrics].open = false
+			// Ensure the mockup's three-song case is actually rendered.
+			savedRelated := u.library.Tracks[3]
+			u.library.Tracks[3].Artist = u.library.Tracks[0].Artist
+			u.byID[savedRelated.ID] = u.library.Tracks[3]
+			u.related = nativeRelatedCache{}
+			u.queueDirty = true
+			u.homeDirty = true
+			u.shell.rightMode = 1
+			u.navigate("Inicio")
+			render("Panel-tres-relacionadas")
+			u.library.Tracks[3] = savedRelated
+			u.byID[savedRelated.ID] = savedRelated
+			u.related = nativeRelatedCache{}
+			u.queueDirty = true
+			u.homeDirty = true
 			u.shell.collapsed = true
 			u.shell.rightMode = -1
 			render("compacto")

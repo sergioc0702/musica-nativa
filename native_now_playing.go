@@ -122,7 +122,8 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 	} else {
 		u.caption(g, m.Min.X, m.Min.Y+titleHeight+1, m.Dx(), 25, "Elige música de tu biblioteca", muted)
 	}
-
+	related := u.nativeRelatedSnapshot(cur)
+	u.drawNativeRelated(g, nativeRelatedGeometry(r, n.Card, related.count), cur, related)
 }
 
 // Draw once using Gio's actual shaped text height, not a character estimate.
