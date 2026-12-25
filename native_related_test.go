@@ -26,11 +26,14 @@ func TestNativeRelatedArtistAndAlbumFallback(t *testing.T) {
 		{ID: "b", Artist: "EXAMPLE", Available: true},
 		{ID: "c", Artist: "Example", Available: true},
 		{ID: "d", Artist: "Example", Available: true},
+		{ID: "e", Artist: "Example", Available: true},
+		{ID: "f", Artist: "Example", Available: true},
+		{ID: "g", Artist: "Example", Available: true},
 		{ID: "album", Artist: "Other", Album: "Shared", AlbumArtist: "Various", Available: true},
 		{ID: "unrelated", Artist: "Other", Album: "Shared", AlbumArtist: "Different", Available: true},
 	}
 	result := nativeRelatedTracks(cur, tracks)
-	if result.album || result.count != 3 || result.tracks[0].ID != "a" || result.tracks[1].ID != "b" || result.tracks[2].ID != "c" {
+	if result.album || result.count != 6 || result.tracks[0].ID != "a" || result.tracks[1].ID != "b" || result.tracks[2].ID != "c" || result.tracks[5].ID != "f" {
 		t.Fatalf("artist selection: %+v", result)
 	}
 	result = nativeRelatedTracks(cur, tracks[len(tracks)-2:])
@@ -159,5 +162,27 @@ func BenchmarkNativeRelatedSnapshotCached(b *testing.B) {
 		if u.nativeRelatedSnapshot(cur).count != 1 {
 			b.Fatal("invalid cache")
 		}
+	}
+}
+
+func TestNativeRelatedFillsNormalSidebarWithoutStretchedRows(t *testing.T) {
+	bounds := image.Rect(0, 0, 334, 723)
+	details := image.Rect(0, 0, 334, 478)
+	l := nativeRelatedGeometry(bounds, details, 7)
+	if l.count != 4 || l.card.Max.Y != bounds.Max.Y {
+		t.Fatalf("unfilled normal panel: %+v", l)
+	}
+	for _, row := range l.rows[:l.count] {
+		if row.Dy() < 44 || row.Dy() > 60 {
+			t.Fatalf("unbalanced row %v", row)
+		}
+	}
+	small := nativeRelatedGeometry(bounds, details, 3)
+	if small.count != 3 || bounds.Max.Y-small.card.Max.Y > 9 {
+		t.Fatalf("three available songs should use almost all space: %+v", small)
+	}
+	tall := nativeRelatedGeometry(image.Rect(0, 0, 334, 1200), details, 1)
+	if tall.count != 1 || tall.rows[0].Dy() > 60 {
+		t.Fatalf("do not stretch a lone song: %+v", tall)
 	}
 }

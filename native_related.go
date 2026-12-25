@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-const nativeRelatedLimit = 3
+const nativeRelatedLimit = 6
 
 // One bounded snapshot per selected track. It is reset when a new library
 // state arrives; normal playback frames do not scan or allocate song lists.
@@ -80,21 +80,26 @@ type nativeRelatedLayout struct {
 }
 
 func nativeRelatedGeometry(bounds, details image.Rectangle, count int) nativeRelatedLayout {
-	const gap, head, rowH, bottom = 10, 38, 48, 8
+	const gap, head, rowMin, rowMax, bottom = 10, 38, 44, 60, 8
 	var l nativeRelatedLayout
 	y := details.Max.Y + gap
-	l.count = max(0, min(nativeRelatedLimit, count, (bounds.Max.Y-y-head-bottom)/rowH))
+	available := max(0, bounds.Max.Y-y-head-bottom)
+	l.count = max(0, min(nativeRelatedLimit, count, available/rowMin))
 	if l.count == 0 || bounds.Dx() < 200 {
 		return nativeRelatedLayout{}
 	}
-	l.card = image.Rect(bounds.Min.X, y, bounds.Max.X, y+head+l.count*rowH+bottom)
+	// Add only as many complete rows as fit. Distribute leftover pixels
+	// evenly, with a cap so a sparse collection never looks stretched.
+	rowsHeight := min(available, l.count*rowMax)
+	l.card = image.Rect(bounds.Min.X, y, bounds.Max.X, y+head+rowsHeight+bottom)
 	x, end := l.card.Min.X+12, l.card.Max.X-12
 	linkW := 64
 	l.heading = image.Rect(x, y+5, end-linkW-6, y+head-3)
 	l.link = image.Rect(end-linkW, y+4, end, y+head-3)
 	for i := 0; i < l.count; i++ {
-		top := y + head + i*rowH
-		l.rows[i] = image.Rect(x, top, end, top+rowH)
+		top := y + head + i*rowsHeight/l.count
+		next := y + head + (i+1)*rowsHeight/l.count
+		l.rows[i] = image.Rect(x, top, end, next)
 	}
 	return l
 }
@@ -144,8 +149,9 @@ func (u *ui) drawNativeRelated(g ctx, l nativeRelatedLayout, cur song, related n
 		x := ax + art + 10
 		durW := 46
 		copyW := max(1, r.Max.X-durW-8-x)
-		u.text(g, x, r.Min.Y+4, copyW, 22, t.Title, nativeTextStyle{Size: typeUI, Bold: true})
-		u.caption(g, x, r.Min.Y+25, copyW, 19, groupText(t.Artist, "Artista desconocido"), muted)
+		textY := r.Min.Y + (r.Dy()-44)/2
+		u.text(g, x, textY+4, copyW, 22, t.Title, nativeTextStyle{Size: typeUI, Bold: true})
+		u.caption(g, x, textY+25, copyW, 19, groupText(t.Artist, "Artista desconocido"), muted)
 		u.playbackAlignedText(g, r.Max.X-durW, r.Min.Y, durW-3, r.Dy(), clock(t.DurationSeconds), nativeTextStyle{Size: typeMicro, Color: muted, Align: text.End})
 		if i+1 < l.count {
 			box(g, x, r.Max.Y-1, r.Max.X-x, 1, 0, withAlpha(line, 145))
