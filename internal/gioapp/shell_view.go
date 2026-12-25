@@ -33,42 +33,51 @@ func (u *ui) draw(g ctx) PlaybackState {
 // Refresh only when queue/current-track state changes; components use the same snapshot.
 func (u *ui) nativePlaybackSnapshot() (PlaybackState, song) {
 	p := u.playbackState()
-	if u.queueDirty || u.lastPath != p.Path || u.changed.Swap(false) {
-		ids, _ := u.service.NativeQueueSnapshot()
-		old := u.queue
-		u.queue = nil
-		for _, id := range ids {
-			if t, ok := u.byID[id]; ok {
-				u.queue = append(u.queue, t)
+	changed := u.changed.Swap(false)
+	if u.queueDirty || u.lastPath != p.Path || changed {
+		if ids, rebuild := u.service.NativeQueueSnapshotChanged(u.queueIDs, u.queueDirty); rebuild {
+			old := u.queue
+			u.queueIDs = ids
+			u.queue = make([]song, 0, len(ids))
+			for _, id := range ids {
+				if t, ok := u.byID[id]; ok {
+					u.queue = append(u.queue, t)
+				}
+			}
+			u.currentPath = "" // queued metadata may have changed
+			u.currentTrack = song{}
+			if u.page == "Cola" && (u.queueDirty || !sameOrder(old, u.queue)) {
+				selected := u.selected
+				u.all = u.queue
+				u.filter()
+				u.selectRow(selected)
 			}
 		}
 		u.lastPath = p.Path
 		u.queueDirty = false
-		if u.page == "Cola" && !sameOrder(old, u.queue) {
-			selected := u.selected
-			u.all = u.queue
-			u.filter()
-			u.selectRow(selected)
-		}
 	}
-	var cur song
-	if p.Path != "" {
-		for _, t := range u.queue {
-			if t.Path == p.Path {
-				cur = t
-				break
+	if u.currentPath != p.Path {
+		u.currentPath = p.Path
+		u.currentTrack = song{}
+		if p.Path != "" {
+			for _, t := range u.queue {
+				if t.Path == p.Path {
+					u.currentTrack = t
+					break
+				}
+			}
+			if u.currentTrack.ID == "" {
+				for _, t := range u.library.Tracks {
+					if t.Path == p.Path {
+						u.currentTrack = t
+						break
+					}
+				}
 			}
 		}
 	}
+	cur := u.currentTrack
 
-	if cur.ID == "" && p.Path != "" {
-		for _, t := range u.library.Tracks {
-			if t.Path == p.Path {
-				cur = t
-				break
-			}
-		}
-	}
 	if cur.ID == "" && u.page == "Letras" {
 		cur = u.byID[u.lyricTrackID]
 	}

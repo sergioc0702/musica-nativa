@@ -741,6 +741,8 @@ func (s *LibraryService) playbackEvents(ctx context.Context) {
 			}
 			if s.player.State().IsPlaying {
 				s.emitPlayback()
+			} else {
+				s.player.suspendIdleOutput()
 			}
 			s.trackListening()
 		case <-deviceTicker.C:

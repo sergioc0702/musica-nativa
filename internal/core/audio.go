@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"time"
 	"unsafe"
 
 	"github.com/gen2brain/malgo"
@@ -120,10 +119,11 @@ func (r *pcmRing) empty() bool {
 type outputDevice interface{ Uninit() }
 
 type AudioPlayer struct {
-	deviceMu sync.Mutex
-	mu       sync.Mutex
-	ctx      *malgo.AllocatedContext
-	device   outputDevice
+	deviceMu      sync.Mutex
+	mu            sync.Mutex
+	ctx           *malgo.AllocatedContext
+	device        outputDevice
+	outputRunning bool // guarded by deviceMu, independent of configured readiness
 	// openDevice starts an output in a share mode on a device ("" is the
 	// Windows default). NewAudioPlayer uses WASAPI.
 	openDevice func(mode, deviceID string) (outputDevice, error)
@@ -146,6 +146,7 @@ type AudioPlayer struct {
 	lastErr        string
 	generation     uint64
 	cancel         context.CancelFunc
+	decoderWake    chan struct{} // one coalescing notification per track generation
 	ready          bool
 }
 
@@ -180,6 +181,7 @@ func (p *AudioPlayer) closeDevice() {
 		p.device.Uninit()
 		p.device = nil
 	}
+	p.outputRunning = false
 }
 
 // SetOutput opens deviceID ("" for the Windows default) in the given mode and
@@ -229,6 +231,7 @@ func (p *AudioPlayer) openOutput(mode, deviceID string) (string, error) {
 	if err != nil && mode == "exclusive" {
 		if shared, sharedErr := p.openDevice("shared", deviceID); sharedErr == nil {
 			p.device = shared
+			p.outputRunning = true
 			return "shared", nil
 		}
 	}
@@ -236,7 +239,93 @@ func (p *AudioPlayer) openOutput(mode, deviceID string) (string, error) {
 		return mode, err
 	}
 	p.device = device
+	p.outputRunning = true
 	return mode, nil
+}
+
+// suspendableOutput is implemented by WASAPI's malgo device. Other output
+// backends may opt out without changing playback semantics.
+type suspendableOutput interface {
+	Start() error
+	Stop() error
+}
+
+// suspendIdleOutput runs from the service's existing periodic state check.
+// Never stop/start a driver under mu: the driver may wait for render to exit.
+func (p *AudioPlayer) suspendIdleOutput() {
+	p.deviceMu.Lock()
+	defer p.deviceMu.Unlock()
+	if !p.outputRunning {
+		return
+	}
+	device, ok := p.device.(suspendableOutput)
+	if !ok {
+		return
+	}
+	p.mu.Lock()
+	playing := p.playing
+	p.mu.Unlock()
+	if playing {
+		return
+	}
+	if err := device.Stop(); err == nil {
+		p.outputRunning = false
+	}
+}
+
+// wakeOutputLocked is called before committing a play/resume transition.
+// deviceMu is held by the caller, not mu.
+func (p *AudioPlayer) wakeOutputLocked() error {
+	if p.outputRunning {
+		return nil
+	}
+	device, ok := p.device.(suspendableOutput)
+	if !ok {
+		return nil
+	}
+	if err := device.Start(); err != nil {
+		p.mu.Lock()
+		p.ready = false
+		p.lastErr = "No se pudo reanudar la salida de audio: " + err.Error()
+		p.mu.Unlock()
+		return err
+	}
+	p.outputRunning = true
+	p.mu.Lock()
+	p.ready = true
+	p.lastErr = ""
+	p.mu.Unlock()
+	return nil
+}
+
+// wakeDecoderLocked coalesces notifications from PCM consumption and resume.
+// It never blocks the real-time callback or allocates another timer.
+func (p *AudioPlayer) wakeDecoderLocked() {
+	select {
+	case p.decoderWake <- struct{}{}:
+	default:
+	}
+}
+func (p *AudioPlayer) awaitPlayback(ctx context.Context, generation uint64, wake <-chan struct{}) bool {
+	for {
+		if ctx.Err() != nil {
+			return false
+		}
+		p.mu.Lock()
+		current, playing := p.generation == generation, p.playing
+		p.mu.Unlock()
+		if !current {
+			return false
+		}
+		if playing {
+			return true
+		}
+		select {
+		case <-ctx.Done():
+			return false
+		case <-wake:
+		}
+	}
 }
 
 func (p *AudioPlayer) Devices() []AudioDevice {
@@ -293,6 +382,10 @@ func (p *AudioPlayer) openWASAPIDevice(mode, deviceID string) (outputDevice, err
 }
 
 func (p *AudioPlayer) Play(path string, positionMs int64) error {
+	return p.playAt(path, positionMs, true)
+}
+
+func (p *AudioPlayer) playAt(path string, positionMs int64, startPlaying bool) error {
 	stream, format, err := openAudio(path)
 	if err != nil {
 		p.mu.Lock()
@@ -304,16 +397,7 @@ func (p *AudioPlayer) Play(path string, positionMs int64) error {
 		stream.Close()
 		return fmt.Errorf("frecuencia de muestreo inválida")
 	}
-	p.mu.Lock()
-	ready, outputError := p.ready, p.lastErr
-	p.mu.Unlock()
-	if !ready {
-		stream.Close()
-		if outputError == "" {
-			outputError = "No hay un dispositivo de audio disponible. Revisa Ajustes > Audio."
-		}
-		return fmt.Errorf("%s", outputError)
-	}
+
 	totalSamples := stream.Len()
 	seekSamples := int(float64(format.SampleRate) * float64(positionMs) / 1000)
 	if seekSamples < 0 {
@@ -327,6 +411,24 @@ func (p *AudioPlayer) Play(path string, positionMs int64) error {
 		return fmt.Errorf("no se pudo buscar la posición solicitada: %w", err)
 	}
 	durationMs := audioDurationMs(totalSamples, format.SampleRate)
+	p.deviceMu.Lock()
+	defer p.deviceMu.Unlock()
+	p.mu.Lock()
+	ready, outputError := p.ready, p.lastErr
+	p.mu.Unlock()
+	if !ready {
+		stream.Close()
+		if outputError == "" {
+			outputError = "No hay un dispositivo de audio disponible. Revisa Ajustes > Audio."
+		}
+		return fmt.Errorf("%s", outputError)
+	}
+	if startPlaying {
+		if err := p.wakeOutputLocked(); err != nil {
+			stream.Close()
+			return err
+		}
+	}
 
 	p.mu.Lock()
 	if p.cancel != nil {
@@ -336,10 +438,12 @@ func (p *AudioPlayer) Play(path string, positionMs int64) error {
 	generation := p.generation
 	ctx, cancel := context.WithCancel(context.Background())
 	p.cancel = cancel
+	wake := make(chan struct{}, 1)
+	p.decoderWake = wake
 	p.path = path
 	p.durationMs = durationMs
 	p.positionFrames = positionMs * outputSampleRate / 1000
-	p.playing = true
+	p.playing = startPlaying
 	p.decoderDone = false
 	p.ended = false
 	p.lastErr = ""
@@ -347,7 +451,7 @@ func (p *AudioPlayer) Play(path string, positionMs int64) error {
 	// leftovers of the previous track as part of this one.
 	p.ring.reset(generation)
 	p.mu.Unlock()
-	go p.decode(ctx, generation, stream, format)
+	go p.decode(ctx, generation, wake, stream, format)
 	return nil
 }
 
@@ -382,22 +486,14 @@ func audioDurationMs(samples int, sampleRate beep.SampleRate) int64 {
 	return int64(samples) * 1000 / int64(sampleRate)
 }
 
-func (p *AudioPlayer) decode(ctx context.Context, generation uint64, stream beep.StreamSeekCloser, format beep.Format) {
+func (p *AudioPlayer) decode(ctx context.Context, generation uint64, wake <-chan struct{}, stream beep.StreamSeekCloser, format beep.Format) {
 	defer stream.Close()
 	resampler := beep.Resample(3, format.SampleRate, beep.SampleRate(outputSampleRate), stream)
 	floatSamples := make([][2]float64, 1024)
 	pcm := make([]float32, len(floatSamples)*outputChannels)
 	for {
-		if ctx.Err() != nil || !p.isCurrent(generation) {
+		if !p.awaitPlayback(ctx, generation, wake) {
 			return
-		}
-		if !p.isPlaying(generation) {
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(12 * time.Millisecond):
-				continue
-			}
 		}
 		n, ok := resampler.Stream(floatSamples)
 		if n > 0 {
@@ -408,16 +504,8 @@ func (p *AudioPlayer) decode(ctx context.Context, generation uint64, stream beep
 			remaining := n
 			written := 0
 			for remaining > 0 {
-				if ctx.Err() != nil || !p.isCurrent(generation) {
+				if !p.awaitPlayback(ctx, generation, wake) {
 					return
-				}
-				if !p.isPlaying(generation) {
-					select {
-					case <-ctx.Done():
-						return
-					case <-time.After(12 * time.Millisecond):
-						continue
-					}
 				}
 				count := p.ring.push(generation, pcm[written*2:written*2+remaining*2], remaining)
 				written += count
@@ -426,7 +514,7 @@ func (p *AudioPlayer) decode(ctx context.Context, generation uint64, stream beep
 					select {
 					case <-ctx.Done():
 						return
-					case <-time.After(3 * time.Millisecond):
+					case <-wake:
 					}
 				}
 			}
@@ -468,6 +556,9 @@ func (p *AudioPlayer) render(output, _ []byte, frameCount uint32) {
 		p.scratch = make([]float32, needed) // only when the device asks for a larger block
 	}
 	read := p.ring.popInto(p.scratch, frames)
+	if read > 0 {
+		p.wakeDecoderLocked()
+	}
 	samples := p.scratch[:read*outputChannels]
 	// Equalizing here, after the queue, makes a change audible right away.
 	p.eq.process(samples)
@@ -482,27 +573,66 @@ func (p *AudioPlayer) render(output, _ []byte, frameCount uint32) {
 }
 
 func (p *AudioPlayer) Toggle() bool {
+	p.deviceMu.Lock()
+	defer p.deviceMu.Unlock()
+	p.mu.Lock()
+	if p.path == "" {
+		p.mu.Unlock()
+		return false
+	}
+	if p.playing {
+		p.playing = false
+		p.wakeDecoderLocked()
+		p.mu.Unlock()
+		return false
+	}
+	p.mu.Unlock()
+	if err := p.wakeOutputLocked(); err != nil {
+		return false
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.path == "" {
 		return false
 	}
-	p.playing = !p.playing
-	return p.playing
+	p.playing = true
+	p.wakeDecoderLocked()
+	return true
 }
 
 // setPlayingForPath applies an explicit media command only to the current track.
 func (p *AudioPlayer) setPlayingForPath(path string, playing bool) {
+	p.deviceMu.Lock()
+	defer p.deviceMu.Unlock()
+	p.mu.Lock()
+	if path == "" || p.path != path || p.playing == playing {
+		p.mu.Unlock()
+		return
+	}
+	if !playing {
+		p.playing = false
+		p.wakeDecoderLocked()
+		p.mu.Unlock()
+		return
+	}
+	p.mu.Unlock()
+	if err := p.wakeOutputLocked(); err != nil {
+		return
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if path != "" && p.path == path {
-		p.playing = playing
+	if p.path == path {
+		p.playing = true
+		p.wakeDecoderLocked()
 	}
 }
 
 func (p *AudioPlayer) Pause() {
+	p.deviceMu.Lock()
+	defer p.deviceMu.Unlock()
 	p.mu.Lock()
 	p.playing = false
+	p.wakeDecoderLocked()
 	p.mu.Unlock()
 }
 
@@ -542,9 +672,7 @@ func (p *AudioPlayer) SeekTo(positionMs int64) {
 	}
 	p.mu.Unlock()
 	if path != "" {
-		if err := p.Play(path, positionMs); err == nil && !wasPlaying {
-			p.Pause()
-		}
+		_ = p.playAt(path, positionMs, wasPlaying)
 	}
 }
 
@@ -576,6 +704,7 @@ func (p *AudioPlayer) stopTrack() {
 		p.cancel()
 		p.cancel = nil
 	}
+	p.decoderWake = nil
 	p.generation++
 	p.path = ""
 	p.playing = false
@@ -585,18 +714,6 @@ func (p *AudioPlayer) stopTrack() {
 	p.durationMs = 0
 	p.ring.reset(p.generation)
 	p.mu.Unlock()
-}
-
-func (p *AudioPlayer) isCurrent(generation uint64) bool {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return p.generation == generation
-}
-
-func (p *AudioPlayer) isPlaying(generation uint64) bool {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return p.generation == generation && p.playing
 }
 
 func toFloat32(sample float64) float32 {

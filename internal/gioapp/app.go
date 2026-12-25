@@ -44,6 +44,9 @@ type ui struct {
 	homeList                         widget.List
 	scanProgress                     ScanProgress
 	all, rows, queue                 []song
+	queueIDs                         []string
+	currentTrack                     song
+	currentPath                      string
 	trackSummary                     nativeTrackSummary
 	groupCover                       song
 	librarySortExplicit              bool
@@ -200,10 +203,14 @@ func (u *ui) drain() {
 		case h := <-u.historyUpdates:
 			u.history = h
 			u.homeDirty = true
+			u.homeData = nil
 		case a := <-u.states:
 			u.library = a
 			u.related = nativeRelatedCache{}
 			u.homeDirty = true
+			u.homeData = nil
+			u.currentTrack = song{}
+			u.currentPath = ""
 			u.libraryLoaded = true
 			u.refreshNativeThemePalette()
 			u.nativeUpdateReady = true
@@ -283,6 +290,9 @@ func (u *ui) drain() {
 func (u *ui) navigate(page string) {
 	u.msg = ""
 	if u.page != page {
+		if u.page == "Lista" && page != "Lista" {
+			u.playlistRows = nil
+		}
 		u.librarySortExplicit = false
 		u.homeList.ScrollTo(0)
 		u.confirmPlaylistDelete = false
@@ -356,6 +366,7 @@ func (u *ui) filter() {
 		u.groupList.ScrollTo(0)
 		return
 	}
+	u.groups = nil // list groups belong only to the album/artist listing
 	for id := range u.buttons {
 		if strings.HasPrefix(id, "row") {
 			delete(u.buttons, id)

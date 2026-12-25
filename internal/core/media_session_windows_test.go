@@ -111,12 +111,27 @@ func TestWindowsMediaSessionEndToEnd(t *testing.T) {
 	if p.State().IsPlaying {
 		t.Fatal("Windows pause did not reach WASAPI player")
 	}
+	// Model the idle check while paused; the Windows play command must wake
+	// the actual WASAPI device, not only flip the logical playback flag.
+	p.suspendIdleOutput()
+	p.deviceMu.Lock()
+	sleeping := !p.outputRunning
+	p.deviceMu.Unlock()
+	if !sleeping || !p.State().OutputReady {
+		t.Fatal("paused WASAPI device did not sleep while staying ready")
+	}
 	if err := c.Play(); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(tracks[0].Title, smtc.PlaybackStatusPlaying)
 	if !p.State().IsPlaying {
 		t.Fatal("Windows play did not reach WASAPI player")
+	}
+	p.deviceMu.Lock()
+	running := p.outputRunning
+	p.deviceMu.Unlock()
+	if !running {
+		t.Fatal("Windows play did not wake sleeping WASAPI device")
 	}
 	if err := c.Next(); err != nil {
 		t.Fatal(err)

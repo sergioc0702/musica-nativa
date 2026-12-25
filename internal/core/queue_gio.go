@@ -79,3 +79,14 @@ func (s *LibraryService) NativeQueueSnapshot() ([]string, int) {
 	defer s.mu.Unlock()
 	return append([]string(nil), s.queue.ids...), s.queue.at
 }
+
+// NativeQueueSnapshotChanged avoids cloning the queue after unrelated audio
+// commands. A library refresh can force regeneration of the presentation.
+func (s *LibraryService) NativeQueueSnapshotChanged(known []string, force bool) ([]string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !force && slices.Equal(known, s.queue.ids) {
+		return nil, false
+	}
+	return slices.Clone(s.queue.ids), true
+}
