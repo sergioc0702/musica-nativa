@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"gioui.org/widget/material"
 	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
@@ -39,6 +38,7 @@ func (u *ui) loadPlaylist(id string) {
 	})
 }
 func (u *ui) openPlaylist(id string) {
+	u.librarySortExplicit = false
 	u.playlistID = id
 	u.playlistRows = nil
 	u.confirmPlaylistDelete = false
@@ -80,79 +80,6 @@ func (u *ui) trackActions(g ctx, x, y, w int, t song) {
 	if w >= 171 && u.button(g, "repeat", x+132, y, 38, 35, ic, "", fill) {
 		u.control("repeat", 0)
 	}
-}
-func (u *ui) playlistsPanel(g ctx, x, y, w, h int) {
-	u.inputField(g, x, y, w-122, 40, 12, &u.playlistName, "Nombre de la lista", typeBody)
-	if u.button(g, "createpl", x+w-110, y, 110, 40, icons.ContentAdd, "Crear", coral) {
-		name := strings.TrimSpace(u.playlistName.Text())
-		if name == "" {
-			u.msg = "Escribe un nombre"
-		} else {
-			u.createNativePlaylist(name)
-			u.playlistName.SetText("")
-		}
-	}
-	title := "Tus listas"
-	if t, ok := u.byID[u.playlistPendingTrack]; ok {
-		title = "Añadir: " + t.Title
-	}
-	u.cardTitle(g, x, y+51, w-110, 36, title)
-	if u.playlistPendingTrack != "" && u.button(g, "canceladd", x+w-102, y+51, 102, 36, nil, "Cancelar", line) {
-		u.playlistPendingTrack = ""
-	}
-	if len(u.library.Playlists) == 0 {
-		u.emptyState(g, x, y+98, w, "Crea tu primera lista", "Organiza canciones por estado de ánimo, artista o cualquier idea.")
-		return
-	}
-	cols, tw, rows := nativeCardGrid(max(1, w-16), len(u.library.Playlists), 210)
-	area(g, x, y+94, w, h-94, func(g ctx) {
-		material.List(u.th, &u.playlistList).Layout(g, rows, func(g ctx, row int) dim {
-			for i := row * cols; i < min(len(u.library.Playlists), (row+1)*cols); i++ {
-				pl := u.library.Playlists[i]
-				xx := (i % cols) * (tw + spaceMD)
-				card(g, xx, 2, tw, 132, radiusLG, surfaceRaised())
-				box(g, xx+12, 14, 48, 48, radiusLG, blendTheme(panel, coral, 18))
-				if len(pl.Covers) == 0 {
-					icon(g, xx+24, 26, 24, icons.AVQueueMusic, coral)
-				} else {
-					for j, id := range pl.Covers[:min(4, len(pl.Covers))] {
-						u.artRounded(g, xx+12+(j%2)*24, 14+(j/2)*24, 24, song{CoverID: id}, 96, 3)
-					}
-				}
-				u.cardTitle(g, xx+69, 8, tw-80, 35, pl.Name)
-				u.caption(g, xx+69, 43, tw-82, 24, fmt.Sprintf("%d canciones", pl.TrackCount), muted)
-				action := "Abrir"
-				if u.playlistPendingTrack != "" {
-					action = "Añadir"
-				}
-				if u.button(g, "pl:"+pl.ID, xx+10, 85, tw-112, 36, icons.NavigationChevronRight, action, coral) {
-					if u.playlistPendingTrack != "" {
-						u.addNativePlaylistTrack(pl.ID, u.playlistPendingTrack)
-						u.playlistPendingTrack = ""
-						u.msg = "Pista añadida a " + pl.Name
-					} else {
-						u.openPlaylist(pl.ID)
-					}
-				}
-				deleting := u.confirmPlaylistDelete && u.playlistID == pl.ID
-				deleteLabel := "Eliminar"
-				if deleting {
-					deleteLabel = "Confirmar"
-				}
-				if u.button(g, "del:"+pl.ID, xx+tw-98, 85, 88, 36, nil, deleteLabel, line) {
-					if deleting {
-						id := pl.ID
-						u.changeLibrary(func(s *LibraryService) error { return s.DeletePlaylist(id) })
-						u.confirmPlaylistDelete = false
-					} else {
-						u.playlistID = pl.ID
-						u.confirmPlaylistDelete = true
-					}
-				}
-			}
-			return dim{Size: imagePoint(px(g, w-14), px(g, 144))}
-		})
-	})
 }
 func imagePoint(x, y int) (p image.Point) { p.X = x; p.Y = y; return }
 

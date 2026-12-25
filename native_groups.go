@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"gioui.org/widget/material"
 	"image"
 	"sort"
@@ -70,6 +69,7 @@ func nativeGroups(rows []song, albums bool) []nativeGroup {
 	return ordered
 }
 func (u *ui) openNativeGroup(g nativeGroup, album bool) {
+	u.librarySortExplicit = false
 	u.groupKey = g.key
 	u.groupName = g.name
 	u.groupAlbum = album
@@ -95,23 +95,9 @@ func (u *ui) groupPanel(g ctx, x, y, w, h int) {
 			for i := row * cols; i < min(len(items), (row+1)*cols); i++ {
 				a := items[i]
 				xx := (i % cols) * (tw + spaceMD)
-				card(g, xx, 2, tw, tw+62, radiusLG, surfaceRaised())
-				r := radiusMD
-				if !album {
-					r = radiusPill
-				}
-				u.artRounded(g, xx+10, 12, tw-20, nativeHomeCover(a), 96, r)
-				u.cardTitle(g, xx+10, tw-1, tw-20, 30, a.name)
-				detail := fmt.Sprintf("%d canciones", len(a.tracks))
-				if album {
-					detail = a.artist + " · " + detail
-				}
-				u.caption(g, xx+10, tw+32, tw-20, 21, detail, muted)
-				if u.button(g, "group:"+a.key, xx, 2, tw, tw+62, nil, "", ink{}, a.name) {
-					u.openNativeGroup(a, album)
-				}
+				u.drawNativeGroupTile(g, xx, 2, tw, a, album, "group:"+a.key)
 			}
-			return dim{Size: image.Pt(px(g, w-14), px(g, tw+74))}
+			return dim{Size: image.Pt(px(g, w-14), px(g, nativeLibraryTileGeometry(tw).Card.Dy()+12))}
 		})
 	})
 }

@@ -127,9 +127,20 @@ func TestNativeVisualFixture(t *testing.T) {
 				}
 				if page == "Álbumes" {
 					u.openNativeGroup(u.groups[0], true)
-					render("Grupo")
+					render("Detalle-album")
 				}
 			}
+			u.navigate("Artistas")
+			u.openNativeGroup(u.groups[0], false)
+			render("Detalle-artista")
+			u.playlistID = u.library.Playlists[0].ID
+			u.playlistRows = append([]song(nil), u.library.Tracks[:5]...)
+			u.navigate("Lista")
+			render("Detalle-playlist")
+			u.navigate("Playlists")
+			u.playlistPendingTrack = "p0"
+			render("Playlist-anadir")
+			u.playlistPendingTrack = ""
 			u.navigate("Inicio")
 			for _, i := range []int{floatLyrics, floatQueue, floatEQ} {
 				u.shell.toggle(i)

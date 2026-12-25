@@ -6,13 +6,11 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"fmt"
-	"gioui.org/f32"
-	"gioui.org/op/clip"
-	"gioui.org/op/paint"
+
 	"image"
 	"math/rand/v2"
 	"sort"
-	"strings"
+
 	"time"
 
 	"gioui.org/layout"
@@ -192,10 +190,9 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 			height := 0
 			switch sections[i] {
 			case "hero":
-				height = 204
-				u.homeHero(g, ww, 188, p, cur, m)
+				height = u.drawNativeHomeFeature(g, ww, p, cur, m)
 			case "mix":
-				height = 104
+				height = 132
 				u.homeMixes(g, ww, m)
 			case "recent":
 				height = u.homeShelf(g, ww, "recent", "Escuchado recientemente", m.recent, false, false)
@@ -211,7 +208,7 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 				u.sectionTitle(g, 0, 0, ww, 36, "Lo que más escuchas")
 				for i, t := range m.top[:n] {
 					yy := 38 + i*46
-					if u.buttonLeading(g, fmt.Sprintf("top%d", i), 0, yy, ww, 42, nil, "", line, t.Title) {
+					if u.buttonLeading(g, "top:"+t.ID, 0, yy, ww, 42, nil, "", line, t.Title) {
 						u.playNativeMix(append(append([]song(nil), m.top[i:]...), m.top[:i]...))
 					}
 					u.art(g, 10, yy+4, 34, t)
@@ -225,42 +222,52 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 	})
 }
 
-func (u *ui) homeHero(g ctx, w, h int, p PlaybackState, cur song, m *nativeHomeOverview) {
-	fill := blendTheme(panel, coral, 14)
-	cardRaised(g, 0, 0, w, h, radiusXL, fill)
-	func() {
-		defer clip.UniformRRect(image.Rect(px(g, 1), px(g, 1), px(g, w-1), px(g, h-1)), px(g, radiusXL-1)).Push(g.Ops).Pop()
-		paint.LinearGradientOp{Stop1: f32.Pt(0, 0), Stop2: f32.Pt(float32(px(g, w)), float32(px(g, h))), Color1: blendTheme(panel, coral, 24), Color2: panel}.Add(g.Ops)
-		paint.PaintOp{}.Add(g.Ops)
-	}()
-	n := min(156, max(70, w/3))
-	artX := w - n - spaceXL
-	heroTrack := cur
-	textW := max(1, artX-2*spaceXL)
-	u.caption(g, spaceXL, 12, textW, 26, "TU BIBLIOTECA LOCAL", coral)
-	title := "Vuelve a tu música"
-	detail := "Escoge algo para escuchar"
+func (u *ui) drawNativeHomeFeature(g ctx, w int, p PlaybackState, cur song, m *nativeHomeOverview) int {
+	geo := nativeHomeHeroGeometry(w)
+	u.homeHero(g, geo.Feature, p, cur, m)
+	if !geo.Stats.Empty() {
+		u.drawNativeHomeStats(g, geo.Stats, m)
+	}
+	return geo.Feature.Dy() + spaceLG
+}
+func (u *ui) homeHero(g ctx, r image.Rectangle, p PlaybackState, cur song, m *nativeHomeOverview) {
+	track := cur
+	title, detail, eyebrow := "Vuelve a tu música", "Elige una canción y vuelve a conectar con tu biblioteca.", "TU ESPACIO MUSICAL"
 	if p.Path != "" && cur.ID != "" {
 		title = cur.Title
 		detail = cur.Artist + " · " + cur.Album
+		eyebrow = "AHORA EN TU REPRODUCTOR"
 	}
 	if p.Path == "" && u.history.Resume != nil {
 		if t, ok := u.byID[u.history.Resume.TrackID]; ok {
+			track = t
 			title = t.Title
-			detail = "Sigue donde lo dejaste"
-			heroTrack = t
+			detail = t.Artist + " · Continúa desde donde lo dejaste"
+			eyebrow = "CONTINÚA ESCUCHANDO"
 		}
 	}
-	u.artSize(g, artX, (h-n)/2, n, heroTrack, 256)
-	u.text(g, spaceXL, 44, textW, 45, title, nativeTextStyle{Size: typePageTitle, Bold: true})
-	u.caption(g, spaceXL, 89, textW, 30, detail, fg)
-	label := "Continuar"
-	ic := icons.AVPlayArrow
+	if track.ID == "" && len(m.daily) > 0 {
+		track = m.daily[0]
+	}
+	nativeLibraryGradient(g, r, u.nativeLibraryTint(track), panel)
+	n := min(r.Dy()-32, max(100, r.Dx()/3))
+	artX := r.Max.X - n - 16
+	u.artRounded(g, artX, r.Min.Y+(r.Dy()-n)/2, n, track, 256, radiusXL)
+	x := r.Min.X + spaceXL
+	tw := max(1, artX-x-spaceLG)
+	u.text(g, x, r.Min.Y+14, tw, 24, eyebrow, nativeTextStyle{Size: typeMicro, Color: coral, Bold: true})
+	size := typePageTitle
+	if tw >= 350 {
+		size = typeDisplay
+	}
+	u.text(g, x, r.Min.Y+41, tw, 68, title, nativeTextStyle{Size: size, Bold: true, Lines: 2})
+	u.text(g, x, r.Min.Y+107, tw, 37, detail, nativeTextStyle{Size: typeUI, Color: fg, Lines: 2})
+	label, ic := "Continuar", icons.AVPlayArrow
 	if p.IsPlaying {
 		label = "Pausar"
 		ic = icons.AVPause
 	}
-	if u.button(g, "resume", spaceXL, 128, min(textW, 170), 40, ic, label, coral) {
+	if u.button(g, "resume", x, r.Max.Y-58, min(tw, 176), 42, ic, label, coral) {
 		if p.Path != "" {
 			u.control("toggle", 0)
 		} else if u.history.Resume != nil {
@@ -270,7 +277,25 @@ func (u *ui) homeHero(g ctx, w, h int, p PlaybackState, cur song, m *nativeHomeO
 		}
 	}
 }
-
+func (u *ui) drawNativeHomeStats(g ctx, r image.Rectangle, m *nativeHomeOverview) {
+	box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusXL, panel)
+	u.cardTitle(g, r.Min.X+16, r.Min.Y+8, r.Dx()-32, 32, "Tu colección")
+	values := [4]struct {
+		label, value string
+		icon         []byte
+	}{
+		{"Canciones", fmt.Sprint(m.songCount), icons.AVMusicVideo},
+		{"Álbumes", fmt.Sprint(m.albumCount), icons.AVAlbum},
+		{"Artistas", fmt.Sprint(m.artistCount), icons.AVMic},
+		{"Duración", fmt.Sprintf("%d h %02d min", m.seconds/3600, m.seconds%3600/60), icons.ActionHistory},
+	}
+	for i, v := range values {
+		y := r.Min.Y + 48 + i*40
+		icon(g, r.Min.X+16, y+5, 20, v.icon, coral)
+		u.caption(g, r.Min.X+45, y, r.Dx()-132, 30, v.label, muted)
+		u.text(g, r.Max.X-88, y, 74, 30, v.value, nativeTextStyle{Size: typeUI, Bold: true})
+	}
+}
 func (u *ui) homeMixes(g ctx, w int, m *nativeHomeOverview) {
 	entries := []struct {
 		id, title, sub string
@@ -282,21 +307,22 @@ func (u *ui) homeMixes(g ctx, w int, m *nativeHomeOverview) {
 		{"dailymix", "Mezcla del día", "Una selección para ti", icons.AVPlayArrow, m.daily},
 	}
 	cw := max(1, (w-2*spaceMD)/3)
+	u.sectionTitle(g, 0, 0, w, 30, "Elige tu momento")
 	for i, e := range entries {
 		xx := i * (cw + spaceMD)
-		card(g, xx, 2, cw, 84, radiusLG, surfaceRaised())
-		n := min(44, max(24, cw/4))
-		for j := 0; j < min(2, len(e.tracks)); j++ {
-			u.art(g, xx+10+j*10, 14+j*8, n, e.tracks[j])
+		r := image.Rect(xx, 36, xx+cw, 120)
+		fill := blendTheme(panel, coral, 8+i*4)
+		box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusLG, fill)
+		icon(g, xx+12, 48, 22, e.ic, coral)
+		tw := cw - 24
+		if cw >= 230 && len(e.tracks) > 0 {
+			n := 52
+			u.artRounded(g, r.Max.X-n-12, r.Min.Y+16, n, e.tracks[0], 96, radiusMD)
+			tw -= n + 8
 		}
-		if len(e.tracks) == 0 {
-			icon(g, xx+12, 26, iconLG, e.ic, coral)
-		}
-		tx := xx + n + 24
-		tw := max(1, cw-n-30)
-		u.text(g, tx, 10, tw, 30, e.title, nativeTextStyle{Size: typeTitle, Bold: true})
-		u.caption(g, tx, 40, tw, 30, e.sub, muted)
-		if u.button(g, e.id, xx, 2, cw, 84, nil, "", ink{}, e.title) {
+		u.text(g, xx+12, 75, tw, 25, e.title, nativeTextStyle{Size: typeTitle, Bold: true})
+		u.caption(g, xx+12, 101, tw, 17, e.sub, muted)
+		if u.button(g, e.id, xx, 36, cw, 84, nil, "", ink{}, e.title) {
 			if e.id == "allmix" {
 				// A shuffled deterministic view of the complete available library.
 				u.send(func(s *LibraryService) error {
@@ -340,35 +366,10 @@ func (u *ui) homeShelf(g ctx, w int, id, title string, items []nativeGroup, arti
 		}
 	}
 	n = min(n, 200)
-	height := 44 + n + 52
+	height := 44 + nativeLibraryTileGeometry(n).Card.Dy() + 12
 	for i, a := range items[:min(cols, len(items))] {
 		xx := i * (n + spaceMD)
-		art := nativeHomeCover(a)
-		card(g, xx, 42, n, n+43, radiusLG, surfaceRaised())
-		if artist && art.CoverID == "" {
-			box(g, xx+8, 50, n-16, n-16, radiusPill, active)
-			words := strings.Fields(a.name)
-			initials := ""
-			for j := 0; j < min(2, len(words)); j++ {
-				initials += strings.ToUpper(string([]rune(words[j])[0]))
-			}
-			u.text(g, xx+16, 50, n-32, n-16, initials, nativeTextStyle{Size: typeDisplay, Bold: true})
-		} else {
-			r := radiusMD
-			if artist {
-				r = radiusPill
-			}
-			u.artRounded(g, xx+5, 47, n-10, art, 96, r)
-		}
-		u.text(g, xx+8, 42+n-1, n-16, 25, a.name, nativeTextStyle{Size: typeUI, Bold: true})
-		sub := a.artist
-		if artist {
-			sub = fmt.Sprintf("%d canciones", len(a.tracks))
-		}
-		u.caption(g, xx+8, 42+n+23, n-16, 18, sub, muted)
-		if u.button(g, fmt.Sprintf("home-%s-%d", id, i), xx, 42, n, n+43, nil, "", ink{}, a.name) {
-			u.openNativeGroup(a, !artist)
-		}
+		u.drawNativeGroupTile(g, xx, 42, n, a, !artist, "home:"+id+":"+a.key)
 	}
 	return height
 }

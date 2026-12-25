@@ -39,6 +39,9 @@ type ui struct {
 	homeList                         widget.List
 	scanProgress                     ScanProgress
 	all, rows, queue                 []song
+	trackSummary                     nativeTrackSummary
+	groupCover                       song
+	librarySortExplicit              bool
 	byID                             map[string]song
 	list                             widget.List
 	search                           widget.Editor
@@ -261,6 +264,7 @@ func (u *ui) drain() {
 func (u *ui) navigate(page string) {
 	u.msg = ""
 	if u.page != page {
+		u.librarySortExplicit = false
 		u.homeList.ScrollTo(0)
 		u.confirmPlaylistDelete = false
 		u.folderRemove = ""
@@ -277,8 +281,10 @@ func (u *ui) navigate(page string) {
 	}
 	u.page = page
 	u.all = u.library.Tracks
-	u.col = 0
-	u.desc = false
+	if !u.librarySortExplicit {
+		u.col = 0
+		u.desc = false
+	}
 	switch page {
 	case "Álbumes":
 		u.col = 2
@@ -298,10 +304,12 @@ func (u *ui) navigate(page string) {
 	case "Lista":
 		u.all = u.playlistRows
 	case "Grupo":
+		u.groupCover = song{}
 		u.all = nil
 		for _, group := range nativeGroups(u.library.Tracks, u.groupAlbum) {
 			if group.key == u.groupKey {
 				u.all = group.tracks
+				u.groupCover = nativeHomeCover(group)
 				u.groupName = group.name
 				break
 			}
@@ -321,6 +329,7 @@ func (u *ui) filter() {
 			}
 		}
 		u.rows = nil
+		u.trackSummary = nativeTrackSummary{}
 		u.groupList.ScrollTo(0)
 		return
 	}
@@ -329,11 +338,8 @@ func (u *ui) filter() {
 			delete(u.buttons, id)
 		}
 	}
-	if (u.page == "Cola" || u.page == "Lista" || u.page == "Grupo") && u.query == "" {
-		u.rows = u.all
-	} else {
-		u.rows = filterSongs(u.all, u.query, u.col, u.desc)
-	}
+	u.rows = nativeLibraryRows(u.all, u.query, u.page, u.librarySortExplicit, u.col, u.desc)
+	u.trackSummary = nativeLibraryTrackSummary(u.rows)
 	u.selectRow(0)
 }
 func (u *ui) selectRow(i int) {
@@ -614,8 +620,7 @@ func (u *ui) probe(line string) {
 	case "theme-delete":
 		u.deleteNativeTheme(v)
 	case "sort":
-		u.desc = !u.desc
-		u.filter()
+		u.chooseNativeTrackSort(u.col)
 	case "close":
 		u.Perform(system.ActionClose)
 	default:
