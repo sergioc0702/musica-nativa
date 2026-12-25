@@ -1,0 +1,5 @@
+# Rediseño Gio — etapa 4: navegación y paneles
+
+Menú lateral contraíble, panel derecho opcional y adaptación a ventana estrecha. Letras, cola y ecualizador se abren como paneles interiores independientes, arrastrables y redimensionables, con orden de superposición y cierre con Escape. Las vistas completas mantienen las funciones de edición; el panel de letras carga datos locales sin alterar el borrador, y el de cola usa la comprobación del orden original antes de reproducir.
+
+Pruebas de geometría, z-order y eventos de puntero a través del router Gio correctas (desplazar y redimensionar). go test -tags gio ./..., go vet -tags gio ./... y build correctos. Probe aislado abre tres paneles sobre Inicio, oculta/expande laterales, comprueba carga de letra y cierra todos; reproduce fixture silencioso y visita 14 vistas. DB de origen intacta.

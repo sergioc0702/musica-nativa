@@ -22,6 +22,8 @@ import (
 )
 
 type ui struct {
+	shell                                   nativeShell
+	floatLyricsResults                      chan floatLyricsResult
 	nativeUpdateReady, nativeUpdateReported bool
 	*bridge
 	th                               *material.Theme
@@ -103,6 +105,7 @@ func main() {
 		u.playlistName.SingleLine = true
 		u.playlistResults = make(chan playlistViewResult, 8)
 		u.lyricResults = make(chan nativeLyricResult, 4)
+		u.floatLyricsResults = make(chan floatLyricsResult, 4)
 		u.lyricTools.results = make(chan nativeLyricToolResult, 4)
 		u.lyricList.Axis = layout.Vertical
 		u.groupList.Axis = layout.Vertical
@@ -161,7 +164,7 @@ func main() {
 				}
 				frames++
 				if cmd != "" {
-					json.NewEncoder(os.Stdout).Encode([]any{cmd, len(u.rows), u.list.Position.First, u.list.Position.Count, u.selected, p.Path, p.IsPlaying, p.PositionMs, p.Volume, u.msg, len(u.queue), e.Size, frames, u.page, u.query, len(u.library.Tracks), p.EqualizerOn, p.Equalizer, nativeTrackIDs(u.queue), u.scanProgress.Phase})
+					json.NewEncoder(os.Stdout).Encode([]any{cmd, len(u.rows), u.list.Position.First, u.list.Position.Count, u.selected, p.Path, p.IsPlaying, p.PositionMs, p.Volume, u.msg, len(u.queue), e.Size, frames, u.page, u.query, len(u.library.Tracks), p.EqualizerOn, p.Equalizer, nativeTrackIDs(u.queue), u.scanProgress.Phase, u.shell.order(), u.shell.collapsed, u.shell.rightMode, u.shell.panels[floatLyrics].lyricLoaded})
 				}
 			}
 		}
@@ -205,6 +208,15 @@ func (u *ui) drain() {
 			}
 		case r := <-u.lyricTools.results:
 			u.nativeLyricToolResult(r)
+		case r := <-u.floatLyricsResults:
+			f := &u.shell.panels[floatLyrics]
+			if r.id == f.lyricID {
+				f.lyrics = r.lyrics
+				if r.err != nil {
+					f.lyrics.Message = r.err.Error()
+				}
+				f.lyricLoaded = true
+			}
 		case r := <-u.lyricResults:
 			if r.id == u.lyricTrackID && r.generation == u.lyricGeneration && u.page == "Letras" {
 				wasSearch := u.lyricTools.searching
@@ -256,6 +268,11 @@ func (u *ui) navigate(page string) {
 		u.themeUI.deleteID = ""
 		if u.page == "Editar tema" {
 			u.themeUI.abandon()
+		}
+	}
+	for i, title := range nativeFloatTitles {
+		if page == title {
+			u.shell.panels[i].open = false
 		}
 	}
 	u.page = page
@@ -383,6 +400,15 @@ func (u *ui) control(a string, n int) {
 	})
 }
 func (u *ui) keys(g layout.Context) {
+	if i := u.shell.top(); i >= 0 {
+		if e, ok := g.Event(key.Filter{Name: key.NameEscape}); ok {
+			if ev, yes := e.(key.Event); yes && ev.State == key.Press {
+				u.shell.panels[i].open = false
+				g.Execute(key.FocusCmd{})
+				return
+			}
+		}
+	}
 	if u.nativeLyricsKeyboard(g) {
 		return
 	}
@@ -461,6 +487,14 @@ func (u *ui) probe(line string) {
 	n, _ := strconv.Atoi(v)
 	switch a {
 	case "status":
+	case "panel":
+		if n >= 0 && n < 3 {
+			u.shell.toggle(n)
+		}
+	case "sidebar":
+		u.shell.collapsed = !u.shell.collapsed
+	case "right-panel":
+		u.shell.rightMode = n
 	case "nav":
 		u.navigate(v)
 	case "scroll":

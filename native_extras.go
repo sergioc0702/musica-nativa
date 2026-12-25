@@ -231,7 +231,14 @@ func (u *ui) playNativeQueueAt(i int) {
 		u.send(func(s *LibraryService) error { return s.PlayTrack(id) })
 		return
 	}
-	expected := nativeTrackIDs(u.rows)
+	u.playNativeQueueSnapshot(u.rows, i)
+}
+func (u *ui) playNativeQueueSnapshot(rows []song, i int) {
+	if i < 0 || i >= len(rows) {
+		return
+	}
+	id := rows[i].ID
+	expected := nativeTrackIDs(rows)
 	u.send(func(s *LibraryService) error {
 		s.mu.Lock()
 		if !slices.Equal(s.queue.ids, expected) {

@@ -134,18 +134,18 @@ func (u *ui) drawPlayerBar(g ctx, w, y int, p PlaybackState, cur song) {
 	u.playerSeek(g, geo.left+54, y+55, geo.center-109, p)
 	rx := w - geo.right + 7
 	toolY := y + 10
-	if u.button(g, "player-lyrics", rx, toolY, 32, 32, icons.AVSubtitles, "", ink{}, "Letras") && cur.ID != "" {
-		u.openLyrics(cur.ID)
+	if u.button(g, "player-lyrics", rx, toolY, 32, 32, icons.AVSubtitles, "", u.floatTone(floatLyrics), "Letras") {
+		u.shell.toggle(floatLyrics)
 	}
-	if u.button(g, "player-queue", rx+37, toolY, 32, 32, icons.AVQueueMusic, "", ink{}, "Cola") {
-		u.navigate("Cola")
+	if u.button(g, "player-queue", rx+37, toolY, 32, 32, icons.AVQueueMusic, "", u.floatTone(floatQueue), "Cola") {
+		u.shell.toggle(floatQueue)
 	}
 	eqFill := ink{}
-	if p.EqualizerOn {
+	if p.EqualizerOn || u.shell.panels[floatEQ].open {
 		eqFill = active
 	}
 	if u.button(g, "player-eq", rx+74, toolY, 32, 32, icons.AVEqualizer, "", eqFill, "Ecualizador") {
-		u.navigate("Ecualizador")
+		u.shell.toggle(floatEQ)
 	}
 	if p.Volume > 0 {
 		u.lastNonzeroVolume = p.Volume
