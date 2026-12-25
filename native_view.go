@@ -12,25 +12,28 @@ import (
 )
 
 func (u *ui) draw(g ctx) PlaybackState {
-	w, h := g.Metric.PxToDp(g.Constraints.Max.X), g.Metric.PxToDp(g.Constraints.Max.Y)
-	W, H := int(w), int(h)
-	left, right := nativeShellGeometry(W, u.shell.collapsed, u.shell.rightMode)
-	bottom := H - 94
-
-	x := left + 22
-	cw := W - right - x - 22
-	rx := W - right + 18
-	rw := right - 36
+	W, H := int(g.Metric.PxToDp(g.Constraints.Max.X)), int(g.Metric.PxToDp(g.Constraints.Max.Y))
+	chrome := nativeChromeGeometry(W, H, u.shell.collapsed, u.shell.rightMode)
 	paint.Fill(g.Ops, bg)
-	u.drawNativeThemeBackground(g, left, 0, W-left-right, H)
-	box(g, 0, 0, left, H, 0, panel)
-	if right > 0 {
-		box(g, W-right, 0, right, H, 0, panel)
-	}
+	u.drawNativeThemeBackground(g, chrome.LeftWidth, 0, W-chrome.LeftWidth-chrome.RightWidth, H)
 	if !u.libraryLoaded {
-		u.sectionTitle(g, x, 40, cw, 50, "Abriendo biblioteca…")
+		u.sectionTitle(g, chrome.Content.Min.X, 40, chrome.Content.Dx(), 50, "Abriendo biblioteca…")
 		return PlaybackState{}
 	}
+	p, cur, at := u.nativePlaybackSnapshot()
+	u.drawNativeSidebar(g, chrome.Sidebar, W)
+	u.drawNativeHeader(g, chrome.Header, chrome.RightWidth > 0)
+	u.drawNativeContent(g, chrome.Content.Min.X, chrome.Content.Dx(), chrome.Player.Min.Y, p, cur)
+	if !chrome.NowPlaying.Empty() {
+		u.drawNativeNowPlaying(g, chrome.NowPlaying, p, cur, at)
+	}
+	u.drawFloating(g, W, chrome.Player.Min.Y, p, cur)
+	u.drawPlayerBar(g, W, chrome.Player.Min.Y, p, cur)
+	return p
+}
+
+// Refresh only when queue/current-track state changes; components use the same snapshot.
+func (u *ui) nativePlaybackSnapshot() (PlaybackState, song, int) {
 	p := u.service.player.State()
 	if u.queueDirty || u.lastPath != p.Path || u.changed.Swap(false) {
 		ids, _ := u.service.queueSnapshot()
@@ -73,69 +76,10 @@ func (u *ui) draw(g ctx) PlaybackState {
 	if cur.ID == "" && len(u.rows) > 0 {
 		cur = u.rows[min(u.selected, len(u.rows)-1)]
 	}
-	box(g, 13, 23, 36, 36, radiusLG, coral)
-	icon(g, 18, 28, iconLG+2, icons.AVEqualizer, accentOn())
-	u.text(g, 56, 18, left-63, 46, "música", nativeTextStyle{Size: typeSubheading, Color: fg, Bold: true})
-	u.text(g, 119, 18, left-119, 46, "nativa", nativeTextStyle{Size: typeSubheading, Color: coral, Bold: true})
-	if left > 100 {
-		if u.button(g, "collapse-side", left-32, 58, 25, 24, icons.NavigationChevronLeft, "", ink{}, "Contraer menú") {
-			u.shell.collapsed = true
-		}
-	} else if W >= 1130 {
-		if u.button(g, "expand-side", 18, 57, 25, 24, icons.NavigationChevronRight, "", ink{}, "Expandir menú") {
-			u.shell.collapsed = false
-		}
-	}
-	for i, name := range []string{"Inicio", "Canciones", "Álbumes", "Artistas", "Favoritos", "Playlists", "Ajustes"} {
-		ic := [][]byte{icons.ActionHome, icons.AVMusicVideo, icons.AVAlbum, icons.AVMic, icons.ActionFavoriteBorder, icons.AVQueueMusic, icons.ActionSettings}[i]
-		title := name
-		if left < 100 {
-			title = ""
-		}
-		y := 87 + 46*i
-		if i == 6 {
-			y = bottom - 56
-		}
-		fill := ink{}
-		if name == u.page {
-			fill = active
-		}
-		clicked := false
-		if left < 100 {
-			clicked = u.button(g, name, 9, y, left-18, 40, ic, title, fill, name)
-		} else {
-			clicked = u.buttonLeading(g, name, 9, y, left-18, 40, ic, title, fill, name)
-		}
-		if clicked {
-			u.navigate(name)
-		}
-	}
-	searchIcon := muted
-	if g.Focused(&u.search) {
-		searchIcon = coral
-	}
-	u.inputField(g, x, 15, cw-208, 40, 38, &u.search, "Busca canciones, artistas, álbumes…", typeBody)
-	icon(g, x+12, 25, iconMD, icons.ActionSearch, searchIcon)
-	if u.search.Text() != u.query {
-		if u.page == "Inicio" {
-			u.page = "Canciones"
-		}
-		u.filter()
-	}
-	if u.button(g, "add", x+cw-196, 15, 154, 40, icons.ContentAdd, "Añadir música", coral) {
-		u.chooseFolder()
-	}
-	rightToggle := ink{}
-	if right > 0 {
-		rightToggle = active
-	}
-	if u.button(g, "now-playing-toggle", x+cw-36, 15, 36, 40, icons.AVAlbum, "", rightToggle, "Mostrar u ocultar reproducción") {
-		if right > 0 {
-			u.shell.rightMode = -1
-		} else {
-			u.shell.rightMode = 1
-		}
-	}
+	return p, cur, at
+}
+
+func (u *ui) drawNativeContent(g ctx, x, cw, bottom int, p PlaybackState, cur song) {
 	heading := u.page
 	if u.page == "Inicio" {
 		heading = nativeGreeting(time.Now())
@@ -256,42 +200,6 @@ func (u *ui) draw(g ctx) PlaybackState {
 			u.chooseFolder()
 		}
 	}
-	if right > 0 {
-		sideTitle := "Reproduciendo"
-		if p.Path == "" {
-			sideTitle = "En espera"
-		}
-		u.sectionTitle(g, rx, 11, rw, 40, sideTitle)
-		size := min(rw-20, max(105, bottom-340))
-		u.artSize(g, rx+(rw-size)/2, 61, size, cur, nativeNowPlayingBucket(px(g, size)))
-		yy := size + 72
-		u.text(g, rx, yy, rw, 30, cur.Title, nativeTextStyle{Size: typeSubheading, Color: fg, Bold: true})
-		u.text(g, rx, yy+30, rw, 23, cur.Artist, nativeTextStyle{Size: typeUI, Color: muted})
-		if cur.ID != "" {
-			u.trackActions(g, rx, yy+57, rw, cur)
-		}
-		divider(g, rx, yy+101, rw)
-		u.cardTitle(g, rx, yy+105, rw, 30, "A continuación")
-		for i := 0; i < 3 && at+1+i < len(u.queue); i++ {
-			t := u.queue[at+1+i]
-			y := yy + 141 + i*50
-			if y+43 > bottom-52 {
-				break
-			}
-			u.art(g, rx, y, 39, t)
-			u.text(g, rx+48, y, rw-49, 21, t.Title, nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
-			u.text(g, rx+48, y+21, rw-49, 18, t.Artist, nativeTextStyle{Size: typeMicro, Color: muted})
-		}
-		if cur.ID != "" && u.button(g, "lyrics", rx, bottom-48, rw/2-4, 36, icons.AVSubtitles, "Letras", line) {
-			u.openLyrics(cur.ID)
-		}
-		if u.button(g, "queue", rx+rw/2+4, bottom-48, rw/2-4, 36, icons.AVQueueMusic, "Cola", line) {
-			u.navigate("Cola")
-		}
-	}
-	u.drawFloating(g, W, bottom, p, cur)
-	u.drawPlayerBar(g, W, bottom, p, cur)
-	return p
 }
 func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
 	offsets := []int{79, w * 39 / 100, w * 62 / 100, w - 114, w - 14}

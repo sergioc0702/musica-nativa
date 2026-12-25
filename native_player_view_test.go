@@ -84,3 +84,39 @@ func TestNativeNowPlayingArtworkUsesOneDisplaySizedCache(t *testing.T) {
 		t.Fatal("latest artwork missing")
 	}
 }
+
+func TestNativePlayerControlLayoutFitsSmallAndLargeWindows(t *testing.T) {
+	for _, w := range []int{900, 1130, 1600, 2560} {
+		c := nativePlayerControlLayout(w, 466)
+		frame := image.Rect(0, 466, w, 466+nativePlayerHeight)
+		for _, r := range []image.Rectangle{c.Track, c.Transport, c.Seek, c.Tools, c.Volume} {
+			if !r.In(frame) {
+				t.Fatalf("outside player: %v %+v", w, c)
+			}
+		}
+		for i, r := range c.Controls {
+			if !r.In(c.Transport) {
+				t.Fatalf("transport button outside: %v", r)
+			}
+			if i > 0 && r.Overlaps(c.Controls[i-1]) {
+				t.Fatalf("overlapping transport buttons")
+			}
+		}
+		if c.Track.Overlaps(c.Transport) || c.Transport.Overlaps(c.Tools) || c.Seek.Overlaps(c.Volume) || c.Transport.Overlaps(c.Seek) {
+			t.Fatalf("player zones overlap: %+v", c)
+		}
+	}
+}
+
+func TestNativePlayerTimelineClearsWhenNoTrack(t *testing.T) {
+	p := PlaybackState{DurationMs: 1000, PositionMs: 500}
+	idle := nativeTimelineState(p)
+	if idle.DurationMs != 0 || idle.PositionMs != 0 {
+		t.Fatalf("idle timeline stale: %+v", idle)
+	}
+	p.Path = "synthetic"
+	active := nativeTimelineState(p)
+	if active.DurationMs != 1000 || active.PositionMs != 500 {
+		t.Fatalf("active timeline changed")
+	}
+}

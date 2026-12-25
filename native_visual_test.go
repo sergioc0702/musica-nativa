@@ -147,6 +147,22 @@ func TestNativeVisualFixture(t *testing.T) {
 			u.shell.collapsed = true
 			u.shell.rightMode = -1
 			render("compacto")
+			u.shell.collapsed = false
+			u.shell.rightMode = 1
+			u.library.ActiveTheme = "aurora"
+			u.refreshNativeThemePalette()
+			player.playing = false
+			u.search.SetText("Horizonte")
+			u.navigate("Canciones")
+			render("bloque1-aurora-busqueda")
+			u.search.SetText("")
+			player.path = ""
+			u.navigate("Inicio")
+			render("bloque1-en-espera")
+			player.path = u.library.Tracks[0].Path
+			player.playing = true
+			u.library.ActiveTheme = "nocturno"
+			u.refreshNativeThemePalette()
 			u.openNativeTheme(newNativeThemeDraft())
 			render("Editar-tema")
 		})

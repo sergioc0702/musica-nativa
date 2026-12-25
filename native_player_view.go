@@ -3,6 +3,7 @@
 package main
 
 import (
+	"fmt"
 	"gioui.org/widget/material"
 	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
@@ -19,7 +20,7 @@ func nativeNowPlayingBucket(pixels int) int {
 type playerRegions struct{ left, center, right int }
 
 func nativePlayerGeometry(w int) playerRegions {
-	left := min(330, max(160, w/4))
+	left := min(330, max(245, w/4))
 	right := min(338, max(220, w/4))
 	return playerRegions{left, w - left - right, right}
 }
@@ -64,32 +65,73 @@ func (u *ui) playerTint(t song) ink {
 	}
 	return panel
 }
+
+type nativePlayerLayout struct {
+	Track, Transport, Seek, Tools, Volume image.Rectangle
+	Controls                              [5]image.Rectangle
+}
+
+func nativePlayerControlLayout(w, y int) nativePlayerLayout {
+	regions := nativePlayerGeometry(w)
+	centerLeft := regions.left
+	centerRight := w - regions.right
+	center := centerLeft + regions.center/2
+	c := nativePlayerLayout{
+		Track:     image.Rect(18, y+9, centerLeft-10, y+85),
+		Transport: image.Rect(center-122, y+6, center+122, y+56),
+		Seek:      image.Rect(centerLeft+54, y+57, centerRight-54, y+91),
+		Tools:     image.Rect(centerRight+12, y+8, w-18, y+47),
+		Volume:    image.Rect(centerRight+12, y+53, w-18, y+90),
+	}
+	sizes := [5]int{34, 36, 48, 36, 34}
+	x := center - 110
+	for i, size := range sizes {
+		cy := c.Transport.Min.Y + c.Transport.Dy()/2
+		c.Controls[i] = image.Rect(x, cy-size/2, x+size, cy-size/2+size)
+		x += size + 8
+	}
+	return c
+}
+
 func (u *ui) drawPlayerBar(g ctx, w, y int, p PlaybackState, cur song) {
 	if w <= 0 {
 		return
 	}
-	geo := nativePlayerGeometry(w)
-	fill := u.playerTint(cur)
-	box(g, 0, y, w, 94, 0, fill)
-	divider(g, 0, y, w)
+	c := nativePlayerControlLayout(w, y)
+	box(g, 8, y+3, w-16, nativePlayerHeight-10, radiusXL, u.playerTint(cur))
 	if p.Path == "" {
 		cur = song{Title: "Nada en reproducción", Artist: "Elige una canción"}
 	}
-	coverSize := 58
-	u.art(g, 12, y+18, coverSize, cur)
-	u.text(g, 82, y+14, geo.left-122, 32, cur.Title, nativeTextStyle{Size: typeTitle, Bold: true})
-	u.caption(g, 82, y+46, geo.left-122, 24, cur.Artist, muted)
-	if cur.ID != "" && p.Path != "" {
-		fav := icons.ActionFavoriteBorder
-		f := ink{}
-		if cur.Favorite {
-			fav = icons.ActionFavorite
-			f = active
-		}
-		if u.button(g, "player-favorite", geo.left-38, y+28, 32, 32, fav, "", f, "Favorito") {
-			u.toggleNativeFavorite(cur.ID)
-		}
+	u.drawPlayerTrack(g, c.Track, p, cur)
+	u.drawPlayerTransport(g, c, p)
+	u.drawPlayerTimeline(g, c.Seek, p)
+	u.drawPlayerTools(g, c.Tools, c.Volume, p)
+}
+
+func (u *ui) drawPlayerTrack(g ctx, r image.Rectangle, p PlaybackState, cur song) {
+	size := 56
+	u.artRounded(g, r.Min.X, r.Min.Y+(r.Dy()-size)/2, size, cur, 96, radiusLG)
+	x := r.Min.X + size + 12
+	end := r.Max.X - 36
+	u.text(g, x, r.Min.Y+10, end-x, 28, cur.Title, nativeTextStyle{Size: typeTitle, Bold: true})
+	u.caption(g, x, r.Min.Y+39, end-x, 22, cur.Artist, muted)
+	if cur.ID == "" || p.Path == "" {
+		return
 	}
+	fav := icons.ActionFavoriteBorder
+	fill := ink{}
+	if cur.Favorite {
+		fav = icons.ActionFavorite
+		fill = active
+	}
+	if u.button(g, "player-favorite", r.Max.X-32, r.Min.Y+(r.Dy()-32)/2, 32, 32, fav, "", fill, "Favorito") {
+		u.toggleNativeFavorite(cur.ID)
+	}
+}
+
+func (u *ui) drawPlayerTransport(g ctx, c nativePlayerLayout, p PlaybackState) {
+	r := c.Transport
+	box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusPill, surfaceSunken())
 	mode := u.service.PlayMode()
 	play := icons.AVPlayArrow
 	if p.IsPlaying {
@@ -99,60 +141,76 @@ func (u *ui) drawPlayerBar(g ctx, w, y int, p PlaybackState, cur song) {
 	if mode.Repeat == RepeatOne {
 		repeat = icons.AVRepeatOne
 	}
-	controls := []struct {
-		id string
-		ic []byte
-		f  ink
-		sz int
+	controls := [5]struct {
+		id, action, name string
+		ic               []byte
+		fill             ink
 	}{
-		{"player-shuffle", icons.AVShuffle, ink{}, 34}, {"prev", icons.AVSkipPrevious, ink{}, 36}, {"toggle", play, coral, 46}, {"next", icons.AVSkipNext, ink{}, 36}, {"player-repeat", repeat, ink{}, 34},
+		{"player-shuffle", "shuffle", "Aleatorio", icons.AVShuffle, ink{}},
+		{"prev", "prev", "Anterior", icons.AVSkipPrevious, ink{}},
+		{"toggle", "toggle", "Reproducir o pausar", play, coral},
+		{"next", "next", "Siguiente", icons.AVSkipNext, ink{}},
+		{"player-repeat", "repeat", "Repetir", repeat, ink{}},
 	}
 	if mode.Shuffle {
-		controls[0].f = active
+		controls[0].fill = active
 	}
 	if mode.Repeat != RepeatOff {
-		controls[4].f = active
+		controls[4].fill = active
 	}
-	total := 34 + 36 + 46 + 36 + 34 + 4*10
-	x := geo.left + (geo.center-total)/2
-	for _, b := range controls {
-		if u.button(g, b.id, x, y+8+(46-b.sz)/2, b.sz, b.sz, b.ic, "", b.f) {
-			switch b.id {
-			case "player-shuffle":
-				u.control("shuffle", 0)
-			case "player-repeat":
-				u.control("repeat", 0)
-			default:
-				if b.id == "toggle" && p.Path == "" && len(u.rows) > 0 {
-					u.play(0)
-				} else {
-					u.control(b.id, 0)
-				}
+	for i, b := range controls {
+		r := c.Controls[i]
+		if u.button(g, b.id, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), b.ic, "", b.fill, b.name) {
+			if b.action == "toggle" && p.Path == "" && len(u.rows) > 0 {
+				u.play(0)
+			} else {
+				u.control(b.action, 0)
 			}
 		}
-		x += b.sz + 10
 	}
+}
+
+func nativeTimelineState(p PlaybackState) PlaybackState {
+	if p.Path == "" {
+		p.PositionMs = 0
+		p.DurationMs = 0
+	}
+	return p
+}
+func (u *ui) drawPlayerTimeline(g ctx, r image.Rectangle, p PlaybackState) {
+	p = nativeTimelineState(p)
 	shown := p.PositionMs
 	if u.seek.Dragging() {
 		shown = int64(nativeSeekTarget(u.seek.Value, p.DurationMs))
 	}
-	u.caption(g, geo.left+8, y+57, 45, 30, clock(int(shown/1000)), muted)
-	u.caption(g, geo.left+geo.center-49, y+57, 46, 30, clock(int(p.DurationMs/1000)), muted)
-	u.playerSeek(g, geo.left+54, y+55, geo.center-109, p)
-	rx := w - geo.right + 7
-	toolY := y + 10
-	if u.button(g, "player-lyrics", rx, toolY, 32, 32, icons.AVSubtitles, "", u.floatTone(floatLyrics), "Letras") {
-		u.shell.toggle(floatLyrics)
-	}
-	if u.button(g, "player-queue", rx+37, toolY, 32, 32, icons.AVQueueMusic, "", u.floatTone(floatQueue), "Cola") {
-		u.shell.toggle(floatQueue)
-	}
+	u.caption(g, r.Min.X-46, r.Min.Y, 44, 30, clock(int(shown/1000)), muted)
+	u.caption(g, r.Max.X+6, r.Min.Y, 46, 30, clock(int(p.DurationMs/1000)), muted)
+	u.playerSeek(g, r.Min.X, r.Min.Y, r.Dx(), p)
+}
+
+func (u *ui) drawPlayerTools(g ctx, tools, volume image.Rectangle, p PlaybackState) {
+	x := tools.Min.X
+	y := tools.Min.Y + 3
 	eqFill := ink{}
 	if p.EqualizerOn || u.shell.panels[floatEQ].open {
 		eqFill = active
 	}
-	if u.button(g, "player-eq", rx+74, toolY, 32, 32, icons.AVEqualizer, "", eqFill, "Ecualizador") {
-		u.shell.toggle(floatEQ)
+	for i, t := range [3]struct {
+		id, label string
+		ic        []byte
+		fill      ink
+		panel     int
+	}{
+		{"player-lyrics", "Letras", icons.AVSubtitles, u.floatTone(floatLyrics), floatLyrics},
+		{"player-queue", "Cola", icons.AVQueueMusic, u.floatTone(floatQueue), floatQueue},
+		{"player-eq", "Ecualizador", icons.AVEqualizer, eqFill, floatEQ},
+	} {
+		if u.button(g, t.id, x+37*i, y, 32, 32, t.ic, "", t.fill, t.label) {
+			u.shell.toggle(t.panel)
+		}
+	}
+	if tools.Dx() >= 170 {
+		u.caption(g, x+116, y, tools.Dx()-116, 32, fmt.Sprintf("%d%%", p.Volume), muted)
 	}
 	if p.Volume > 0 {
 		u.lastNonzeroVolume = p.Volume
@@ -161,14 +219,14 @@ func (u *ui) drawPlayerBar(g ctx, w, y int, p PlaybackState, cur song) {
 	if p.Volume == 0 {
 		vol = icons.AVVolumeOff
 	}
-	if u.button(g, "player-mute", rx, y+55, 32, 28, vol, "", ink{}, "Silenciar o activar sonido") {
+	if u.button(g, "player-mute", volume.Min.X, volume.Min.Y+3, 32, 30, vol, "", ink{}, "Silenciar o activar sonido") {
 		if p.Volume > 0 {
 			u.control("volume", 0)
 		} else {
 			u.control("volume", max(1, u.lastNonzeroVolume))
 		}
 	}
-	u.slider(g, rx+38, y+52, max(1, geo.right-60), &u.volume, "volume", p.Volume, 100)
+	u.slider(g, volume.Min.X+38, volume.Min.Y, max(1, volume.Dx()-38), &u.volume, "volume", p.Volume, 100)
 }
 func (u *ui) playerSeek(g ctx, x, y, w int, p PlaybackState) {
 	if w <= 0 {
