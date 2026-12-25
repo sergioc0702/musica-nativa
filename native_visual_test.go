@@ -202,6 +202,30 @@ func TestNativeVisualFixture(t *testing.T) {
 					u.lyricTools.settings = false
 				}
 				if page == "Inicio" {
+					// Regression: a long track title and long album metadata with both sidebar sizes.
+					saved := u.library.Tracks[0]
+					longer := saved
+					longer.Title = "UNA CANCIÓN CON UN TÍTULO MUY EXTENSO"
+					longer.Album = "Álbum con un nombre especialmente largo"
+					longer.DurationSeconds = 39000
+					u.library.Tracks[0] = longer
+					u.byID[longer.ID] = longer
+					u.queueDirty, u.homeDirty = true, true
+					oldCollapsed, oldRight := u.shell.collapsed, u.shell.rightMode
+					u.shell.rightMode = 1
+					u.shell.collapsed = false
+					u.homeList.ScrollTo(0)
+					render("Inicio-titulo-largo-expandido")
+					u.shell.collapsed = true
+					u.homeList.ScrollTo(0)
+					render("Inicio-titulo-largo-contraido")
+					u.shell.rightMode = -1
+					u.homeList.ScrollTo(0)
+					render("Inicio-titulo-largo-sin-panel")
+					u.shell.collapsed, u.shell.rightMode = oldCollapsed, oldRight
+					u.library.Tracks[0] = saved
+					u.byID[saved.ID] = saved
+					u.queueDirty, u.homeDirty = true, true
 					u.homeList.ScrollTo(3)
 					render("Inicio-estantes")
 				}

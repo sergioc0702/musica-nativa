@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"gioui.org/layout"
+	"gioui.org/text"
+	"gioui.org/unit"
 	"gioui.org/widget/material"
 	icons "musica-nativa/internal/lucideicons"
 )
@@ -167,6 +169,8 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 		return
 	}
 	u.homeList.Axis = layout.Vertical
+	_, right := nativeShellGeometry(int(g.Metric.PxToDp(g.Constraints.Max.X)), u.shell.collapsed, u.shell.rightMode)
+	duplicateCover := right > 0 && p.Path != "" && cur.ID != ""
 	sections := []string{"hero", "mix"}
 	if len(m.recent) > 0 {
 		sections = append(sections, "recent")
@@ -189,7 +193,7 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 			height := 0
 			switch sections[i] {
 			case "hero":
-				height = u.drawNativeHomeFeature(g, ww, p, cur, m)
+				height = u.drawNativeHomeFeature(g, ww, p, cur, m, duplicateCover)
 			case "mix":
 				height = u.homeMixes(g, ww, m)
 			case "recent":
@@ -220,15 +224,15 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 	})
 }
 
-func (u *ui) drawNativeHomeFeature(g ctx, w int, p PlaybackState, cur song, m *nativeHomeOverview) int {
+func (u *ui) drawNativeHomeFeature(g ctx, w int, p PlaybackState, cur song, m *nativeHomeOverview, duplicateCover bool) int {
 	geo := nativeHomeHeroGeometry(w)
-	u.homeHero(g, geo.Feature, p, cur, m)
+	u.homeHero(g, geo.Feature, p, cur, m, duplicateCover)
 	if !geo.Stats.Empty() {
 		u.drawNativeHomeStats(g, geo.Stats, m)
 	}
 	return geo.Feature.Dy() + spaceLG
 }
-func (u *ui) homeHero(g ctx, r image.Rectangle, p PlaybackState, cur song, m *nativeHomeOverview) {
+func (u *ui) homeHero(g ctx, r image.Rectangle, p PlaybackState, cur song, m *nativeHomeOverview, duplicateCover bool) {
 	track := cur
 	title, detail, eyebrow := "Vuelve a tu música", "Elige una canción y vuelve a conectar con tu biblioteca.", "TU ESPACIO MUSICAL"
 	if p.Path != "" && cur.ID != "" {
@@ -248,24 +252,20 @@ func (u *ui) homeHero(g ctx, r image.Rectangle, p PlaybackState, cur song, m *na
 		track = m.daily[0]
 	}
 	u.drawThemeHero(g, r, u.nativeLibraryTint(track))
-	n := min(r.Dy()-32, max(100, r.Dx()/3))
-	artX := r.Max.X - n - 16
-	u.artRounded(g, artX, r.Min.Y+(r.Dy()-n)/2, n, track, 256, radiusXL)
-	x := r.Min.X + spaceXL
-	tw := max(1, artX-x-spaceLG)
-	u.text(g, x, r.Min.Y+14, tw, 24, eyebrow, nativeTextStyle{Size: typeMicro, Color: coral, Bold: true})
-	size := typePageTitle
-	if tw >= 350 {
-		size = typeDisplay
+	c := nativeHomeHeroContentGeometry(r, duplicateCover)
+	if !c.Art.Empty() {
+		u.artRounded(g, c.Art.Min.X, c.Art.Min.Y, c.Art.Dx(), track, 256, radiusXL)
 	}
-	u.text(g, x, r.Min.Y+41, tw, 68, title, nativeTextStyle{Size: size, Bold: true, Lines: 2})
-	u.text(g, x, r.Min.Y+107, tw, 37, detail, nativeTextStyle{Size: typeUI, Color: fg, Lines: 2})
+	u.text(g, c.Eyebrow.Min.X, c.Eyebrow.Min.Y, c.Eyebrow.Dx(), c.Eyebrow.Dy(), eyebrow, nativeTextStyle{Size: typeMicro, Color: coral, Bold: true})
+	u.text(g, c.Title.Min.X, c.Title.Min.Y, c.Title.Dx(), c.Title.Dy(), title, nativeTextStyle{Size: c.TitleSize, Bold: true, Lines: 2, LineHeight: unit.Sp(c.LineHeight)})
+	u.text(g, c.Detail.Min.X, c.Detail.Min.Y, c.Detail.Dx(), c.Detail.Dy(), detail, nativeTextStyle{Size: typeUI, Color: fg})
+
 	label, ic := "Continuar", icons.PlayFilled
 	if p.IsPlaying {
 		label = "Pausar"
 		ic = icons.PauseFilled
 	}
-	if u.button(g, "resume", x, r.Max.Y-58, min(tw, 176), 42, ic, label, coral) {
+	if u.button(g, "resume", c.Action.Min.X, c.Action.Min.Y, c.Action.Dx(), c.Action.Dy(), ic, label, coral) {
 		if p.Path != "" {
 			u.control("toggle", 0)
 		} else if u.history.Resume != nil {
@@ -277,7 +277,7 @@ func (u *ui) homeHero(g ctx, r image.Rectangle, p PlaybackState, cur song, m *na
 }
 func (u *ui) drawNativeHomeStats(g ctx, r image.Rectangle, m *nativeHomeOverview) {
 	box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusXL, panel)
-	u.cardTitle(g, r.Min.X+16, r.Min.Y+8, r.Dx()-32, 32, "Tu colección")
+	u.cardTitle(g, r.Min.X+14, r.Min.Y+6, r.Dx()-28, 30, "Tu colección")
 	values := [4]struct {
 		label, value string
 		icon         []byte
@@ -288,11 +288,12 @@ func (u *ui) drawNativeHomeStats(g ctx, r image.Rectangle, m *nativeHomeOverview
 		{"Duración", fmt.Sprintf("%d h %02d min", m.seconds/3600, m.seconds%3600/60), icons.History},
 	}
 	for i, v := range values {
-		y := r.Min.Y + 48 + i*40
-		icon(g, r.Min.X+16, y+5, 20, v.icon, coral)
-		u.caption(g, r.Min.X+45, y, r.Dx()-132, 30, v.label, muted)
-		u.text(g, r.Max.X-88, y, 74, 30, v.value, nativeTextStyle{Size: typeUI, Bold: true})
+		c := nativeHomeStatsRowGeometry(r, i)
+		icon(g, c.Icon.Min.X, c.Icon.Min.Y, c.Icon.Dx(), v.icon, coral)
+		u.caption(g, c.Label.Min.X, c.Label.Min.Y, c.Label.Dx(), c.Label.Dy(), v.label, muted)
+		u.playbackAlignedText(g, c.Value.Min.X, c.Value.Min.Y, c.Value.Dx(), c.Value.Dy(), v.value, nativeTextStyle{Size: typeUI, Bold: true, Align: text.End})
 	}
+
 }
 func (u *ui) homeMixes(g ctx, w int, m *nativeHomeOverview) int {
 	entries := []struct {
@@ -365,10 +366,10 @@ func (u *ui) homeShelf(g ctx, w int, id, title string, items []nativeGroup, arti
 		}
 	}
 	n = min(n, 200)
-	height := 44 + nativeLibraryTileGeometry(n).Card.Dy() + 12
+	height := 44 + nativeHomeShelfTileGeometry(n).Card.Dy() + 12
 	for i, a := range items[:min(cols, len(items))] {
 		xx := i * (n + spaceMD)
-		u.drawNativeGroupTile(g, xx, 42, n, a, !artist, "home:"+id+":"+a.key)
+		u.drawNativeGroupTileLayout(g, xx, 42, n, a, !artist, "home:"+id+":"+a.key, nativeHomeShelfTileGeometry(n), 2, 1)
 	}
 	return height
 }

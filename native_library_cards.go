@@ -42,7 +42,9 @@ func nativeGroupInitials(name string) string {
 }
 
 func (u *ui) drawNativeGroupTile(g ctx, x, y, w int, group nativeGroup, album bool, id string) {
-	d := nativeLibraryTileGeometry(w)
+	u.drawNativeGroupTileLayout(g, x, y, w, group, album, id, nativeLibraryTileGeometry(w), 1, 2)
+}
+func (u *ui) drawNativeGroupTileLayout(g ctx, x, y, w int, group nativeGroup, album bool, id string, d nativeLibraryTileLayout, titleLines, subtitleLines int) {
 	cardRect := d.Card.Add(image.Pt(x, y))
 	box(g, cardRect.Min.X, cardRect.Min.Y, cardRect.Dx(), cardRect.Dy(), radiusXL, surfaceRaised())
 	cover := nativeHomeCover(group)
@@ -58,13 +60,16 @@ func (u *ui) drawNativeGroupTile(g ctx, x, y, w int, group nativeGroup, album bo
 		u.artRounded(g, a.Min.X, a.Min.Y, a.Dx(), cover, 96, r)
 	}
 	t := d.Title.Add(image.Pt(x, y))
-	u.text(g, t.Min.X, t.Min.Y, t.Dx(), t.Dy(), group.name, nativeTextStyle{Size: typeUI, Bold: true})
+	u.text(g, t.Min.X, t.Min.Y, t.Dx(), t.Dy(), group.name, nativeTextStyle{Size: typeUI, Bold: true, Lines: titleLines})
 	s := d.Subtitle.Add(image.Pt(x, y))
 	sub := fmt.Sprintf("%d canciones", len(group.tracks))
+	if len(group.tracks) == 1 {
+		sub = "1 canción"
+	}
 	if album {
 		sub = group.artist + " · " + sub
 	}
-	u.text(g, s.Min.X, s.Min.Y, s.Dx(), s.Dy(), sub, nativeTextStyle{Size: typeCaption, Color: muted, Lines: 2})
+	u.text(g, s.Min.X, s.Min.Y, s.Dx(), s.Dy(), sub, nativeTextStyle{Size: typeCaption, Color: muted, Lines: subtitleLines})
 	if u.button(g, id, x, y, w, d.Card.Dy(), nil, "", ink{}, group.name) {
 		u.openNativeGroup(group, album)
 	}

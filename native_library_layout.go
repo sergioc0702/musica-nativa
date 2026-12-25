@@ -59,11 +59,51 @@ func nativeLibraryTrackColumns(w int, favorite bool) nativeTrackColumns {
 type nativeHomeHeroLayout struct{ Feature, Stats image.Rectangle }
 
 func nativeHomeHeroGeometry(w int) nativeHomeHeroLayout {
+	const h = 174
 	if w >= 760 {
-		stats := min(270, w/3)
-		return nativeHomeHeroLayout{image.Rect(0, 0, w-stats-spaceMD, 218), image.Rect(w-stats, 0, w, 218)}
+		stats := min(280, w/3)
+		return nativeHomeHeroLayout{image.Rect(0, 0, w-stats-spaceMD, h), image.Rect(w-stats, 0, w, h)}
 	}
-	return nativeHomeHeroLayout{Feature: image.Rect(0, 0, w, 204)}
+	return nativeHomeHeroLayout{Feature: image.Rect(0, 0, w, h)}
+}
+
+// Reserve two complete title lines independently of the available width.
+// If the now-playing panel already displays the cover, don't repeat it.
+type nativeHomeHeroContentLayout struct {
+	Eyebrow, Title, Detail, Action, Art image.Rectangle
+	TitleSize, LineHeight               int
+}
+
+func nativeHomeHeroContentGeometry(r image.Rectangle, duplicateCover bool) nativeHomeHeroContentLayout {
+	x, end := r.Min.X+20, r.Max.X-20
+	out := nativeHomeHeroContentLayout{TitleSize: 28, LineHeight: 32}
+	if !duplicateCover && r.Dx() >= 480 {
+		n := min(136, r.Dx()/4)
+		out.Art = image.Rect(r.Max.X-14-n, r.Min.Y+(r.Dy()-n)/2, r.Max.X-14, r.Min.Y+(r.Dy()+n)/2)
+		end = out.Art.Min.X - 16
+	}
+	if end-x < 350 {
+		out.TitleSize = 24
+		out.LineHeight = 28
+	}
+	out.Eyebrow = image.Rect(x, r.Min.Y+8, end, r.Min.Y+29)
+	out.Title = image.Rect(x, r.Min.Y+30, end, r.Min.Y+96)
+	out.Detail = image.Rect(x, r.Min.Y+97, end, r.Min.Y+122)
+	out.Action = image.Rect(x, r.Max.Y-46, min(end, x+172), r.Max.Y-10)
+	return out
+}
+
+type nativeHomeStatsRowLayout struct{ Icon, Label, Value image.Rectangle }
+
+func nativeHomeStatsRowGeometry(r image.Rectangle, i int) nativeHomeStatsRowLayout {
+	y := r.Min.Y + 41 + i*30
+	end := r.Max.X - 14
+	v := image.Rect(end-112, y, end, y+29)
+	return nativeHomeStatsRowLayout{
+		Icon:  image.Rect(r.Min.X+14, y+5, r.Min.X+32, y+23),
+		Label: image.Rect(r.Min.X+42, y, v.Min.X-6, y+29),
+		Value: v,
+	}
 }
 
 type nativeLibraryDetailLayout struct{ Hero, Art, Copy, Back image.Rectangle }
@@ -88,6 +128,18 @@ func nativeLibraryTileGeometry(w int) nativeLibraryTileLayout {
 		Title:    image.Rect(10, w+2, w-47, w+30),
 		Subtitle: image.Rect(10, w+30, w-47, w+60),
 		Play:     image.Rect(w-42, w+16, w-8, w+50),
+	}
+}
+
+// The home shelf has its play control over the artwork, leaving the
+// entire metadata width for two title lines and a full-width subtitle.
+func nativeHomeShelfTileGeometry(w int) nativeLibraryTileLayout {
+	return nativeLibraryTileLayout{
+		Card:     image.Rect(0, 0, w, w+59),
+		Art:      image.Rect(8, 8, w-8, w-8),
+		Title:    image.Rect(10, w-2, w-10, w+35),
+		Subtitle: image.Rect(10, w+35, w-10, w+55),
+		Play:     image.Rect(w-48, w-48, w-14, w-14),
 	}
 }
 
@@ -124,7 +176,7 @@ type nativeHomeMixLayout struct {
 // Keep the action cards on one row only while each has enough room for copy.
 func nativeHomeMixGeometry(w int) nativeHomeMixLayout {
 	w = max(1, w)
-	const top, height = 36, 78
+	const top, height = 36, 64
 	out := nativeHomeMixLayout{}
 	for i := range out.Cards {
 		if w >= 760 {

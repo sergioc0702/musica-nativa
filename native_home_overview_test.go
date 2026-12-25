@@ -86,3 +86,48 @@ func TestNativeHomeMixGeometryKeepsCopyCentered(t *testing.T) {
 		}
 	}
 }
+
+func TestNativeHomeHeroContentNoClipping(t *testing.T) {
+	for _, w := range []int{330, 450, 530, 650, 760, 940, 1110, 1400} {
+		outer := nativeHomeHeroGeometry(w)
+		for _, duplicate := range []bool{false, true} {
+			c := nativeHomeHeroContentGeometry(outer.Feature, duplicate)
+			cells := []image.Rectangle{c.Eyebrow, c.Title, c.Detail, c.Action, c.Art}
+			for i, r := range cells {
+				if r.Empty() {
+					continue
+				}
+				if !r.In(outer.Feature) {
+					t.Fatalf("width %d outside feature: %+v", w, c)
+				}
+				for _, q := range cells[:i] {
+					if r.Overlaps(q) {
+						t.Fatalf("width %d overlap: %+v", w, c)
+					}
+				}
+			}
+			if c.Title.Dy() < 2*c.LineHeight || c.Title.Dx() < 150 || c.Action.Dx() < 100 {
+				t.Fatalf("width %d title or action clipped: %+v", w, c)
+			}
+			if duplicate && !c.Art.Empty() {
+				t.Fatal("duplicate cover retained")
+			}
+			if !outer.Stats.Empty() {
+				for i := 0; i < 4; i++ {
+					s := nativeHomeStatsRowGeometry(outer.Stats, i)
+					if !s.Value.In(outer.Stats) || s.Value.Dx() < 105 || s.Label.Overlaps(s.Value) || s.Icon.Overlaps(s.Label) {
+						t.Fatalf("stats clipped: %+v", s)
+					}
+				}
+			}
+		}
+	}
+}
+func TestNativeHomeShelfFullTextWidth(t *testing.T) {
+	for _, w := range []int{132, 144, 160, 200} {
+		g := nativeHomeShelfTileGeometry(w)
+		if !g.Play.In(g.Art) || g.Play.Overlaps(g.Title) || g.Play.Overlaps(g.Subtitle) || g.Title.Dx() < w-24 || g.Subtitle.Dx() < w-24 || g.Title.Overlaps(g.Subtitle) || !g.Subtitle.In(g.Card) {
+			t.Fatalf("shelf tile %d: %+v", w, g)
+		}
+	}
+}

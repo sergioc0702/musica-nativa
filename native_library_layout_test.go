@@ -99,28 +99,35 @@ func TestNativeLibraryTrackSummary(t *testing.T) {
 }
 
 func TestNativeGroupPlayDoesNotOpenDetail(t *testing.T) {
-	var router input.Router
-	var ops op.Ops
-	track := song{ID: "a", Title: "Prueba", Album: "A", Available: true}
-	u := &ui{th: material.NewTheme(), bridge: &bridge{jobs: make(chan command, 8)}, page: "Álbumes"}
-	u.library.Tracks = []song{track}
-	group := nativeGroups(u.library.Tracks, true)[0]
-	frame := func() {
-		ops.Reset()
-		u.drawNativeGroupTile(layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(240, 320))}, 0, 0, 200, group, true, "test-group")
-		router.Frame(&ops)
-	}
-	frame()
-	play := nativeLibraryTileGeometry(200).Play
-	pos := f32.Pt(float32(play.Min.X+15), float32(play.Min.Y+15))
-	router.Queue(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})
-	frame()
-	router.Queue(pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})
-	frame()
-	if u.page != "Álbumes" || len(u.jobs) != 1 || !u.queueDirty {
-		t.Fatalf("play collided with detail: page=%s jobs=%d", u.page, len(u.jobs))
+	for _, home := range []bool{false, true} {
+		var router input.Router
+		var ops op.Ops
+		track := song{ID: "a", Title: "Prueba", Album: "A", Available: true}
+		u := &ui{th: material.NewTheme(), bridge: &bridge{jobs: make(chan command, 8)}, page: "Álbumes"}
+		u.library.Tracks = []song{track}
+		group := nativeGroups(u.library.Tracks, true)[0]
+		geometry := nativeLibraryTileGeometry(200)
+		if home {
+			geometry = nativeHomeShelfTileGeometry(200)
+		}
+		frame := func() {
+			ops.Reset()
+			u.drawNativeGroupTileLayout(layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(240, 320))}, 0, 0, 200, group, true, "test-group", geometry, 2, 1)
+			router.Frame(&ops)
+		}
+		frame()
+		play := geometry.Play
+		pos := f32.Pt(float32(play.Min.X+15), float32(play.Min.Y+15))
+		router.Queue(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})
+		frame()
+		router.Queue(pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})
+		frame()
+		if u.page != "Álbumes" || len(u.jobs) != 1 || !u.queueDirty {
+			t.Fatalf("play collided with detail: page=%s jobs=%d", u.page, len(u.jobs))
+		}
 	}
 }
+
 func TestNativeTrackFavoriteDoesNotPlayRow(t *testing.T) {
 	var router input.Router
 	var ops op.Ops
