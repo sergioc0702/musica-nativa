@@ -4,8 +4,12 @@ package main
 
 import (
 	"fmt"
+	"gioui.org/font"
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
+	"gioui.org/op"
+	"gioui.org/text"
+	"gioui.org/unit"
 	"gioui.org/widget/material"
 	"image"
 	icons "musica-nativa/internal/lucideicons"
@@ -48,11 +52,12 @@ func (u *ui) drawFloating(g ctx, w, h int, p PlaybackState, cur song) {
 			border = accentBorder()
 		}
 		strokeBox(g, x+1, y+1, ww-2, hh-2, radiusXL-1, 1, border)
-		nativeFloatHit(g, image.Rect(x+8, y+3, x+ww-152, y+46), &f.move, pointer.CursorGrab)
+		q := nativeFloatChromeGeometry(r)
+		nativeFloatHit(g, q.Drag, &f.move, pointer.CursorGrab)
 		glyphs := [3][]byte{icons.Library, icons.ListStart, icons.SlidersHorizontal}
-		icon(g, x+15, y+15, 22, glyphs[i], coral)
-		u.cardTitle(g, x+45, y+3, ww-200, 43, nativeFloatTitles[i])
-		if u.button(g, fmt.Sprintf("float-full-%d", i), x+ww-152, y+7, 104, 32, icons.ExternalLink, "Vista", surfaceRaised()) {
+		icon(g, q.Icon.Min.X, q.Icon.Min.Y, q.Icon.Dx(), glyphs[i], coral)
+		u.text(g, q.Title.Min.X, q.Title.Min.Y, q.Title.Dx(), q.Title.Dy(), nativeFloatTitles[i], nativeTextStyle{Size: typeTitle, Bold: true})
+		if u.button(g, fmt.Sprintf("float-full-%d", i), q.Expand.Min.X, q.Expand.Min.Y, q.Expand.Dx(), q.Expand.Dy(), icons.ExternalLink, "Ampliar", ink{}, "Abrir vista de "+nativeFloatTitles[i]) {
 			f.open = false
 			if i == floatLyrics {
 				if cur.ID != "" {
@@ -62,22 +67,23 @@ func (u *ui) drawFloating(g ctx, w, h int, p PlaybackState, cur song) {
 				u.navigate(nativeFloatTitles[i])
 			}
 		}
-		if u.button(g, fmt.Sprintf("float-close-%d", i), x+ww-42, y+7, 32, 32, icons.X, "", ink{}, "Cerrar panel") {
+		if u.button(g, fmt.Sprintf("float-close-%d", i), q.Close.Min.X, q.Close.Min.Y, q.Close.Dx(), q.Close.Dy(), icons.X, "", ink{}, "Cerrar panel") {
 			f.open = false
 		}
 		divider(g, x+12, y+48, ww-24)
+
 		if !f.open {
 			continue
 		}
 		switch i {
 		case floatLyrics:
-			u.floatLyrics(g, x+14, y+54, ww-28, hh-74, p, cur, f)
+			u.floatLyrics(g, q.Body.Min.X, q.Body.Min.Y, q.Body.Dx(), q.Body.Dy(), p, cur, f)
 		case floatQueue:
-			u.floatQueue(g, x+14, y+54, ww-28, hh-74, p, f)
+			u.floatQueue(g, q.Body.Min.X, q.Body.Min.Y, q.Body.Dx(), q.Body.Dy(), p, f)
 		case floatEQ:
-			u.floatEqualizer(g, x+14, y+54, ww-28, hh-74, p, f)
+			u.floatEqualizer(g, q.Body.Min.X, q.Body.Min.Y, q.Body.Dx(), q.Body.Dy(), p, f)
 		}
-		nativeFloatHit(g, image.Rect(r.Max.X-23, r.Max.Y-23, r.Max.X, r.Max.Y), &f.resize, pointer.CursorSouthEastResize)
+		nativeFloatHit(g, q.Resize, &f.resize, pointer.CursorSouthEastResize)
 		box(g, r.Max.X-15, r.Max.Y-9, 7, 2, 1, muted)
 		box(g, r.Max.X-10, r.Max.Y-14, 2, 7, 1, muted)
 	}
@@ -106,11 +112,16 @@ func (u *ui) floatLyrics(g ctx, x, y, w, h int, p PlaybackState, t song, f *nati
 		default:
 		}
 	}
-	u.playbackTrackCard(g, x, y, w, 76, t, "LETRA ACTUAL", "")
+	// Compact track context; the window heading already says Letras.
+	box(g, x, y, w, 56, radiusLG, blendTheme(panel, coral, 5))
+	u.artRounded(g, x+8, y+6, 44, t, 96, radiusMD)
+	u.text(g, x+64, y+4, w-76, 25, t.Title, nativeTextStyle{Size: typeBody, Bold: true})
+	u.caption(g, x+64, y+29, w-76, 21, t.Artist, muted)
 	if f.lyricID != t.ID || !f.lyricLoaded {
-		u.caption(g, x, y+68, w, 32, "Cargando letra local…", muted)
+		u.caption(g, x, y+62, w, 32, "Cargando letra local.", muted)
 		return
 	}
+
 	l := f.lyrics
 	if !l.Found || l.Instrumental {
 		msg := l.Message
@@ -120,7 +131,7 @@ func (u *ui) floatLyrics(g ctx, x, y, w, h int, p PlaybackState, t song, f *nati
 		if msg == "" {
 			msg = "Sin letra local. Abre la vista para añadirla."
 		}
-		u.text(g, x, y+84, w, 56, msg, nativeTextStyle{Size: typeBody, Color: muted, Lines: 2})
+		u.text(g, x, y+64, w, 56, msg, nativeTextStyle{Size: typeBody, Color: muted, Lines: 2})
 		return
 	}
 	a := -1
@@ -133,39 +144,111 @@ func (u *ui) floatLyrics(g ctx, x, y, w, h int, p PlaybackState, t song, f *nati
 			f.list.ScrollTo(max(0, a-1))
 		}
 	}
-	area(g, x, y+82, w, max(1, h-82), func(g ctx) {
+	area(g, x, y+64, w, max(1, h-64), func(g ctx) {
 		material.List(u.th, &f.list).Layout(g, len(l.Lines), func(g ctx, i int) dim {
-			u.drawNativeLyricRow(g, w, 64, l.Lines[i], l.Synced, i == a, p.PositionMs)
-			return dim{Size: image.Pt(px(g, w-14), px(g, 64))}
+			line := l.Lines[i]
+			selected := i == a
+			// Keep the existing word-by-word synchronizer untouched.
+			if selected && len(line.Words) > 0 {
+				u.drawNativeLyricRow(g, w, 66, line, l.Synced, true, p.PositionMs)
+				return dim{Size: image.Pt(px(g, w-14), px(g, 66))}
+			}
+			return u.floatLyricTextRow(g, w-14, line, l.Synced, selected)
 		})
 	})
 }
+
+func (u *ui) floatLyricTextRow(g ctx, w int, lineData LyricLine, synced, selected bool) dim {
+	left := 12
+	if synced {
+		left = 66
+	}
+	size := typeBody
+	color := fg
+	if synced && !selected {
+		color = muted
+	}
+	if selected {
+		size = typeTitle
+	}
+	// Shape one time, then paint its backdrop and replay the recorded text.
+	// Long lines can wrap naturally instead of clipping to a fixed row height.
+	rec := op.Record(g.Ops)
+	tg := g
+	tg.Constraints = layout.Constraints{Max: image.Pt(px(g, max(1, w-left-10)), px(g, 1200))}
+	label := material.Label(u.th, unit.Sp(size), lineData.Text)
+	label.Color = color
+	label.LineHeight = unit.Sp(size + 4)
+	if selected {
+		label.Font.Weight = font.Bold
+	}
+	d := label.Layout(tg)
+	call := rec.Stop()
+	textH := int(g.Metric.PxToDp(d.Size.Y) + .99)
+	height := nativeFloatLyricHeight(textH)
+	if selected {
+		box(g, 0, 2, w, height-4, radiusLG, blendTheme(panel, coral, 10))
+		box(g, 3, 9, 3, height-18, radiusPill, coral)
+	}
+	if synced {
+		tone := muted
+		if selected {
+			tone = coral
+		}
+		u.playbackAlignedText(g, 8, 0, 50, height, clock(int(lineData.TimeMs/1000)), nativeTextStyle{Size: typeCaption, Color: tone, Bold: selected, Align: text.Middle})
+	}
+	off := op.Offset(image.Pt(px(g, left), px(g, (height-textH)/2))).Push(g.Ops)
+	call.Add(g.Ops)
+	off.Pop()
+	return dim{Size: image.Pt(px(g, w), px(g, height))}
+}
+
 func (u *ui) floatQueue(g ctx, x, y, w, h int, p PlaybackState, f *nativeFloat) {
-	u.text(g, x, y, w, 28, fmt.Sprintf("%d pistas · orden de reproducción", len(u.queue)), nativeTextStyle{Size: typeCaption, Color: muted})
+	_, at, total := u.service.nativeQueueViewState()
+	_, activeIndex := nativeQueueHeaderTrack(u.queue, p.Path, at, total)
+	info := fmt.Sprintf("%d pistas", len(u.queue))
+	if activeIndex >= 0 {
+		info += fmt.Sprintf(" · %d de %d", activeIndex+1, total)
+	}
+	u.text(g, x, y, w, 27, info, nativeTextStyle{Size: typeCaption, Color: muted})
 	if len(u.queue) == 0 {
-		u.caption(g, x, y+38, w, 30, "No hay canciones en cola.", muted)
+		u.caption(g, x, y+34, w, 30, "Tu cola está vacía.", muted)
 		return
 	}
-	area(g, x, y+32, w, max(1, h-32), func(g ctx) {
+	rowW := w - 14
+	q := nativeFloatQueueRowGeometry(rowW)
+	area(g, x, y+30, w, max(1, h-30), func(g ctx) {
 		material.List(u.th, &f.list).Layout(g, len(u.queue), func(g ctx, i int) dim {
 			t := u.queue[i]
-			fill := ink{}
-			if t.Path == p.Path {
-				fill = active
+			current := i == activeIndex
+			if current {
+				box(g, 0, 2, rowW, q.Row.Dy()-4, radiusMD, blendTheme(panel, coral, 10))
+				box(g, 2, 9, 3, q.Row.Dy()-18, radiusPill, coral)
 			}
-			if u.button(g, fmt.Sprintf("float-queue-%d:%s", i, t.ID), 0, 2, w-14, 48, nil, "", fill, t.Title) {
+			id := fmt.Sprintf("float-queue-%d:%s", i, t.ID)
+			hit := u.button(g, id, 0, 2, rowW, q.Row.Dy()-4, nil, "", ink{}, "Reproducir "+t.Title)
+			tone := muted
+			titleColor := fg
+			if current {
+				tone = coral
+				titleColor = coral
+			}
+			u.playbackAlignedText(g, q.Rank.Min.X, q.Rank.Min.Y, q.Rank.Dx(), q.Rank.Dy(), fmt.Sprint(i+1), nativeTextStyle{Size: typeMicro, Color: tone, Align: text.Middle})
+			u.artRounded(g, q.Art.Min.X, q.Art.Min.Y, q.Art.Dx(), t, 96, radiusSM)
+			u.text(g, q.Title.Min.X, q.Title.Min.Y, q.Title.Dx(), q.Title.Dy(), t.Title, nativeTextStyle{Size: typeUI, Color: titleColor, Bold: true})
+			u.caption(g, q.Artist.Min.X, q.Artist.Min.Y, q.Artist.Dx(), q.Artist.Dy(), t.Artist, muted)
+			u.playbackAlignedText(g, q.Duration.Min.X, q.Duration.Min.Y, q.Duration.Dx(), q.Duration.Dy(), clock(t.DurationSeconds), nativeTextStyle{Size: typeCaption, Color: muted, Align: text.End})
+			if i+1 < len(u.queue) {
+				box(g, q.Title.Min.X, q.Row.Dy()-1, rowW-q.Title.Min.X-8, 1, 0, withAlpha(line, 130))
+			}
+			if hit {
 				u.playNativeQueueSnapshot(u.queue, i)
 			}
-			u.artRounded(g, 8, 9, 34, t, 96, radiusMD)
-			if t.Path == p.Path {
-				box(g, 1, 10, 3, 32, radiusPill, coral)
-			}
-			u.text(g, 52, 2, w-72, 24, t.Title, nativeTextStyle{Size: typeUI, Bold: true})
-			u.caption(g, 52, 26, w-72, 20, t.Artist, muted)
-			return dim{Size: image.Pt(px(g, w-14), px(g, 52))}
+			return dim{Size: image.Pt(px(g, rowW), px(g, q.Row.Dy()))}
 		})
 	})
 }
+
 func (u *ui) floatEqualizer(g ctx, x, y, w, h int, p PlaybackState, f *nativeFloat) {
 	label := "Activar"
 	tone := line
@@ -180,40 +263,53 @@ func (u *ui) floatEqualizer(g ctx, x, y, w, h int, p PlaybackState, f *nativeFlo
 			return nil
 		})
 	}
-	if u.button(g, "float-eq-reset", x+118, y, 116, 32, nil, "Restablecer", line) {
+	if u.button(g, "float-eq-reset", x+118, y, 116, 32, nil, "Restablecer", ink{}) {
 		u.send(func(s *LibraryService) error {
 			st := s.player.State()
 			s.SetEqualizer(st.EqualizerOn, make([]float64, 10))
 			return nil
 		})
 	}
-	u.caption(g, x, y+36, w, 24, "Preajuste: "+nativeEQPresetName(p.Equalizer), muted)
-	area(g, x, y+64, w, max(1, h-64), func(g ctx) {
-		material.List(u.th, &f.list).Layout(g, len(nativeEQPresets)+10, func(g ctx, i int) dim {
-			if i >= 10 {
-				preset := nativeEQPresets[i-10]
-				fill := line
-				if slices.Equal(preset.bands, p.Equalizer) {
-					fill = active
-				}
-				if u.buttonLeading(g, "float-preset-"+preset.id, 0, 2, w-14, 34, nil, preset.name, fill) {
-					u.setNativePreset(preset.id)
-				}
-				return dim{Size: image.Pt(px(g, w-14), px(g, 40))}
+	u.caption(g, x, y+32, w, 22, "Preajuste: "+nativeEQPresetName(p.Equalizer), muted)
+	rowW := w - 14
+	q := nativeFloatEQRowGeometry(rowW)
+	area(g, x, y+54, w, max(1, h-54), func(g ctx) {
+		rows := (len(nativeEQPresets) + 1) / 2
+		material.List(u.th, &f.list).Layout(g, 11+rows, func(g ctx, i int) dim {
+			if i == 10 {
+				u.cardTitle(g, 4, 0, rowW-8, 30, "Preajustes")
+				return dim{Size: image.Pt(px(g, rowW), px(g, 32))}
 			}
-			band := i
-			gain := 0.0
-			if band < len(p.Equalizer) {
-				gain = p.Equalizer[band]
+			if i > 10 {
+				cells := nativeActionCells(image.Rect(0, 2, rowW, 34), 2, 8)
+				start := (i - 11) * 2
+				for j, c := range cells {
+					if start+j >= len(nativeEQPresets) {
+						break
+					}
+					preset := nativeEQPresets[start+j]
+					fill := surfaceRaised()
+					if slices.Equal(preset.bands, p.Equalizer) {
+						fill = active
+					}
+					if u.playbackAction(g, "float-preset-"+preset.id, c, nil, preset.name, fill) {
+						u.setNativePreset(preset.id)
+					}
+				}
+				return dim{Size: image.Pt(px(g, rowW), px(g, 38))}
 			}
-			frequency := nativeEQFrequencies[band]
-			box(g, 0, 2, w-14, 36, radiusMD, surfaceRaised())
-			u.caption(g, 4, 0, 76, 38, frequency, fg)
-			area(g, 83, 0, w-160, 38, func(g ctx) {
-				u.eqBandSlider(g, &f.eq[band], band, gain, layout.Horizontal)
-			})
-			u.caption(g, w-71, 0, 63, 38, fmt.Sprintf("%+.1f dB", gain), muted)
-			return dim{Size: image.Pt(px(g, w-14), px(g, 42))}
+			gain := eqGain(p, i)
+			u.text(g, q.Frequency.Min.X, 0, q.Frequency.Dx(), q.Frequency.Dy(), nativeEQFrequencies[i], nativeTextStyle{Size: typeCaption, Color: fg, Bold: true})
+			area(g, q.Slider.Min.X, q.Slider.Min.Y, q.Slider.Dx(), q.Slider.Dy(), func(g ctx) { u.eqBandSlider(g, &f.eq[i], i, gain, layout.Horizontal) })
+			color := muted
+			if gain != 0 {
+				color = coral
+			}
+			u.playbackAlignedText(g, q.Value.Min.X, 0, q.Value.Dx(), q.Value.Dy(), fmt.Sprintf("%+.1f dB", gain), nativeTextStyle{Size: typeMicro, Color: color, Align: text.End})
+			if i < 9 {
+				box(g, q.Frequency.Min.X, q.Row.Dy()-1, rowW-8, 1, 0, withAlpha(line, 115))
+			}
+			return dim{Size: image.Pt(px(g, rowW), px(g, q.Row.Dy()))}
 		})
 	})
 }

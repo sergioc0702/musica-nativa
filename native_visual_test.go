@@ -282,6 +282,20 @@ func TestNativeVisualFixture(t *testing.T) {
 					f.lyrics = u.lyricData
 				}
 				render(fmt.Sprintf("flotante-%d", i))
+				// Also render each window alone without another panel obscuring it.
+				oldOpen := [3]bool{}
+				for j := range u.shell.panels {
+					oldOpen[j] = u.shell.panels[j].open
+					u.shell.panels[j].open = (j == i)
+				}
+				if i == floatLyrics {
+					f := &u.shell.panels[i]
+					f.lyrics = lyricsFrom("manual", "[00:00.000]Una frase de prueba para la interfaz\n[01:10.000]Esta línea de prueba tiene muchas palabras y debe ajustarse a varias líneas sin perder el texto ni recortar el contenido visible.\n[01:30.000]Última línea sintética", false)
+				}
+				render(fmt.Sprintf("flotante-individual-%d", i))
+				for j := range u.shell.panels {
+					u.shell.panels[j].open = oldOpen[j]
+				}
 			}
 			u.shell.panels[floatEQ].open = false
 			u.shell.panels[floatQueue].open = false
