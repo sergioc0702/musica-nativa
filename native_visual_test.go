@@ -65,7 +65,7 @@ func TestNativeVisualFixture(t *testing.T) {
 			for i := 0; i < 32; i++ {
 				id := fmt.Sprintf("p%d", i)
 				cover := fmt.Sprintf("art%d", i/3)
-				s := song{ID: id, Title: fmt.Sprintf("%s %02d", names[i%8], i+1), Artist: artists[(i/3)%8], Album: names[(i/3)%8], CoverID: cover, DurationSeconds: 210 + i*3, Available: true, Favorite: i%4 == 0, ModifiedUnix: int64(i) * 10000, Path: "synthetic:" + id}
+				s := song{ID: id, Title: fmt.Sprintf("%s %02d", names[i%8], i+1), Artist: artists[(i/3)%8], Album: names[(i/3)%8], CoverID: cover, DurationSeconds: 210 + i*3, Available: true, Format: "WAV", Year: 2026, SizeBytes: 12 << 20, Favorite: i%4 == 0, ModifiedUnix: int64(i) * 10000, Path: "synthetic:" + id}
 				u.library.Tracks = append(u.library.Tracks, s)
 				u.byID[id] = s
 				if i%3 == 0 {

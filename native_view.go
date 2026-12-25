@@ -16,12 +16,12 @@ func (u *ui) draw(g ctx) PlaybackState {
 		u.sectionTitle(g, chrome.Content.Min.X, 40, chrome.Content.Dx(), 50, "Abriendo biblioteca…")
 		return PlaybackState{}
 	}
-	p, cur, at := u.nativePlaybackSnapshot()
+	p, cur := u.nativePlaybackSnapshot()
 	u.drawNativeSidebar(g, chrome.Sidebar, W)
 	u.drawNativeHeader(g, chrome.Header, chrome.RightWidth > 0)
 	u.drawNativeContent(g, chrome.Content.Min.X, chrome.Content.Dx(), chrome.Player.Min.Y, p, cur)
 	if !chrome.NowPlaying.Empty() {
-		u.drawNativeNowPlaying(g, chrome.NowPlaying, p, cur, at)
+		u.drawNativeNowPlaying(g, chrome.NowPlaying, p, cur)
 	}
 	u.drawFloating(g, W, chrome.Player.Min.Y, p, cur)
 	u.drawPlayerBar(g, W, chrome.Player.Min.Y, p, cur)
@@ -29,7 +29,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 }
 
 // Refresh only when queue/current-track state changes; components use the same snapshot.
-func (u *ui) nativePlaybackSnapshot() (PlaybackState, song, int) {
+func (u *ui) nativePlaybackSnapshot() (PlaybackState, song) {
 	p := u.service.player.State()
 	if u.queueDirty || u.lastPath != p.Path || u.changed.Swap(false) {
 		ids, _ := u.service.queueSnapshot()
@@ -50,10 +50,13 @@ func (u *ui) nativePlaybackSnapshot() (PlaybackState, song, int) {
 		}
 	}
 	var cur song
-	at := -1
 	if p.Path != "" {
-		_, queueAt, total := u.service.nativeQueueViewState()
-		cur, at = nativeQueueHeaderTrack(u.queue, p.Path, queueAt, total)
+		for _, t := range u.queue {
+			if t.Path == p.Path {
+				cur = t
+				break
+			}
+		}
 	}
 
 	if cur.ID == "" && p.Path != "" {
@@ -70,7 +73,7 @@ func (u *ui) nativePlaybackSnapshot() (PlaybackState, song, int) {
 	if cur.ID == "" && len(u.rows) > 0 {
 		cur = u.rows[min(u.selected, len(u.rows)-1)]
 	}
-	return p, cur, at
+	return p, cur
 }
 
 func (u *ui) drawNativeContent(g ctx, x, cw, bottom int, p PlaybackState, cur song) {

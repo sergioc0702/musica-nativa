@@ -41,28 +41,27 @@ func nativeHeaderGeometry(r image.Rectangle) nativeHeaderLayout {
 	return nativeHeaderLayout{search, add, toggle, clear}
 }
 
-type nativeNowPlayingLayout struct{ Heading, Artwork, Metadata, Actions, Upcoming, Footer image.Rectangle }
+type nativeNowPlayingLayout struct{ Heading, Artwork, Metadata, FileInfo, Actions, Hint image.Rectangle }
 
 func nativeNowPlayingGeometry(r image.Rectangle) nativeNowPlayingLayout {
 	x, end := r.Min.X+14, r.Max.X-14
 	heading := image.Rect(x, r.Min.Y+8, end, r.Min.Y+42)
-	// Preserve room for metadata, contextual actions and at least one queue row.
-	size := min(240, end-x-6, max(72, r.Dy()-312))
+	size := min(240, end-x-6, max(72, r.Dy()-242))
 	ax := x + (end-x-size)/2
 	art := image.Rect(ax, heading.Max.Y+8, ax+size, heading.Max.Y+8+size)
 	metadata := image.Rect(x, art.Max.Y+8, end, art.Max.Y+96)
-	actions := image.Rect(x, metadata.Max.Y+6, end, metadata.Max.Y+42)
-	footer := image.Rect(x, actions.Max.Y+1, end, actions.Max.Y+19)
-	upcoming := image.Rect(x, footer.Max.Y+8, end, max(footer.Max.Y+8, r.Max.Y-10))
-	return nativeNowPlayingLayout{heading, art, metadata, actions, upcoming, footer}
+	info := image.Rect(x, metadata.Max.Y+4, end, metadata.Max.Y+24)
+	actions := image.Rect(x, info.Max.Y+6, end, info.Max.Y+42)
+	hint := image.Rect(x, actions.Max.Y+1, end, actions.Max.Y+19)
+	return nativeNowPlayingLayout{heading, art, metadata, info, actions, hint}
 }
-
-func nativeNowPlayingActionCells(r image.Rectangle) [4]image.Rectangle {
-	var cells [4]image.Rectangle
+func nativeNowPlayingActionCells(r image.Rectangle, count int) [3]image.Rectangle {
+	var cells [3]image.Rectangle
+	count = max(1, min(count, len(cells)))
 	const gap = 8
-	w := min(38, max(1, (r.Dx()-3*gap)/4))
-	start := r.Min.X + (r.Dx()-(4*w+3*gap))/2
-	for i := range cells {
+	w := min(40, max(1, (r.Dx()-(count-1)*gap)/count))
+	start := r.Min.X + (r.Dx()-(count*w+(count-1)*gap))/2
+	for i := 0; i < count; i++ {
 		x := start + i*(w+gap)
 		cells[i] = image.Rect(x, r.Min.Y, x+w, r.Max.Y)
 	}

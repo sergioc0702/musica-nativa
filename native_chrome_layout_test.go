@@ -42,15 +42,15 @@ func TestNativeChromeGeometrySeparatesComponents(t *testing.T) {
 				}
 				if !c.NowPlaying.Empty() {
 					n := nativeNowPlayingGeometry(c.NowPlaying)
-					if n.Upcoming.Dy() < 76 {
-						t.Fatalf("no room for upcoming track: %+v", n)
+					if n.Hint.Dy() != 18 {
+						t.Fatalf("invalid action hint: %+v", n)
 					}
-					for _, r := range []image.Rectangle{n.Artwork, n.Heading, n.Metadata, n.Actions, n.Upcoming, n.Footer} {
+					for _, r := range []image.Rectangle{n.Artwork, n.Heading, n.Metadata, n.Actions, n.FileInfo, n.Hint} {
 						if !r.In(c.NowPlaying) {
 							t.Fatalf("right panel overflow: %+v", n)
 						}
 					}
-					if n.Artwork.Overlaps(n.Metadata) || n.Metadata.Overlaps(n.Actions) || n.Actions.Overlaps(n.Upcoming) || n.Upcoming.Overlaps(n.Footer) {
+					if n.Artwork.Overlaps(n.Metadata) || n.Metadata.Overlaps(n.Actions) || n.Actions.Overlaps(n.FileInfo) || n.Actions.Overlaps(n.Hint) {
 						t.Fatalf("right panel overlap: %+v", n)
 					}
 				}
@@ -103,10 +103,10 @@ func TestNativeHeaderClearResetsFilter(t *testing.T) {
 func TestNativeNowPlayingContextLayout(t *testing.T) {
 	for _, r := range []image.Rectangle{image.Rect(700, 8, 910, 450), image.Rect(900, 8, 1234, 710), image.Rect(1200, 8, 1534, 818)} {
 		n := nativeNowPlayingGeometry(r)
-		if n.Artwork.Dx() > 240 || n.Upcoming.Dy() < 76 || n.Footer.Max.Y > n.Upcoming.Min.Y || n.Metadata.Overlaps(n.Artwork) {
+		if n.Artwork.Dx() > 240 || n.Hint.Max.Y > r.Max.Y || n.Metadata.Overlaps(n.Artwork) {
 			t.Fatalf("unbalanced panel %+v", n)
 		}
-		cells := nativeNowPlayingActionCells(n.Actions)
+		cells := nativeNowPlayingActionCells(n.Actions, 3)
 		for i, c := range cells {
 			if !c.In(n.Actions) || c.Dx() < 34 {
 				t.Fatalf("action outside panel %+v", c)
@@ -119,7 +119,7 @@ func TestNativeNowPlayingContextLayout(t *testing.T) {
 		}
 	}
 }
-func TestNativeNowPlayingStatusAndQueueContext(t *testing.T) {
+func TestNativeNowPlayingStatus(t *testing.T) {
 	t1 := song{ID: "a", Path: "a.wav", Available: true}
 	if got := nativeNowPlayingStatus(PlaybackState{}, t1); got != "Seleccionada" {
 		t.Fatal(got)
@@ -133,26 +133,15 @@ func TestNativeNowPlayingStatusAndQueueContext(t *testing.T) {
 	if got := nativeNowPlayingStatus(PlaybackState{}, song{}); got != "En espera" {
 		t.Fatal(got)
 	}
-	if start, title := nativeNowPlayingQueueStart(3, 5, true); start != 4 || title != "A continuación" {
-		t.Fatal(start, title)
-	}
-	if start, title := nativeNowPlayingQueueStart(-1, 5, false); start != 0 || title != "En cola" {
-		t.Fatal(start, title)
-	}
 }
 
 func TestNativeNowPlayingMinimalControls(t *testing.T) {
 	n := nativeNowPlayingGeometry(image.Rect(700, 8, 910, 450))
-	if len(nativeNowPlayingActionCells(n.Actions)) != 4 {
-		t.Fatal("expected four contextual icon actions")
+	active := nativeNowPlayingActionCells(n.Actions, 2)
+	if !active[2].Empty() {
+		t.Fatal("loaded track should not need three actions")
 	}
-	if n.Actions.Dy() > 38 || n.Footer.Dy() > 20 {
+	if n.Actions.Dy() > 38 || n.Hint.Dy() > 20 {
 		t.Fatal("controls consume excess vertical space")
-	}
-	if got := nativeNowPlayingPreviewCount(31, 500); got != 3 {
-		t.Fatalf("preview should stop at three: %d", got)
-	}
-	if got := nativeNowPlayingPreviewCount(2, 140); got != 2 {
-		t.Fatalf("available queue %d", got)
 	}
 }

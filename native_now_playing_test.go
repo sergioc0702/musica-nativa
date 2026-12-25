@@ -37,24 +37,38 @@ func TestNativeNowPlayingAlbumLinkPreservesIdentity(t *testing.T) {
 		t.Fatalf("wrong album: %s %+v", u.page, u.rows)
 	}
 }
-func TestNativeNowPlayingUpcomingClickUsesQueue(t *testing.T) {
+func TestNativeNowPlayingOnlyContextActions(t *testing.T) {
 	var router input.Router
 	var ops op.Ops
-	a := song{ID: "a", Title: "Una", Path: "a.wav", Available: true}
-	b := song{ID: "b", Title: "Otra", Path: "b.wav", Available: true}
-	u := &ui{th: material.NewTheme(), bridge: &bridge{jobs: make(chan command, 8)}, queue: []song{a, b, a}, page: "Inicio"}
+	track := song{ID: "a", Title: "Una", Path: "a.wav", Available: true}
+	u := &ui{th: material.NewTheme(), bridge: &bridge{jobs: make(chan command, 8)}, page: "Inicio"}
+	r := image.Rect(0, 0, 300, 36)
 	frame := func() {
 		ops.Reset()
-		u.nowPlayingUpcoming(layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(300, 210))}, image.Rect(0, 0, 300, 210), PlaybackState{Path: "a.wav", IsPlaying: true}, 0)
+		u.nowPlayingContextActions(layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(300, 100))}, r, track, false)
 		router.Frame(&ops)
 	}
 	frame()
-	pos := f32.Pt(96, 34+4+20)
+	for _, id := range []string{"queue", "lyrics", "repeat", "heart"} {
+		if u.buttons[id] != nil {
+			t.Fatal("duplicated player control", id)
+		}
+	}
+	cell := nativeNowPlayingActionCells(r, 2)[0]
+	pos := f32.Pt(float32(cell.Min.X+10), 18)
 	router.Queue(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})
 	frame()
 	router.Queue(pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Position: pos})
 	frame()
-	if len(u.jobs) != 1 || !u.queueDirty || len(u.queue) != 3 || u.queue[1].ID != "b" || u.page != "Inicio" {
-		t.Fatal("queue preview action altered selection or queue")
+	if len(u.jobs) != 1 || !u.queueDirty {
+		t.Fatal("enqueue failed")
+	}
+}
+func TestNativeNowPlayingFileDetailsUseKnownMetadata(t *testing.T) {
+	if got := nativeNowPlayingFileInfo(song{Format: "flac", Year: 2024, SizeBytes: 10 * 1024 * 1024}); got != "FLAC · 2024 · 10.0 MiB" {
+		t.Fatal(got)
+	}
+	if got := nativeNowPlayingFileInfo(song{}); got != "" {
+		t.Fatalf("invented metadata %q", got)
 	}
 }
