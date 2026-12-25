@@ -60,17 +60,45 @@ func (u *ui) label(g ctx, x, y, w, h, size int, s string, c ink, bold bool) {
 	u.text(g, x, y, w, h, s, nativeTextStyle{Size: size, Color: c, Bold: bold, Lines: 1})
 }
 
-var symbols = map[*byte]*widget.Icon{}
+// Gio's Icon keeps a single rasterized size and color. Reuse variants
+// separately so repeated icons at different sizes do not rerasterize.
+type nativeIconKey struct {
+	glyph *byte
+	size  int
+	color ink
+}
 
-func icon(g ctx, x, y, size int, data []byte, c ink) {
+const nativeIconCacheLimit = 256
+
+var symbols = make(map[nativeIconKey]*widget.Icon)
+var symbolFIFO []nativeIconKey
+
+func nativeIconVariant(data []byte, size int, c ink) *widget.Icon {
 	if len(data) == 0 || size <= 0 || c.A == 0 {
-		return
+		return nil
 	}
-	ic := symbols[&data[0]]
-	if ic == nil {
-		ic, _ = widget.NewIcon(data)
-		symbols[&data[0]] = ic
+	k := nativeIconKey{&data[0], size, c}
+	if cached := symbols[k]; cached != nil {
+		return cached
 	}
+	ic, err := widget.NewIcon(data)
+	if err != nil {
+		return nil
+	}
+	// Do not retain unusually large rasterizations.
+	if size > 96 {
+		return ic
+	}
+	if len(symbolFIFO) >= nativeIconCacheLimit {
+		delete(symbols, symbolFIFO[0])
+		symbolFIFO = symbolFIFO[1:]
+	}
+	symbols[k] = ic
+	symbolFIFO = append(symbolFIFO, k)
+	return ic
+}
+func icon(g ctx, x, y, size int, data []byte, c ink) {
+	ic := nativeIconVariant(data, px(g, size), c)
 	if ic == nil {
 		return
 	}
@@ -116,6 +144,9 @@ func (u *ui) buttonLayout(g ctx, id string, x, y, w, h int, data []byte, title s
 		u.buttons[id] = b
 	}
 	hit := b.Clicked(g)
+	if hit {
+		u.redrawAfterClick = true
+	}
 	area(g, x, y, w, h, func(g ctx) {
 		b.Layout(g, func(g ctx) dim {
 			pointer.CursorPointer.Add(g.Ops)

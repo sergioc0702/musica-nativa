@@ -152,38 +152,41 @@ func (b *bridge) run() {
 		b.publishHistory(h)
 	}
 	var wg sync.WaitGroup
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		for {
-			select {
-			case <-b.stop:
-				return
-			case k := <-b.images:
-				var img paint.ImageOp
-				var tint ink
-				if a, e := db.Artwork(ctx, k.id); e == nil {
-					if cfg, _, e := image.DecodeConfig(bytes.NewReader(a.Data)); e == nil && cfg.Height > 0 && cfg.Width <= maxArtworkThumbnailPixels/cfg.Height {
-						if im, _, e := image.Decode(bytes.NewReader(a.Data)); e == nil {
-							if max(cfg.Width, cfg.Height) > k.size {
-								im = resize.Thumbnail(uint(k.size), uint(k.size), im, resize.Bilinear)
-							}
-							if k.size == 96 {
-								tint = nativeCoverTint(im)
-							}
-							img = paint.NewImageOp(im)
-						}
-					}
-				}
+	// At most two decoders, keeping image loading off the UI thread.
+	for range 2 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
 				select {
-				case b.results <- cover{key: k, img: img, tint: tint}:
-					b.Invalidate()
 				case <-b.stop:
 					return
+				case k := <-b.images:
+					var img paint.ImageOp
+					var tint ink
+					if a, e := db.Artwork(ctx, k.id); e == nil {
+						if cfg, _, e := image.DecodeConfig(bytes.NewReader(a.Data)); e == nil && cfg.Height > 0 && cfg.Width <= maxArtworkThumbnailPixels/cfg.Height {
+							if im, _, e := image.Decode(bytes.NewReader(a.Data)); e == nil {
+								if max(cfg.Width, cfg.Height) > k.size {
+									im = resize.Thumbnail(uint(k.size), uint(k.size), im, resize.Bilinear)
+								}
+								if k.size == 96 {
+									tint = nativeCoverTint(im)
+								}
+								img = paint.NewImageOp(im)
+							}
+						}
+					}
+					select {
+					case b.results <- cover{key: k, img: img, tint: tint}:
+						b.Invalidate()
+					case <-b.stop:
+						return
+					}
 				}
 			}
-		}
-	}()
+		}()
+	}
 	b.reload()
 	for {
 		select {

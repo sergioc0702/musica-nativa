@@ -22,6 +22,8 @@ import (
 )
 
 type ui struct {
+	// Click handlers run during layout; request one follow-up frame after a hit.
+	redrawAfterClick                        bool
 	shell                                   nativeShell
 	floatLyricsResults                      chan floatLyricsResult
 	nativeUpdateReady, nativeUpdateReported bool
@@ -163,6 +165,7 @@ func main() {
 					u.usedButtons = make(map[string]struct{})
 				}
 				clear(u.usedButtons)
+				u.redrawAfterClick = false
 				p := u.draw(g)
 				for id := range u.buttons {
 					if _, ok := u.usedButtons[id]; !ok {
@@ -170,6 +173,9 @@ func main() {
 					}
 				}
 				e.Frame(g.Ops)
+				if u.redrawAfterClick {
+					w.Invalidate()
+				}
 				if u.nativeUpdateReady && !u.nativeUpdateReported {
 					u.nativeUpdateReported = true
 					nativeReportHealth(os.Args[1:])
@@ -653,8 +659,19 @@ func (u *ui) remember(c cover) {
 	if c.key.size == nativeThemeBackgroundSize && c.key.id != nativeThemeImageID(u.activeNativeTheme().BackgroundImage) {
 		return
 	}
-	limit := map[int]int{96: 64, 256: 16, 320: 1, 640: 1, nativeThemeBackgroundSize: 1, nativeThemePreviewSize: 2}[c.key.size]
+	limit := map[int]int{96: 64, 256: 32, 320: 1, 640: 1, nativeThemeBackgroundSize: 1, nativeThemePreviewSize: 2}[c.key.size]
 	if limit == 0 {
+		return
+	}
+	// A repeated completion must not add a duplicate FIFO slot.
+	if _, exists := u.cache[c.key]; exists {
+		u.cache[c.key] = c.img
+		if c.tint.A != 0 {
+			if u.coverTints == nil {
+				u.coverTints = make(map[coverKey]ink)
+			}
+			u.coverTints[c.key] = c.tint
+		}
 		return
 	}
 	first, count := -1, 0
