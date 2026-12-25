@@ -41,29 +41,30 @@ func nativeHeaderGeometry(r image.Rectangle) nativeHeaderLayout {
 	return nativeHeaderLayout{search, add, toggle, clear}
 }
 
-type nativeNowPlayingLayout struct{ Heading, Artwork, Metadata, FileInfo, Actions, Hint image.Rectangle }
+type nativeNowPlayingLayout struct{ Card, Heading, Artwork, Metadata, FileInfo image.Rectangle }
 
 func nativeNowPlayingGeometry(r image.Rectangle) nativeNowPlayingLayout {
 	x, end := r.Min.X+14, r.Max.X-14
 	heading := image.Rect(x, r.Min.Y+8, end, r.Min.Y+42)
-	size := min(240, end-x-6, max(72, r.Dy()-242))
+	size := min(320, end-x, max(72, r.Dy()-192))
 	ax := x + (end-x-size)/2
 	art := image.Rect(ax, heading.Max.Y+8, ax+size, heading.Max.Y+8+size)
-	metadata := image.Rect(x, art.Max.Y+8, end, art.Max.Y+96)
-	info := image.Rect(x, metadata.Max.Y+4, end, metadata.Max.Y+24)
-	actions := image.Rect(x, info.Max.Y+6, end, info.Max.Y+42)
-	hint := image.Rect(x, actions.Max.Y+1, end, actions.Max.Y+19)
-	return nativeNowPlayingLayout{heading, art, metadata, info, actions, hint}
+	metadata := image.Rect(x, art.Max.Y+12, end, art.Max.Y+100)
+	info := image.Rect(x, metadata.Max.Y+8, end, metadata.Max.Y+30)
+	card := image.Rect(r.Min.X, r.Min.Y, r.Max.X, min(r.Max.Y, info.Max.Y+12))
+	return nativeNowPlayingLayout{card, heading, art, metadata, info}
 }
+
+// These actions remain accessible through the cover, not permanent controls.
 func nativeNowPlayingActionCells(r image.Rectangle, count int) [3]image.Rectangle {
 	var cells [3]image.Rectangle
 	count = max(1, min(count, len(cells)))
-	const gap = 8
-	w := min(40, max(1, (r.Dx()-(count-1)*gap)/count))
-	start := r.Min.X + (r.Dx()-(count*w+(count-1)*gap))/2
+	const gap = 4
+	h := min(34, max(1, (r.Dy()-12-(count-1)*gap)/count))
+	y := r.Max.Y - 6 - count*h - (count-1)*gap
 	for i := 0; i < count; i++ {
-		x := start + i*(w+gap)
-		cells[i] = image.Rect(x, r.Min.Y, x+w, r.Max.Y)
+		top := y + i*(h+gap)
+		cells[i] = image.Rect(r.Min.X+6, top, r.Max.X-6, top+h)
 	}
 	return cells
 }

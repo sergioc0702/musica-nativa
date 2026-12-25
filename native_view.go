@@ -22,6 +22,8 @@ func (u *ui) draw(g ctx) PlaybackState {
 	u.drawNativeContent(g, chrome.Content.Min.X, chrome.Content.Dx(), chrome.Player.Min.Y, p, cur)
 	if !chrome.NowPlaying.Empty() {
 		u.drawNativeNowPlaying(g, chrome.NowPlaying, p, cur)
+	} else {
+		u.nowPlayingMenuTrack = ""
 	}
 	u.drawFloating(g, W, chrome.Player.Min.Y, p, cur)
 	u.drawPlayerBar(g, W, chrome.Player.Min.Y, p, cur)

@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"gioui.org/font"
+	"gioui.org/op"
 	"gioui.org/text"
 	"gioui.org/unit"
 	"gioui.org/widget/material"
@@ -41,13 +42,38 @@ func nativeNowPlayingFileInfo(t song) string {
 }
 
 func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur song) {
-	u.drawThemeChrome(g, r, panel, false)
 	n := nativeNowPlayingGeometry(r)
 	// A browsing selection is not the active track when the player has
 	// loaded an unrecognized path.
 	if p.Path != "" && cur.Path != p.Path {
 		cur = song{}
 	}
+	if u.nowPlayingMenuTrack != cur.ID {
+		u.nowPlayingMenuTrack = ""
+	}
+	m := n.Metadata
+	title := cur.Title
+	if cur.ID == "" {
+		title = "Nada en reproducción"
+		if p.Path != "" {
+			title = "Pista actual"
+		}
+	}
+	titleOps := op.Record(g.Ops)
+	titleHeight := u.nowPlayingTitle(g, image.Rect(m.Min.X, m.Min.Y, m.Max.X, m.Min.Y+43), title)
+	titleCall := titleOps.Stop()
+	compact := max(0, 43-titleHeight)
+	offset := image.Pt(0, -compact)
+	n.FileInfo = n.FileInfo.Add(offset)
+	info := nativeNowPlayingFileInfo(cur)
+	end := n.FileInfo.Max.Y + 12
+	if cur.ID == "" {
+		end = m.Min.Y + titleHeight + 26 + 12
+	} else if info == "" {
+		end = m.Max.Y - compact + 12
+	}
+	n.Card.Max.Y = min(n.Card.Max.Y, end)
+	u.drawThemeChrome(g, n.Card, panel, false)
 	h := n.Heading
 	label := "Detalles"
 	if h.Dx() < 226 {
@@ -70,37 +96,28 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 		size := min(40, a.Dx()/2)
 		icon(g, a.Min.X+(a.Dx()-size)/2, a.Min.Y+(a.Dy()-size)/2, size, icons.Music2, muted)
 	}
-	m := n.Metadata
-	title := cur.Title
-	if cur.ID == "" {
-		title = "Nada en reproducción"
-		if p.Path != "" {
-			title = "Pista actual"
-		}
-	}
-	titleHeight := u.nowPlayingTitle(g, image.Rect(m.Min.X, m.Min.Y, m.Max.X, m.Min.Y+43), title)
-	compact := max(0, 43-titleHeight)
-	offset := image.Pt(0, -compact)
-	n.FileInfo = n.FileInfo.Add(offset)
-	n.Actions = n.Actions.Add(offset)
-	n.Hint = n.Hint.Add(offset)
+	titleCall.Add(g.Ops)
 	if cur.ID != "" {
 		u.nowPlayingGroupLink(g, image.Rect(m.Min.X, m.Min.Y+titleHeight+1, m.Max.X, m.Min.Y+titleHeight+22), cur, false)
 		u.nowPlayingGroupLink(g, image.Rect(m.Min.X, m.Min.Y+titleHeight+23, m.Max.X, m.Max.Y-compact), cur, true)
-		info := nativeNowPlayingFileInfo(cur)
 		if info != "" {
 			q := n.FileInfo
+			divider(g, q.Min.X, q.Min.Y-5, q.Dx())
 			u.caption(g, q.Min.X, q.Min.Y, q.Dx(), q.Dy(), info, muted)
-		} else {
-			offset := image.Pt(0, -n.FileInfo.Dy()-4)
-			n.Actions = n.Actions.Add(offset)
-			n.Hint = n.Hint.Add(offset)
 		}
-		// The bottom player owns favorites of the loaded track. A browsing
-		// selection can still be favorited without starting playback.
-		hint := u.nowPlayingContextActions(g, n.Actions, cur, p.Path == "")
-		if hint != "" {
-			u.playbackAlignedText(g, n.Hint.Min.X, n.Hint.Min.Y, n.Hint.Dx(), n.Hint.Dy(), hint, nativeTextStyle{Size: typeMicro, Color: muted, Align: text.Middle})
+		// The cover opens an on-demand menu; keep the ordinary card informational.
+		if u.button(g, "now:cover-actions", a.Min.X, a.Min.Y, a.Dx(), a.Dy(), nil, "", ink{}, "Acciones de la canción") {
+			if u.nowPlayingMenuTrack == cur.ID {
+				u.nowPlayingMenuTrack = ""
+			} else {
+				u.nowPlayingMenuTrack = cur.ID
+			}
+		}
+		if u.nowPlayingMenuTrack == cur.ID {
+			u.nowPlayingContextActions(g, a, cur, p.Path == "")
+		} else if b := u.buttons["now:cover-actions"]; b != nil && (b.Hovered() || g.Focused(b)) {
+			box(g, a.Max.X-86, a.Min.Y+8, 78, 28, radiusMD, withAlpha(panel, 230))
+			u.playbackAlignedText(g, a.Max.X-86, a.Min.Y+8, 78, 28, "Acciones", nativeTextStyle{Size: typeMicro, Color: fg, Align: text.Middle})
 		}
 	} else {
 		u.caption(g, m.Min.X, m.Min.Y+titleHeight+1, m.Dx(), 25, "Elige música de tu biblioteca", muted)
@@ -155,7 +172,7 @@ func (u *ui) nowPlayingGroupLink(g ctx, r image.Rectangle, cur song, album bool)
 	icon(g, r.Max.X-15, r.Min.Y+(r.Dy()-13)/2, 13, icons.ChevronRight, tone)
 }
 
-func (u *ui) nowPlayingContextActions(g ctx, r image.Rectangle, t song, showFavorite bool) string {
+func (u *ui) nowPlayingContextActions(g ctx, r image.Rectangle, t song, showFavorite bool) {
 	favoriteIcon := icons.Heart
 	if t.Favorite {
 		favoriteIcon = icons.HeartFilled
@@ -177,22 +194,15 @@ func (u *ui) nowPlayingContextActions(g ctx, r image.Rectangle, t song, showFavo
 		actions = actions[1:]
 	}
 	cells := nativeNowPlayingActionCells(r, len(actions))
-	hint := ""
+	if len(actions) > 0 {
+		first := cells[0]
+		box(g, r.Min.X+2, first.Min.Y-4, r.Dx()-4, r.Max.Y-first.Min.Y+2, radiusLG, panel)
+	}
 	for i, action := range actions {
 		c := cells[i]
-		hit := u.button(g, action.id, c.Min.X, c.Min.Y, c.Dx(), c.Dy(), nil, "", ink{}, action.label)
-		color := muted
-		if action.id == "heart" && t.Favorite {
-			color = coral
-		}
-		if b := u.buttons[action.id]; b != nil && (b.Hovered() || g.Focused(b)) {
-			hint = action.label
-			color = coral
-		}
-		icon(g, c.Min.X+(c.Dx()-20)/2, c.Min.Y+(c.Dy()-20)/2, 20, action.glyph, color)
-		if hit {
+		if u.buttonLeading(g, action.id, c.Min.X, c.Min.Y, c.Dx(), c.Dy(), action.glyph, action.label, surfaceRaised()) {
+			u.nowPlayingMenuTrack = ""
 			action.run()
 		}
 	}
-	return hint
 }

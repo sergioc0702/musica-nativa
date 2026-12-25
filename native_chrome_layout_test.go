@@ -42,15 +42,12 @@ func TestNativeChromeGeometrySeparatesComponents(t *testing.T) {
 				}
 				if !c.NowPlaying.Empty() {
 					n := nativeNowPlayingGeometry(c.NowPlaying)
-					if n.Hint.Dy() != 18 {
-						t.Fatalf("invalid action hint: %+v", n)
-					}
-					for _, r := range []image.Rectangle{n.Artwork, n.Heading, n.Metadata, n.Actions, n.FileInfo, n.Hint} {
+					for _, r := range []image.Rectangle{n.Card, n.Artwork, n.Heading, n.Metadata, n.FileInfo} {
 						if !r.In(c.NowPlaying) {
 							t.Fatalf("right panel overflow: %+v", n)
 						}
 					}
-					if n.Artwork.Overlaps(n.Metadata) || n.Metadata.Overlaps(n.Actions) || n.Actions.Overlaps(n.FileInfo) || n.Actions.Overlaps(n.Hint) {
+					if n.Artwork.Overlaps(n.Metadata) || n.Metadata.Overlaps(n.FileInfo) || !n.FileInfo.In(n.Card) {
 						t.Fatalf("right panel overlap: %+v", n)
 					}
 				}
@@ -103,12 +100,12 @@ func TestNativeHeaderClearResetsFilter(t *testing.T) {
 func TestNativeNowPlayingContextLayout(t *testing.T) {
 	for _, r := range []image.Rectangle{image.Rect(700, 8, 910, 450), image.Rect(900, 8, 1234, 710), image.Rect(1200, 8, 1534, 818)} {
 		n := nativeNowPlayingGeometry(r)
-		if n.Artwork.Dx() > 240 || n.Hint.Max.Y > r.Max.Y || n.Metadata.Overlaps(n.Artwork) {
+		if n.Artwork.Dx() > 320 || n.Card.Max.Y > r.Max.Y || n.Metadata.Overlaps(n.Artwork) {
 			t.Fatalf("unbalanced panel %+v", n)
 		}
-		cells := nativeNowPlayingActionCells(n.Actions, 3)
+		cells := nativeNowPlayingActionCells(n.Artwork, 3)
 		for i, c := range cells {
-			if !c.In(n.Actions) || c.Dx() < 34 {
+			if !c.In(n.Artwork) || c.Dy() < 28 {
 				t.Fatalf("action outside panel %+v", c)
 			}
 			for _, prev := range cells[:i] {
@@ -137,11 +134,19 @@ func TestNativeNowPlayingStatus(t *testing.T) {
 
 func TestNativeNowPlayingMinimalControls(t *testing.T) {
 	n := nativeNowPlayingGeometry(image.Rect(700, 8, 910, 450))
-	active := nativeNowPlayingActionCells(n.Actions, 2)
+	active := nativeNowPlayingActionCells(n.Artwork, 2)
 	if !active[2].Empty() {
 		t.Fatal("loaded track should not need three actions")
 	}
-	if n.Actions.Dy() > 38 || n.Hint.Dy() > 20 {
-		t.Fatal("controls consume excess vertical space")
+	if n.Card.Max.Y > n.FileInfo.Max.Y+12 {
+		t.Fatal("card leaves excess vertical space")
+	}
+}
+
+func TestNativeDetailsUsesAvailableWidth(t *testing.T) {
+	r := image.Rect(1200, 8, 1534, 710)
+	n := nativeNowPlayingGeometry(r)
+	if n.Artwork.Dx() < r.Dx()-32 {
+		t.Fatalf("cover leaves unnecessary horizontal space: %v", n.Artwork)
 	}
 }

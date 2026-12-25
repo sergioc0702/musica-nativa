@@ -25,6 +25,7 @@ type ui struct {
 	// Click handlers run during layout; request one follow-up frame after a hit.
 	redrawAfterClick                        bool
 	shell                                   nativeShell
+	nowPlayingMenuTrack                     string
 	floatLyricsResults                      chan floatLyricsResult
 	nativeUpdateReady, nativeUpdateReported bool
 	updateConfirmVersion                    string
