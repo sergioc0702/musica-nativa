@@ -11,8 +11,8 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 	"gioui.org/widget/material"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
+	icons "musica-nativa/internal/lucideicons"
 )
 
 // Shared visual system for the Gio edition. Sizes are in sp, the rest in dp
@@ -207,7 +207,7 @@ func (u *ui) emptyState(g ctx, x, y, w int, title, detail string) {
 		return
 	}
 	box(g, x+12, y+19, 40, 40, radiusMD, blendTheme(panel, coral, 12))
-	icon(g, x+20, y+27, 24, icons.AVLibraryMusic, coral)
+	icon(g, x+20, y+27, 24, icons.Library, coral)
 	u.cardTitle(g, x+64, y+5, w-76, 32, title)
 	u.text(g, x+64, y+35, w-76, 35, detail, nativeTextStyle{Size: typeCaption, Color: muted, Lines: 2})
 }

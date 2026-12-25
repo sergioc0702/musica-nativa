@@ -7,8 +7,8 @@ import (
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
 	"gioui.org/widget/material"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
+	icons "musica-nativa/internal/lucideicons"
 	"slices"
 )
 
@@ -49,10 +49,10 @@ func (u *ui) drawFloating(g ctx, w, h int, p PlaybackState, cur song) {
 		}
 		strokeBox(g, x+1, y+1, ww-2, hh-2, radiusXL-1, 1, border)
 		nativeFloatHit(g, image.Rect(x+8, y+3, x+ww-152, y+46), &f.move, pointer.CursorGrab)
-		glyphs := [3][]byte{icons.AVLibraryMusic, icons.AVPlaylistPlay, icons.AVEqualizer}
+		glyphs := [3][]byte{icons.Library, icons.ListStart, icons.SlidersHorizontal}
 		icon(g, x+15, y+15, 22, glyphs[i], coral)
 		u.cardTitle(g, x+45, y+3, ww-200, 43, nativeFloatTitles[i])
-		if u.button(g, fmt.Sprintf("float-full-%d", i), x+ww-152, y+7, 104, 32, icons.ActionOpenInNew, "Vista", surfaceRaised()) {
+		if u.button(g, fmt.Sprintf("float-full-%d", i), x+ww-152, y+7, 104, 32, icons.ExternalLink, "Vista", surfaceRaised()) {
 			f.open = false
 			if i == floatLyrics {
 				if cur.ID != "" {
@@ -62,7 +62,7 @@ func (u *ui) drawFloating(g ctx, w, h int, p PlaybackState, cur song) {
 				u.navigate(nativeFloatTitles[i])
 			}
 		}
-		if u.button(g, fmt.Sprintf("float-close-%d", i), x+ww-42, y+7, 32, 32, icons.NavigationClose, "", ink{}, "Cerrar panel") {
+		if u.button(g, fmt.Sprintf("float-close-%d", i), x+ww-42, y+7, 32, 32, icons.X, "", ink{}, "Cerrar panel") {
 			f.open = false
 		}
 		divider(g, x+12, y+48, ww-24)

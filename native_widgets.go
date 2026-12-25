@@ -14,9 +14,9 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 	"gioui.org/widget/material"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
 	"image/color"
+	icons "musica-nativa/internal/lucideicons"
 )
 
 type ctx = layout.Context
@@ -216,7 +216,7 @@ func (u *ui) artRounded(g ctx, x, y, n int, t song, size, radius int) {
 	}
 	box(g, x, y, n, n, radius, surfaceRaised())
 	if n >= 48 {
-		icon(g, x+(n-24)/2, y+(n-24)/2, 24, icons.AVMusicVideo, muted)
+		icon(g, x+(n-24)/2, y+(n-24)/2, 24, icons.Music2, muted)
 	}
 }
 func (u *ui) slider(g ctx, x, y, w int, v *widget.Float, name string, value, total int) {

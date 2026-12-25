@@ -4,8 +4,8 @@ package main
 
 import (
 	"fmt"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
+	icons "musica-nativa/internal/lucideicons"
 	"strings"
 	"time"
 )
@@ -32,7 +32,7 @@ func (u *ui) drawNativeLibraryPage(g ctx, x, w, bottom int, p PlaybackState, cur
 		u.libraryHeading(g, x, w, u.page, info, nil)
 		u.groupPanel(g, x, 143, w, bottom-143)
 	case "Playlists":
-		u.libraryHeading(g, x, w, "Tus playlists", fmt.Sprintf("%d listas de reproducción", len(u.library.Playlists)), icons.AVQueueMusic)
+		u.libraryHeading(g, x, w, "Tus playlists", fmt.Sprintf("%d listas de reproducción", len(u.library.Playlists)), icons.ListMusic)
 		u.playlistsPanel(g, x, 143, w, bottom-143)
 	case "Grupo", "Lista":
 		u.drawNativeCollectionDetail(g, x, w, bottom, p)
@@ -55,7 +55,7 @@ func (u *ui) libraryHeading(g ctx, x, w int, title, info string, mark []byte) {
 	if u.msg != "" {
 		box(g, x, 108, w, 26, radiusMD, blendTheme(panel, coral, 8))
 		u.caption(g, x+8, 108, w-42, 26, u.msg, fg)
-		if u.button(g, "notice-dismiss", x+w-28, 108, 26, 26, icons.NavigationClose, "", ink{}, "Cerrar aviso") {
+		if u.button(g, "notice-dismiss", x+w-28, 108, 26, 26, icons.X, "", ink{}, "Cerrar aviso") {
 			u.msg = ""
 		}
 		return
@@ -68,14 +68,14 @@ func (u *ui) drawNativeSongCollection(g ctx, x, w, bottom int, p PlaybackState) 
 	if u.page == "Favoritos" {
 		title = "Tus favoritas"
 		info = fmt.Sprintf("%d canciones · %s de tus canciones favoritas", len(u.rows), nativeLibraryDuration(u.trackSummary.Seconds))
-		mark = icons.ActionFavorite
+		mark = icons.HeartFilled
 	}
 	u.libraryHeading(g, x, w, title, info, mark)
 	if len(u.rows) == 0 {
 		heading, detail := nativeLibraryEmptyCopy(u.page, u.query, len(u.library.Tracks))
 		u.emptyState(g, x, 156, w, heading, detail)
 		if u.page == "Canciones" && len(u.library.Tracks) == 0 && strings.TrimSpace(u.query) == "" {
-			if u.button(g, "empty-add", x, 250, min(w, 210), 40, icons.ContentAdd, "Añadir música", coral) {
+			if u.button(g, "empty-add", x, 250, min(w, 210), 40, icons.Plus, "Añadir música", coral) {
 				u.chooseFolder()
 			}
 		}
@@ -92,7 +92,7 @@ func (u *ui) drawNativeLibraryToolbar(g ctx, x, y, w int, remove bool) {
 	if r.Dx() < 171 {
 		playLabel = "Reproducir"
 	}
-	if u.button(g, "playall", r.Min.X, r.Min.Y, r.Dx(), r.Dy(), icons.AVPlayArrow, playLabel, coral, "Reproducir todo") {
+	if u.button(g, "playall", r.Min.X, r.Min.Y, r.Dx(), r.Dy(), icons.PlayFilled, playLabel, coral, "Reproducir todo") {
 		u.play(0)
 	}
 	r = l.Shuffle.Add(image.Pt(x, y))
@@ -104,7 +104,7 @@ func (u *ui) drawNativeLibraryToolbar(g ctx, x, y, w int, remove bool) {
 	if r.Dx() < 90 {
 		label = ""
 	}
-	if u.button(g, "mix", r.Min.X, r.Min.Y, r.Dx(), r.Dy(), icons.AVShuffle, label, tone, "Aleatorio") {
+	if u.button(g, "mix", r.Min.X, r.Min.Y, r.Dx(), r.Dy(), icons.Shuffle, label, tone, "Aleatorio") {
 		u.control("shuffle", 0)
 	}
 	r = l.Sort.Add(image.Pt(x, y))
@@ -112,7 +112,7 @@ func (u *ui) drawNativeLibraryToolbar(g ctx, x, y, w int, remove bool) {
 	if u.usesOriginalOrder() {
 		sortLabel = "Original"
 	}
-	if u.button(g, "order", r.Min.X, r.Min.Y, r.Dx(), r.Dy(), icons.ContentSort, sortLabel, line, "Ordenar por "+sortLabel) {
+	if u.button(g, "order", r.Min.X, r.Min.Y, r.Dx(), r.Dy(), icons.ArrowDownUp, sortLabel, line, "Ordenar por "+sortLabel) {
 		u.cycleNativeTrackSort()
 	}
 	if remove {
@@ -121,7 +121,7 @@ func (u *ui) drawNativeLibraryToolbar(g ctx, x, y, w int, remove bool) {
 		if r.Dx() < 90 {
 			label = ""
 		}
-		if u.button(g, "removefromlist", r.Min.X, r.Min.Y, r.Dx(), r.Dy(), icons.ContentRemove, label, line, "Quitar selección de la playlist") {
+		if u.button(g, "removefromlist", r.Min.X, r.Min.Y, r.Dx(), r.Dy(), icons.Minus, label, line, "Quitar selección de la playlist") {
 			u.removeSelectedFromPlaylist()
 		}
 	}
@@ -194,7 +194,7 @@ func (u *ui) drawNativeCollectionDetail(g ctx, x, w, bottom int, p PlaybackState
 	}
 	u.caption(g, m.Min.X, m.Min.Y+83, m.Dx(), 24, info, fg)
 	back := geo.Back.Add(image.Pt(x, y))
-	if u.button(g, "back-detail", back.Min.X, back.Min.Y, back.Dx(), back.Dy(), icons.NavigationArrowBack, "Volver", ink{}) {
+	if u.button(g, "back-detail", back.Min.X, back.Min.Y, back.Dx(), back.Dy(), icons.ArrowLeft, "Volver", ink{}) {
 		if playlist {
 			u.navigate("Playlists")
 		} else if u.groupAlbum {

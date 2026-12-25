@@ -6,8 +6,8 @@ import (
 	"gioui.org/layout"
 	"gioui.org/unit"
 	"gioui.org/widget/material"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
+	icons "musica-nativa/internal/lucideicons"
 	"sort"
 	"strings"
 )
@@ -91,7 +91,7 @@ func (u *ui) lyricsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		}
 	}
 	if t.ID == "" {
-		u.playbackEmpty(g, x, y, w, "Elige una canción", "Abre las letras desde una pista o comienza a reproducir música.", icons.AVLibraryMusic)
+		u.playbackEmpty(g, x, y, w, "Elige una canción", "Abre las letras desde una pista o comienza a reproducir música.", icons.Library)
 		if u.button(g, "toollyrics", x, y+162, min(180, w), 40, nil, "Ajustes de letras", line) {
 			u.openNativeLyricSettings()
 		}
@@ -113,18 +113,18 @@ func (u *ui) lyricsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 	y += 94
 	h -= 94
 	cells := nativeActionCells(image.Rect(x, y, x+w, y+38), 4, 8)
-	if u.lyricLoaded && u.playbackAction(g, "editlyrics", cells[0], icons.EditorModeEdit, "Editar texto", surfaceRaised()) {
+	if u.lyricLoaded && u.playbackAction(g, "editlyrics", cells[0], icons.Pencil, "Editar texto", surfaceRaised()) {
 		u.lyricEditing = true
 		return
 	}
-	if u.lyricLoaded && u.playbackAction(g, "timinglyrics", cells[1], icons.ActionSchedule, "Sincronizar", coral) {
+	if u.lyricLoaded && u.playbackAction(g, "timinglyrics", cells[1], icons.Clock3, "Sincronizar", coral) {
 		u.beginNativeTiming()
 		return
 	}
-	if u.lyricLoaded && u.playbackAction(g, "searchlyrics", cells[2], icons.ActionSearch, "Buscar", surfaceRaised()) {
+	if u.lyricLoaded && u.playbackAction(g, "searchlyrics", cells[2], icons.Search, "Buscar", surfaceRaised()) {
 		u.searchNativeLyrics()
 	}
-	if u.playbackAction(g, "toollyrics", cells[3], icons.ActionSettings, "Ajustes", surfaceRaised()) {
+	if u.playbackAction(g, "toollyrics", cells[3], icons.Settings, "Ajustes", surfaceRaised()) {
 		u.openNativeLyricSettings()
 		return
 	}
@@ -133,7 +133,7 @@ func (u *ui) lyricsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		if u.lyricTools.searching {
 			title = "Buscando en línea"
 		}
-		u.playbackEmpty(g, x, y+52, w, title, "Espera un momento.", icons.ActionHourglassEmpty)
+		u.playbackEmpty(g, x, y+52, w, title, "Espera un momento.", icons.Hourglass)
 		return
 	}
 	if !l.Found {
@@ -141,11 +141,11 @@ func (u *ui) lyricsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		if message == "" {
 			message = "Puedes añadir texto o LRC, o buscar letras en línea."
 		}
-		u.playbackEmpty(g, x, y+52, w, "Sin letra disponible", message, icons.AVLibraryMusic)
+		u.playbackEmpty(g, x, y+52, w, "Sin letra disponible", message, icons.Library)
 		return
 	}
 	if l.Instrumental {
-		u.playbackEmpty(g, x, y+52, w, "Pista instrumental", "No contiene letra para mostrar.", icons.AVLibraryMusic)
+		u.playbackEmpty(g, x, y+52, w, "Pista instrumental", "No contiene letra para mostrar.", icons.Library)
 		return
 	}
 	source := map[string]string{"manual": "Edición local", "lrc": "Archivo LRC", "tags": "Metadatos", "lrclib": "LRCLIB"}[l.Source]
@@ -184,7 +184,7 @@ func (u *ui) nativeLyricTextEditor(g ctx, x, y, w, h int) {
 		u.lyricEditor.SetText(u.lyricData.Text)
 		return
 	}
-	if u.playbackAction(g, "savelyrics", cells[1], icons.ContentSave, "Guardar", coral) {
+	if u.playbackAction(g, "savelyrics", cells[1], icons.Save, "Guardar", coral) {
 		u.saveNativeLyrics()
 	}
 	u.caption(g, x, y+42, w, 28, "Texto normal o LRC · Ejemplo: [00:01.000] Texto de prueba", muted)

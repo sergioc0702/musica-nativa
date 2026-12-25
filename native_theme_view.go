@@ -6,8 +6,8 @@ import (
 	"gioui.org/op"
 	"gioui.org/text"
 	"gioui.org/widget/material"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
+	icons "musica-nativa/internal/lucideicons"
 	"strings"
 )
 
@@ -67,12 +67,12 @@ func (u *ui) drawNativeThemeSample(g ctx, r image.Rectangle, t Theme, backdrop f
 	box(g, mainX+6, r.Max.Y-16, max(1, (mainW-12)*2/3), 3, radiusPill, a)
 }
 func (u *ui) themeListPanel(g ctx, x, y, w, h int) {
-	if u.button(g, "theme:settings", x, y, 112, 38, icons.NavigationArrowBack, "Ajustes", line) {
+	if u.button(g, "theme:settings", x, y, 112, 38, icons.ArrowLeft, "Ajustes", line) {
 		u.navigate("Ajustes")
 		return
 	}
 	u.caption(g, x+126, y, w-300, 38, "Elige una paleta o crea la tuya.", muted)
-	if u.button(g, "theme:new", x+w-152, y, 152, 38, icons.ContentAdd, "Crear tema", coral) {
+	if u.button(g, "theme:new", x+w-152, y, 152, 38, icons.Plus, "Crear tema", coral) {
 		u.openNativeTheme(newNativeThemeDraft())
 		return
 	}
@@ -181,7 +181,7 @@ func (u *ui) nativeThemeField(g ctx, x, y, w, f int, label string) {
 }
 func (u *ui) themeEditorPanel(g ctx, x, y, w, h int) {
 	n := &u.themeUI
-	if u.button(g, "theme:cancel", x, y, 110, 38, icons.NavigationArrowBack, "Volver", line) {
+	if u.button(g, "theme:cancel", x, y, 110, 38, icons.ArrowLeft, "Volver", line) {
 		u.navigate("Temas")
 		return
 	}
@@ -189,7 +189,7 @@ func (u *ui) themeEditorPanel(g ctx, x, y, w, h int) {
 	if n.busy {
 		label = "Espera..."
 	}
-	if u.button(g, "theme:save", x+w-158, y, 158, 38, icons.ContentSave, label, coral) && !n.busy {
+	if u.button(g, "theme:save", x+w-158, y, 158, 38, icons.Save, label, coral) && !n.busy {
 		u.saveNativeTheme()
 	}
 	area(g, x, y+50, w, h-50, func(g ctx) {
@@ -231,10 +231,10 @@ func (u *ui) themeEditorPanel(g ctx, x, y, w, h int) {
 				u.cardTitle(g, 0, 0, width, 30, "Imagen de fondo")
 				u.nativeThemeField(g, 0, 33, width, 6, "Ruta de imagen local")
 				cells := nativeActionCells(image.Rect(0, 105, width, 143), 2, 8)
-				if u.playbackAction(g, "theme:preview", cells[0], icons.ImagePhoto, "Previsualizar imagen", surfaceRaised()) && !n.busy {
+				if u.playbackAction(g, "theme:preview", cells[0], icons.Image, "Previsualizar imagen", surfaceRaised()) && !n.busy {
 					u.previewNativeThemeImage()
 				}
-				if u.playbackAction(g, "theme:clear", cells[1], icons.ContentRemove, "Quitar fondo", line) && !n.busy {
+				if u.playbackAction(g, "theme:clear", cells[1], icons.Minus, "Quitar fondo", line) && !n.busy {
 					u.clearNativeThemeBackground()
 				}
 				u.caption(g, 0, 146, width, 25, "JPG, PNG o WebP · hasta 8 MB y 16 Mpx.", muted)

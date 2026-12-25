@@ -5,8 +5,8 @@ package main
 import (
 	"fmt"
 	"gioui.org/op"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
+	icons "musica-nativa/internal/lucideicons"
 	"time"
 )
 
@@ -111,7 +111,7 @@ func (u *ui) nativeLyricToolResult(r nativeLyricToolResult) {
 func (u *ui) nativeLyricSettingsPanel(g ctx, x, y, w, h int) {
 	t := &u.lyricTools
 	u.cardTitle(g, x, y, w-114, 32, "Búsqueda de letras")
-	if u.button(g, "lyrics_prefs_back", x+w-110, y, 110, 34, icons.NavigationArrowBack, "Volver", line) {
+	if u.button(g, "lyrics_prefs_back", x+w-110, y, 110, 34, icons.ArrowLeft, "Volver", line) {
 		t.settings = false
 		back := t.back
 		if back == "" {
@@ -121,11 +121,11 @@ func (u *ui) nativeLyricSettingsPanel(g ctx, x, y, w, h int) {
 		return
 	}
 	if !t.loaded {
-		u.playbackEmpty(g, x, y+46, w, "Cargando preferencias", "Espera un momento.", icons.ActionSettings)
+		u.playbackEmpty(g, x, y+46, w, "Cargando preferencias", "Espera un momento.", icons.Settings)
 		return
 	}
 	box(g, x, y+46, w, 78, radiusLG, panel)
-	icon(g, x+12, y+68, 24, icons.ActionLanguage, coral)
+	icon(g, x+12, y+68, 24, icons.Languages, coral)
 	title := "Búsqueda en línea desactivada"
 	label := "Activar"
 	fill := line

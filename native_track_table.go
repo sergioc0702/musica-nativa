@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"gioui.org/text"
 	"gioui.org/widget/material"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
+	icons "musica-nativa/internal/lucideicons"
 )
 
 func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
@@ -45,7 +45,7 @@ func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
 			if !u.usesOriginalOrder() && u.col == 3 {
 				tone = active
 			}
-			clicked = u.button(g, "track-sort-3", x+col.R.Min.X, y, col.R.Dx(), 36, icons.ActionSchedule, "", tone, "Ordenar por duración")
+			clicked = u.button(g, "track-sort-3", x+col.R.Min.X, y, col.R.Dx(), 36, icons.Clock3, "", tone, "Ordenar por duración")
 		} else {
 			clicked = u.buttonLeading(g, fmt.Sprintf("track-sort-%d", i), x+col.R.Min.X, y, col.R.Dx(), 36, nil, label, ink{})
 		}
@@ -54,7 +54,7 @@ func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
 		}
 	}
 	if !c.Favorite.Empty() {
-		icon(g, x+c.Favorite.Min.X+7, y+8, 19, icons.ActionFavoriteBorder, muted)
+		icon(g, x+c.Favorite.Min.X+7, y+8, 19, icons.Heart, muted)
 	}
 	area(g, x, y+40, w, h-40, func(g ctx) {
 		material.List(u.th, &u.list).Layout(g, len(u.rows), func(g ctx, i int) dim {
@@ -87,7 +87,7 @@ func (u *ui) drawNativeTrackRow(g ctx, c nativeTrackColumns, rowW, i int, p Play
 	}
 	if now {
 		box(g, 1, 10, 3, nativeLibraryRowHeight-20, radiusPill, coral)
-		icon(g, c.Number.Min.X+3, 17, 18, icons.AVEqualizer, coral)
+		icon(g, c.Number.Min.X+3, 17, 18, icons.SlidersHorizontal, coral)
 	} else {
 		u.text(g, c.Number.Min.X, 0, c.Number.Dx(), nativeLibraryRowHeight, fmt.Sprint(i+1), nativeTextStyle{Size: typeMicro, Color: muted, Align: text.Middle})
 	}
@@ -128,9 +128,9 @@ func (u *ui) drawNativeTrackFavorite(g ctx, r image.Rectangle, rowID string, t s
 	if !nativeFavoriteIndicatorVisible(t.Favorite, selected, playing, row != nil && row.Hovered(), action != nil && action.Hovered(), action != nil && g.Focused(action)) {
 		return
 	}
-	ic, c := icons.ActionFavoriteBorder, fg
+	ic, c := icons.Heart, fg
 	if t.Favorite {
-		ic, c = icons.ActionFavorite, coral
+		ic, c = icons.HeartFilled, coral
 	}
 	icon(g, r.Min.X+(r.Dx()-iconMD)/2, r.Min.Y+(r.Dy()-iconMD)/2, iconMD, ic, c)
 }

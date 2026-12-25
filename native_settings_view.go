@@ -7,8 +7,8 @@ import (
 	"gioui.org/op"
 	"gioui.org/text"
 	"gioui.org/widget/material"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
+	icons "musica-nativa/internal/lucideicons"
 )
 
 type nativeSettingEntry struct {
@@ -26,13 +26,13 @@ func (u *ui) nativeSettingsEntries(p PlaybackState) []nativeSettingEntry {
 	}
 	update := nativeUpdateUI.snapshot()
 	heading("Aplicación")
-	add("native-update", "Actualizaciones", "Gio "+appVersion+" · "+nativeUpdatePhaseLabel(update.Phase), "Abrir", icons.NavigationRefresh, update.Phase == "available", func() { u.navigate("Actualizaciones") })
+	add("native-update", "Actualizaciones", "Gio "+appVersion+" · "+nativeUpdatePhaseLabel(update.Phase), "Abrir", icons.RefreshCw, update.Phase == "available", func() { u.navigate("Actualizaciones") })
 	heading("Biblioteca")
-	add("library-folders", "Carpetas de música", fmt.Sprintf("%d carpetas configuradas", len(u.library.Folders)), "Gestionar", icons.FileFolderOpen, false, func() { u.navigate("Carpetas") })
-	add("library-refresh", "Actualizar biblioteca", "Detecta canciones nuevas y cambios.", "Escanear", icons.NavigationRefresh, false, func() { u.send(func(s *LibraryService) error { s.RefreshLibrary(); return nil }) })
-	add("lyrics", "Letras", "Búsquedas, sincronización y lotes.", "Configurar", icons.AVLibraryMusic, false, u.openNativeLyricSettings)
+	add("library-folders", "Carpetas de música", fmt.Sprintf("%d carpetas configuradas", len(u.library.Folders)), "Gestionar", icons.FolderOpen, false, func() { u.navigate("Carpetas") })
+	add("library-refresh", "Actualizar biblioteca", "Detecta canciones nuevas y cambios.", "Escanear", icons.RefreshCw, false, func() { u.send(func(s *LibraryService) error { s.RefreshLibrary(); return nil }) })
+	add("lyrics", "Letras", "Búsquedas, sincronización y lotes.", "Configurar", icons.Library, false, u.openNativeLyricSettings)
 	heading("Apariencia")
-	add("theme-edit", "Temas y fondos", u.activeNativeTheme().Name+" · Tema actual", "Galería", icons.ImagePalette, false, func() { u.navigate("Temas") })
+	add("theme-edit", "Temas y fondos", u.activeNativeTheme().Name+" · Tema actual", "Galería", icons.Palette, false, func() { u.navigate("Temas") })
 	for _, t := range u.library.Themes {
 		id := t.ID
 		selected := id == u.library.ActiveTheme
@@ -44,10 +44,10 @@ func (u *ui) nativeSettingsEntries(p PlaybackState) []nativeSettingEntry {
 		if selected {
 			label = "En uso"
 		}
-		add("theme:"+id, t.Name, detail, label, icons.ImagePalette, selected, func() { u.applyNativeTheme(id) })
+		add("theme:"+id, t.Name, detail, label, icons.Palette, selected, func() { u.applyNativeTheme(id) })
 	}
 	heading("Audio")
-	add("eq", "Ecualizador", "10 bandas y preajustes", "Configurar", icons.AVEqualizer, p.EqualizerOn, func() { u.navigate("Ecualizador") })
+	add("eq", "Ecualizador", "10 bandas y preajustes", "Configurar", icons.SlidersHorizontal, p.EqualizerOn, func() { u.navigate("Ecualizador") })
 	for _, m := range []string{"shared", "exclusive"} {
 		mode, dev := m, p.DeviceID
 		title, detail := "Salida compartida", "Convive con el sonido de Windows."
@@ -60,7 +60,7 @@ func (u *ui) nativeSettingsEntries(p PlaybackState) []nativeSettingEntry {
 		if selected {
 			label = "Activa"
 		}
-		add("mode:"+mode, title, detail, label, icons.AVVolumeUp, selected, func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, dev); return nil }) })
+		add("mode:"+mode, title, detail, label, icons.Volume2, selected, func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, dev); return nil }) })
 	}
 	mode := p.OutputMode
 	if mode == "" {
@@ -70,7 +70,7 @@ func (u *ui) nativeSettingsEntries(p PlaybackState) []nativeSettingEntry {
 	if p.DeviceID == "" {
 		label = "Activo"
 	}
-	add("default-output", "Predeterminado de Windows", "Dispositivo de salida del sistema", label, icons.HardwareSpeaker, p.DeviceID == "", func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, ""); return nil }) })
+	add("default-output", "Predeterminado de Windows", "Dispositivo de salida del sistema", label, icons.Speaker, p.DeviceID == "", func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, ""); return nil }) })
 	for _, d := range u.library.OutputDevices {
 		id := d.ID
 		selected := id == p.DeviceID
@@ -78,11 +78,11 @@ func (u *ui) nativeSettingsEntries(p PlaybackState) []nativeSettingEntry {
 		if selected {
 			label = "Activo"
 		}
-		add("device:"+id, d.Name, "Dispositivo de audio", label, icons.HardwareSpeaker, selected, func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, id); return nil }) })
+		add("device:"+id, d.Name, "Dispositivo de audio", label, icons.Speaker, selected, func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, id); return nil }) })
 	}
 	heading("Sistema")
-	add("diagnostics", "Diagnóstico", "Biblioteca, motor y avisos del escaneo.", "Abrir", icons.ActionAssessment, false, func() { u.navigate("Diagnóstico") })
-	add("shortcuts", "Atajos de teclado", "Consulta los controles disponibles.", "Abrir", icons.HardwareKeyboard, false, func() { u.navigate("Atajos") })
+	add("diagnostics", "Diagnóstico", "Biblioteca, motor y avisos del escaneo.", "Abrir", icons.ChartNoAxesColumnIncreasing, false, func() { u.navigate("Diagnóstico") })
+	add("shortcuts", "Atajos de teclado", "Consulta los controles disponibles.", "Abrir", icons.Keyboard, false, func() { u.navigate("Atajos") })
 	return entries
 }
 func (u *ui) settingsPanel(g ctx, x, y, w, h int, p PlaybackState) {
@@ -143,7 +143,7 @@ func (u *ui) nativeUpdatePanel(g ctx, x, y, w, h int) {
 	if u.updateConfirmVersion != v.Version || v.Busy {
 		u.updateConfirmVersion = ""
 	}
-	if u.button(g, "updates-back", x, y, 112, 36, icons.NavigationArrowBack, "Ajustes", line) {
+	if u.button(g, "updates-back", x, y, 112, 36, icons.ArrowLeft, "Ajustes", line) {
 		u.navigate("Ajustes")
 		return
 	}
@@ -181,7 +181,7 @@ func (u *ui) nativeUpdatePanel(g ctx, x, y, w, h int) {
 	}
 	y += 90
 	box(g, x, y, w, 84, radiusLG, panel)
-	icon(g, x+12, y+12, 24, icons.NavigationRefresh, coral)
+	icon(g, x+12, y+12, 24, icons.RefreshCw, coral)
 	statusW := w - 59
 	if v.Bytes > 0 && !v.Busy {
 		statusW -= 130
@@ -226,12 +226,12 @@ func (u *ui) nativeUpdatePanel(g ctx, x, y, w, h int) {
 	if v.Version != "" {
 		checkTone = surfaceRaised()
 	}
-	if u.playbackAction(g, "updates-check", actions[0], icons.NavigationRefresh, "Buscar actualizaciones", checkTone) {
+	if u.playbackAction(g, "updates-check", actions[0], icons.RefreshCw, "Buscar actualizaciones", checkTone) {
 		u.checkNativeUpdates()
 		g.Execute(op.InvalidateCmd{})
 	}
 	if v.Version != "" {
-		if u.playbackAction(g, "updates-prepare:"+v.Version, actions[1], icons.FileFileDownload, "Descargar e instalar", coral) {
+		if u.playbackAction(g, "updates-prepare:"+v.Version, actions[1], icons.Download, "Descargar e instalar", coral) {
 			u.updateConfirmVersion = v.Version
 			g.Execute(op.InvalidateCmd{})
 		}

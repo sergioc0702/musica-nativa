@@ -7,8 +7,8 @@ import (
 	"gioui.org/op"
 	"gioui.org/op/clip"
 	"gioui.org/widget/material"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
+	icons "musica-nativa/internal/lucideicons"
 	"strings"
 )
 
@@ -18,7 +18,7 @@ func (u *ui) drawNativePlaylistArt(g ctx, x, y, n int, covers []string) {
 	}
 	if len(covers) == 0 {
 		box(g, x, y, n, n, radiusLG, blendTheme(panel, coral, 15))
-		icon(g, x+(n-32)/2, y+(n-32)/2, 32, icons.AVQueueMusic, coral)
+		icon(g, x+(n-32)/2, y+(n-32)/2, 32, icons.ListMusic, coral)
 		return
 	}
 	if len(covers) == 1 {
@@ -39,7 +39,7 @@ func (u *ui) playlistsPanel(g ctx, x, y, w, h int) {
 	box(g, x, y, w, 82, radiusLG, surfaceRaised())
 	u.cardTitle(g, x+12, y+2, w-24, 29, "Una lista para cada momento")
 	u.inputField(g, x+12, y+34, w-146, 38, 12, &u.playlistName, "Nombre de la nueva playlist", typeBody)
-	if u.button(g, "createpl", x+w-122, y+34, 110, 38, icons.ContentAdd, "Crear", coral) {
+	if u.button(g, "createpl", x+w-122, y+34, 110, 38, icons.Plus, "Crear", coral) {
 		name := strings.TrimSpace(u.playlistName.Text())
 		if name == "" {
 			u.msg = "Escribe un nombre"
@@ -90,7 +90,7 @@ func (u *ui) drawNativePlaylistTile(g ctx, x, y, w, art int, pl Playlist) {
 	if deleting {
 		tone = surfaceRaised()
 	}
-	if u.button(g, "pl:"+pl.ID, x+10, y+art+59, w-110, 28, icons.NavigationChevronRight, label, tone) {
+	if u.button(g, "pl:"+pl.ID, x+10, y+art+59, w-110, 28, icons.ChevronRight, label, tone) {
 		if deleting {
 			u.confirmPlaylistDelete = false
 			u.msg = ""

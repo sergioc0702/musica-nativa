@@ -8,8 +8,8 @@ import (
 	"gioui.org/op/clip"
 	"gioui.org/op/paint"
 	"gioui.org/text"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
+	icons "musica-nativa/internal/lucideicons"
 	"strings"
 )
 
@@ -69,7 +69,7 @@ func (u *ui) drawNativeGroupTile(g ctx, x, y, w int, group nativeGroup, album bo
 		u.openNativeGroup(group, album)
 	}
 	p := d.Play.Add(image.Pt(x, y))
-	if u.button(g, id+":play", p.Min.X, p.Min.Y, p.Dx(), p.Dy(), icons.AVPlayArrow, "", coral, "Reproducir "+group.name) {
+	if u.button(g, id+":play", p.Min.X, p.Min.Y, p.Dx(), p.Dy(), icons.PlayFilled, "", coral, "Reproducir "+group.name) {
 		u.playNativeMix(group.tracks)
 	}
 }

@@ -7,8 +7,8 @@ import (
 	"gioui.org/layout"
 	"gioui.org/text"
 	"gioui.org/widget/material"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
+	icons "musica-nativa/internal/lucideicons"
 	"slices"
 )
 
@@ -57,7 +57,7 @@ func nativeEQPresetName(bands []float64) string {
 func (u *ui) equalizerPanel(g ctx, x, y, w, h int, p PlaybackState) {
 	current := nativeEQPresetName(p.Equalizer)
 	box(g, x, y, w, 64, radiusLG, panel)
-	icon(g, x+14, y+20, 24, icons.AVEqualizer, coral)
+	icon(g, x+14, y+20, 24, icons.SlidersHorizontal, coral)
 	u.cardTitle(g, x+50, y+6, max(1, w-300), 26, "Ecualizador")
 	state := "Desactivado"
 	label := "Activar"
@@ -86,7 +86,7 @@ func (u *ui) equalizerPanel(g ctx, x, y, w, h int, p PlaybackState) {
 	y0 := y
 	y += 76
 	u.cardTitle(g, x, y, w-110, 26, "Preajustes")
-	if u.button(g, "eq-return", x+w-102, y, 102, 28, icons.NavigationArrowBack, "Ajustes", ink{}) {
+	if u.button(g, "eq-return", x+w-102, y, 102, 28, icons.ArrowLeft, "Ajustes", ink{}) {
 		u.navigate("Ajustes")
 	}
 	y += 32

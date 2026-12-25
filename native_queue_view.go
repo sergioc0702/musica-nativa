@@ -4,7 +4,7 @@ package main
 
 import (
 	"fmt"
-	"golang.org/x/exp/shiny/materialdesign/icons"
+	icons "musica-nativa/internal/lucideicons"
 )
 
 func (s *LibraryService) nativeQueueViewState() (shuffle bool, at, total int) {
@@ -32,7 +32,7 @@ func nativeQueueHeaderTrack(rows []song, path string, at, total int) (song, int)
 
 func (u *ui) queuePanel(g ctx, x, y, w, h int, p PlaybackState) {
 	if len(u.queue) == 0 {
-		u.playbackEmpty(g, x, y, w, "Tu cola está vacía", "Reproduce una canción o añade una lista para comenzar.", icons.AVPlaylistPlay)
+		u.playbackEmpty(g, x, y, w, "Tu cola está vacía", "Reproduce una canción o añade una lista para comenzar.", icons.ListStart)
 		return
 	}
 	q := nativeQueueHeaderGeometry(w, h)
@@ -57,7 +57,7 @@ func (u *ui) queuePanel(g ctx, x, y, w, h int, p PlaybackState) {
 		u.playbackTrackCard(g, x, y, w, q.Card.Dy(), current, state, side)
 	} else {
 		box(g, x, y, w, q.Card.Dy(), radiusLG, panel)
-		icon(g, x+16, y+(q.Card.Dy()-30)/2, 30, icons.AVPlaylistPlay, coral)
+		icon(g, x+16, y+(q.Card.Dy()-30)/2, 30, icons.ListStart, coral)
 		u.cardTitle(g, x+58, y+4, w-74, 28, "En espera")
 		u.caption(g, x+58, y+32, w-74, 24, fmt.Sprintf("%d canciones en el orden actual", len(u.queue)), muted)
 	}
@@ -69,7 +69,7 @@ func (u *ui) queuePanel(g ctx, x, y, w, h int, p PlaybackState) {
 	labels := []string{"Reproducir", "Subir", "Bajar", "Quitar"}
 	ids := []string{"queue-play", "queue-up", "queue-down", "queue-remove"}
 	actions := []string{"play", "up", "down", "remove"}
-	glyphs := [][]byte{icons.AVPlayArrow, icons.NavigationArrowUpward, icons.NavigationArrowDownward, icons.ContentRemove}
+	glyphs := [][]byte{icons.PlayFilled, icons.ArrowUp, icons.ArrowDown, icons.Minus}
 	for i, label := range labels {
 		fill := surfaceRaised()
 		if i == 0 {
@@ -86,6 +86,6 @@ func (u *ui) queuePanel(g ctx, x, y, w, h int, p PlaybackState) {
 	if len(u.rows) > 0 {
 		u.table(g, x, y+q.Table.Min.Y, w, q.Table.Dy(), p)
 	} else {
-		u.playbackEmpty(g, x, y+q.Table.Min.Y, w, "Sin coincidencias", "Prueba otro término de búsqueda.", icons.ActionSearch)
+		u.playbackEmpty(g, x, y+q.Table.Min.Y, w, "Sin coincidencias", "Prueba otro término de búsqueda.", icons.Search)
 	}
 }

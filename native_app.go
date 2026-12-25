@@ -90,6 +90,10 @@ type ui struct {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--icon-license" {
+		fmt.Print(nativeIconLicense())
+		return
+	}
 	if nativeRunHelper(os.Args[1:]) {
 		return
 	}

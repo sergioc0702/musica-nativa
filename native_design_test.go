@@ -13,7 +13,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 	"gioui.org/widget/material"
-	"golang.org/x/exp/shiny/materialdesign/icons"
+	icons "musica-nativa/internal/lucideicons"
 )
 
 type paletteSnapshot struct{ bg, panel, fg, muted, coral, line, active ink }
@@ -233,7 +233,7 @@ func TestDesignWidgetsLayoutWithRealShaper(t *testing.T) {
 	if u.button(g, "design-narrow", 0, 0, 64, 38, nil, "Confirmar", line) {
 		t.Fatal("unexpected narrow click without pointer input")
 	}
-	if u.button(g, "design-icon-action", 0, 0, 154, 40, icons.ActionHome, "Inicio", coral) {
+	if u.button(g, "design-icon-action", 0, 0, 154, 40, icons.House, "Inicio", coral) {
 		t.Fatal("unexpected icon click without pointer input")
 	}
 

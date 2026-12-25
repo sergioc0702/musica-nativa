@@ -6,7 +6,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"fmt"
-	"golang.org/x/exp/shiny/materialdesign/icons"
+	icons "musica-nativa/internal/lucideicons"
 	"sort"
 	"time"
 )
@@ -50,10 +50,10 @@ func (u *ui) homeExtras(g ctx, x, y, w, h int) {
 		return
 	}
 	part := (w - 12) / 3
-	if u.button(g, "resume", x, y, part, 40, icons.AVPlayArrow, "Continuar", line) {
+	if u.button(g, "resume", x, y, part, 40, icons.PlayFilled, "Continuar", line) {
 		u.send(func(s *LibraryService) error { return s.ResumeListening() })
 	}
-	if u.button(g, "favmix", x+part+6, y, part, 40, icons.ActionFavorite, "Favoritas", line) {
+	if u.button(g, "favmix", x+part+6, y, part, 40, icons.HeartFilled, "Favoritas", line) {
 		var fav []song
 		for _, t := range u.library.Tracks {
 			if t.Favorite {
@@ -62,7 +62,7 @@ func (u *ui) homeExtras(g ctx, x, y, w, h int) {
 		}
 		u.playNativeMix(fav)
 	}
-	if u.button(g, "dailymix", x+2*(part+6), y, part, 40, icons.AVShuffle, "Mezcla del día", line) {
+	if u.button(g, "dailymix", x+2*(part+6), y, part, 40, icons.Shuffle, "Mezcla del día", line) {
 		u.playNativeMix(nativeDailyMix(u.library.Tracks, time.Now().Format("2006-01-02")))
 	}
 	if h < 120 {
@@ -77,7 +77,7 @@ func (u *ui) homeExtras(g ctx, x, y, w, h int) {
 	for i := 0; i < n; i++ {
 		if i < len(u.history.Recent) {
 			if t, ok := u.byID[u.history.Recent[i]]; ok {
-				if u.buttonLeading(g, fmt.Sprint("recent", i), x, y+32+i*40, half, 36, icons.AVPlayArrow, t.Title, line) {
+				if u.buttonLeading(g, fmt.Sprint("recent", i), x, y+32+i*40, half, 36, icons.PlayFilled, t.Title, line) {
 					id := t.ID
 					u.send(func(s *LibraryService) error { return s.PlayTrack(id) })
 				}
@@ -86,7 +86,7 @@ func (u *ui) homeExtras(g ctx, x, y, w, h int) {
 		if i < len(u.history.Top) {
 			p := u.history.Top[i]
 			if t, ok := u.byID[p.TrackID]; ok {
-				if u.buttonLeading(g, fmt.Sprint("top", i), x+half+20, y+32+i*40, half, 36, icons.AVPlayArrow, t.Title, line) {
+				if u.buttonLeading(g, fmt.Sprint("top", i), x+half+20, y+32+i*40, half, 36, icons.PlayFilled, t.Title, line) {
 					id := t.ID
 					u.send(func(s *LibraryService) error { return s.PlayTrack(id) })
 				}

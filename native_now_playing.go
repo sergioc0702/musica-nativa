@@ -4,8 +4,8 @@ package main
 
 import (
 	"fmt"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
+	icons "musica-nativa/internal/lucideicons"
 )
 
 func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur song, at int) {
@@ -30,7 +30,7 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 		u.artRounded(g, a.Min.X, a.Min.Y, a.Dx(), cur, nativeNowPlayingBucket(px(g, a.Dx())), radiusXL)
 	} else {
 		box(g, a.Min.X, a.Min.Y, a.Dx(), a.Dy(), radiusXL, surfaceRaised())
-		icon(g, a.Min.X+(a.Dx()-44)/2, a.Min.Y+(a.Dy()-44)/2, 44, icons.AVMusicVideo, muted)
+		icon(g, a.Min.X+(a.Dx()-44)/2, a.Min.Y+(a.Dy()-44)/2, 44, icons.Music2, muted)
 	}
 	m := n.Metadata
 	title, artist := cur.Title, cur.Artist
@@ -73,10 +73,10 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 	}
 	f := n.Footer
 	half := (f.Dx() - 8) / 2
-	if cur.ID != "" && u.button(g, "lyrics", f.Min.X, f.Min.Y, half, f.Dy(), icons.AVSubtitles, "Letras", line) {
+	if cur.ID != "" && u.button(g, "lyrics", f.Min.X, f.Min.Y, half, f.Dy(), icons.Captions, "Letras", line) {
 		u.openLyrics(cur.ID)
 	}
-	if u.button(g, "queue", f.Min.X+half+8, f.Min.Y, f.Dx()-half-8, f.Dy(), icons.AVQueueMusic, "Cola", line) {
+	if u.button(g, "queue", f.Min.X+half+8, f.Min.Y, f.Dx()-half-8, f.Dy(), icons.ListMusic, "Cola", line) {
 		u.navigate("Cola")
 	}
 }

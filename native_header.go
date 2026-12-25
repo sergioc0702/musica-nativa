@@ -3,8 +3,8 @@
 package main
 
 import (
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
+	icons "musica-nativa/internal/lucideicons"
 )
 
 func (u *ui) drawNativeHeader(g ctx, r image.Rectangle, rightVisible bool) {
@@ -16,10 +16,10 @@ func (u *ui) drawNativeHeader(g ctx, r image.Rectangle, rightVisible bool) {
 		searchColor = coral
 	}
 	u.inputField(g, s.Min.X, s.Min.Y, s.Dx(), s.Dy(), 56, &u.search, "Buscar en tu biblioteca", typeBody)
-	icon(g, s.Min.X+16, s.Min.Y+10, 22, icons.ActionSearch, searchColor)
+	icon(g, s.Min.X+16, s.Min.Y+10, 22, icons.Search, searchColor)
 	b := h.Clear
 	if u.search.Text() != "" {
-		if u.button(g, "search-clear", b.Min.X+18, b.Min.Y, 32, b.Dy(), icons.NavigationClose, "", ink{}, "Limpiar búsqueda") {
+		if u.button(g, "search-clear", b.Min.X+18, b.Min.Y, 32, b.Dy(), icons.X, "", ink{}, "Limpiar búsqueda") {
 			u.search.SetText("")
 		}
 	} else {
@@ -33,7 +33,7 @@ func (u *ui) drawNativeHeader(g ctx, r image.Rectangle, rightVisible bool) {
 		u.filter()
 	}
 	a := h.Import
-	if u.button(g, "add", a.Min.X, a.Min.Y, a.Dx(), a.Dy(), icons.ContentAdd, "Añadir música", coral) {
+	if u.button(g, "add", a.Min.X, a.Min.Y, a.Dx(), a.Dy(), icons.Plus, "Añadir música", coral) {
 		u.chooseFolder()
 	}
 	t := h.Toggle
@@ -41,7 +41,7 @@ func (u *ui) drawNativeHeader(g ctx, r image.Rectangle, rightVisible bool) {
 	if rightVisible {
 		fill = active
 	}
-	if u.button(g, "now-playing-toggle", t.Min.X, t.Min.Y, t.Dx(), t.Dy(), icons.AVAlbum, "", fill, "Mostrar u ocultar reproducción") {
+	if u.button(g, "now-playing-toggle", t.Min.X, t.Min.Y, t.Dx(), t.Dy(), icons.Disc3, "", fill, "Mostrar u ocultar reproducción") {
 		if rightVisible {
 			u.shell.rightMode = -1
 		} else {

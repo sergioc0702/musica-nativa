@@ -3,8 +3,8 @@
 package main
 
 import (
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
+	icons "musica-nativa/internal/lucideicons"
 )
 
 type nativeNavItem struct {
@@ -13,12 +13,12 @@ type nativeNavItem struct {
 }
 
 var nativeNavItems = []nativeNavItem{
-	{"Inicio", icons.ActionHome},
-	{"Canciones", icons.AVMusicVideo},
-	{"Álbumes", icons.AVAlbum},
-	{"Artistas", icons.AVMic},
-	{"Favoritos", icons.ActionFavoriteBorder},
-	{"Playlists", icons.AVQueueMusic},
+	{"Inicio", icons.House},
+	{"Canciones", icons.Music2},
+	{"Álbumes", icons.Disc3},
+	{"Artistas", icons.Mic},
+	{"Favoritos", icons.Heart},
+	{"Playlists", icons.ListMusic},
 }
 
 func nativeSidebarPage(page string, album bool) string {
@@ -43,17 +43,16 @@ func (u *ui) drawNativeSidebar(g ctx, r image.Rectangle, windowWidth int) {
 	if compact {
 		bx = r.Min.X + (r.Dx()-36)/2
 	}
-	box(g, bx, r.Min.Y+13, 36, 36, radiusLG, coral)
-	icon(g, bx+7, r.Min.Y+20, 22, icons.AVEqualizer, accentOn())
+	nativeDrawBrand(g, bx, r.Min.Y+13, 36)
 	if !compact {
 		u.text(g, bx+45, r.Min.Y+10, r.Dx()-65, 26, "Música", nativeTextStyle{Size: typeSubheading, Bold: true})
 		u.text(g, bx+45, r.Min.Y+36, r.Dx()-65, 17, "N A T I V A", nativeTextStyle{Size: typeMicro, Color: coral, Bold: true})
 	}
 	if windowWidth >= 1130 {
-		ic := icons.NavigationChevronLeft
+		ic := icons.ChevronLeft
 		label := "Contraer menú"
 		if compact {
-			ic = icons.NavigationChevronRight
+			ic = icons.ChevronRight
 			label = "Expandir menú"
 		}
 		x := r.Max.X - 33
@@ -79,7 +78,7 @@ func (u *ui) drawNativeSidebar(g ctx, r image.Rectangle, windowWidth int) {
 		y += 42
 	}
 	divider(g, r.Min.X+10, r.Max.Y-55, r.Dx()-20)
-	u.drawNativeNavRow(g, r, r.Max.Y-48, nativeNavItem{"Ajustes", icons.ActionSettings}, chosen, compact)
+	u.drawNativeNavRow(g, r, r.Max.Y-48, nativeNavItem{"Ajustes", icons.Settings}, chosen, compact)
 }
 func (u *ui) drawNativeNavRow(g ctx, r image.Rectangle, y int, item nativeNavItem, chosen string, compact bool) {
 	x, w := r.Min.X+6, r.Dx()-12

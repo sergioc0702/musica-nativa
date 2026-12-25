@@ -20,6 +20,7 @@ func (c *nativeWindowChrome) view(e app.ViewEvent, theme Theme) {
 	if win, ok := e.(app.Win32ViewEvent); ok {
 		if win.HWND != c.hwnd {
 			c.appliedHWND = 0
+			nativeApplyBrandIcon(win.HWND)
 		}
 		c.hwnd = win.HWND
 		c.sync(theme)

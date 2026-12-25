@@ -78,6 +78,7 @@ tasks:
     summary: Draws the Música Nativa app icon
     sources:
       - cmd/appicon/main.go
+      - build/branding/android-launcher.png
     generates:
       - build/appicon.png
     cmds:

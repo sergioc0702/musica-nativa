@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"gioui.org/text"
 	"gioui.org/widget/material"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
 	"math"
+	icons "musica-nativa/internal/lucideicons"
 )
 
 func nativeNowPlayingBucket(pixels int) int {
@@ -93,10 +93,10 @@ func (u *ui) drawPlayerTrack(g ctx, c nativePlayerLayout, p PlaybackState, cur s
 	if empty {
 		return
 	}
-	fav := icons.ActionFavoriteBorder
+	fav := icons.Heart
 	fill := ink{}
 	if cur.Favorite {
-		fav = icons.ActionFavorite
+		fav = icons.HeartFilled
 		fill = active
 	}
 	r = c.Favorite
@@ -108,23 +108,23 @@ func (u *ui) drawPlayerTransport(g ctx, c nativePlayerLayout, p PlaybackState) {
 	r := c.Transport
 	box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusPill, surfaceSunken())
 	mode := u.service.PlayMode()
-	play := icons.AVPlayArrow
+	play := icons.PlayFilled
 	if p.IsPlaying {
-		play = icons.AVPause
+		play = icons.PauseFilled
 	}
-	repeat := icons.AVRepeat
+	repeat := icons.Repeat
 	if mode.Repeat == RepeatOne {
-		repeat = icons.AVRepeatOne
+		repeat = icons.Repeat1
 	}
 	controls := [5]struct {
 		id, action, name string
 		ic               []byte
 		fill             ink
 	}{
-		{"player-shuffle", "shuffle", "Aleatorio", icons.AVShuffle, ink{}},
-		{"prev", "prev", "Anterior", icons.AVSkipPrevious, ink{}},
+		{"player-shuffle", "shuffle", "Aleatorio", icons.Shuffle, ink{}},
+		{"prev", "prev", "Anterior", icons.SkipBack, ink{}},
 		{"toggle", "toggle", "Reproducir o pausar", play, coral},
-		{"next", "next", "Siguiente", icons.AVSkipNext, ink{}},
+		{"next", "next", "Siguiente", icons.SkipForward, ink{}},
 		{"player-repeat", "repeat", "Repetir", repeat, ink{}},
 	}
 	if mode.Shuffle {
@@ -185,9 +185,9 @@ func (u *ui) drawPlayerTools(g ctx, c nativePlayerLayout, p PlaybackState) {
 		fill      ink
 		panel     int
 	}{
-		{"player-lyrics", "Letras", icons.AVSubtitles, u.floatTone(floatLyrics), floatLyrics},
-		{"player-queue", "Cola", icons.AVQueueMusic, u.floatTone(floatQueue), floatQueue},
-		{"player-eq", "Ecualizador", icons.AVEqualizer, eqFill, floatEQ},
+		{"player-lyrics", "Letras", icons.Captions, u.floatTone(floatLyrics), floatLyrics},
+		{"player-queue", "Cola", icons.ListMusic, u.floatTone(floatQueue), floatQueue},
+		{"player-eq", "Ecualizador", icons.SlidersHorizontal, eqFill, floatEQ},
 	} {
 		r := c.ToolButtons[i]
 		if u.button(g, t.id, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), t.ic, "", t.fill, t.label) {
@@ -200,9 +200,9 @@ func (u *ui) drawPlayerTools(g ctx, c nativePlayerLayout, p PlaybackState) {
 	// The mute control, slider and actual value read as a single control.
 	vol := c.Volume
 	box(g, vol.Min.X, vol.Min.Y, vol.Dx(), vol.Dy(), radiusPill, surfaceSunken())
-	ic := icons.AVVolumeUp
+	ic := icons.Volume2
 	if p.Volume == 0 {
-		ic = icons.AVVolumeOff
+		ic = icons.VolumeX
 	}
 	r := c.VolumeMute
 	if u.button(g, "player-mute", r.Min.X, r.Min.Y, r.Dx(), r.Dy(), ic, "", ink{}, "Silenciar o activar sonido") {

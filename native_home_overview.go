@@ -15,7 +15,7 @@ import (
 
 	"gioui.org/layout"
 	"gioui.org/widget/material"
-	"golang.org/x/exp/shiny/materialdesign/icons"
+	icons "musica-nativa/internal/lucideicons"
 )
 
 // Keep only visible shelves in the cached presentation model. Library data is
@@ -161,7 +161,7 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 	if m.songCount == 0 {
 		card(g, x, y, w, 164, radiusXL, surfaceRaised())
 		u.emptyState(g, x+spaceXL, y+14, w-2*spaceXL, "Tu música empieza aquí", "Añade las carpetas de tu biblioteca local.")
-		if u.button(g, "empty-add", x+spaceXL, y+106, min(w-40, 200), 38, icons.ContentAdd, "Añadir música", coral) {
+		if u.button(g, "empty-add", x+spaceXL, y+106, min(w-40, 200), 38, icons.Plus, "Añadir música", coral) {
 			u.chooseFolder()
 		}
 		return
@@ -260,10 +260,10 @@ func (u *ui) homeHero(g ctx, r image.Rectangle, p PlaybackState, cur song, m *na
 	}
 	u.text(g, x, r.Min.Y+41, tw, 68, title, nativeTextStyle{Size: size, Bold: true, Lines: 2})
 	u.text(g, x, r.Min.Y+107, tw, 37, detail, nativeTextStyle{Size: typeUI, Color: fg, Lines: 2})
-	label, ic := "Continuar", icons.AVPlayArrow
+	label, ic := "Continuar", icons.PlayFilled
 	if p.IsPlaying {
 		label = "Pausar"
-		ic = icons.AVPause
+		ic = icons.PauseFilled
 	}
 	if u.button(g, "resume", x, r.Max.Y-58, min(tw, 176), 42, ic, label, coral) {
 		if p.Path != "" {
@@ -282,10 +282,10 @@ func (u *ui) drawNativeHomeStats(g ctx, r image.Rectangle, m *nativeHomeOverview
 		label, value string
 		icon         []byte
 	}{
-		{"Canciones", fmt.Sprint(m.songCount), icons.AVMusicVideo},
-		{"Álbumes", fmt.Sprint(m.albumCount), icons.AVAlbum},
-		{"Artistas", fmt.Sprint(m.artistCount), icons.AVMic},
-		{"Duración", fmt.Sprintf("%d h %02d min", m.seconds/3600, m.seconds%3600/60), icons.ActionHistory},
+		{"Canciones", fmt.Sprint(m.songCount), icons.Music2},
+		{"Álbumes", fmt.Sprint(m.albumCount), icons.Disc3},
+		{"Artistas", fmt.Sprint(m.artistCount), icons.Mic},
+		{"Duración", fmt.Sprintf("%d h %02d min", m.seconds/3600, m.seconds%3600/60), icons.History},
 	}
 	for i, v := range values {
 		y := r.Min.Y + 48 + i*40
@@ -300,9 +300,9 @@ func (u *ui) homeMixes(g ctx, w int, m *nativeHomeOverview) int {
 		ic             []byte
 		tracks         []song
 	}{
-		{"allmix", "Toda tu música", "Aleatorio", icons.AVShuffle, m.all},
-		{"favmix", "Tus favoritas", fmt.Sprintf("%d canciones", len(m.favorites)), icons.ActionFavorite, m.favorites},
-		{"dailymix", "Mezcla del día", "Una selección para ti", icons.AVPlayArrow, m.daily},
+		{"allmix", "Toda tu música", "Aleatorio", icons.Shuffle, m.all},
+		{"favmix", "Tus favoritas", fmt.Sprintf("%d canciones", len(m.favorites)), icons.HeartFilled, m.favorites},
+		{"dailymix", "Mezcla del día", "Una selección para ti", icons.PlayFilled, m.daily},
 	}
 	geo := nativeHomeMixGeometry(w)
 	u.sectionTitle(g, 0, 0, w, 30, "Elige tu momento")

@@ -7,21 +7,21 @@ import (
 	"gioui.org/op"
 	"gioui.org/text"
 	"gioui.org/widget/material"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
+	icons "musica-nativa/internal/lucideicons"
 	"path/filepath"
 )
 
 func (u *ui) folderPanel(g ctx, x, y, w, h int) {
 	cells := nativeActionCells(image.Rect(x, y, x+w, y+38), 3, 8)
-	if u.playbackAction(g, "folders-return", cells[0], icons.NavigationArrowBack, "Ajustes", line) {
+	if u.playbackAction(g, "folders-return", cells[0], icons.ArrowLeft, "Ajustes", line) {
 		u.navigate("Ajustes")
 		return
 	}
-	if u.playbackAction(g, "folders-add", cells[1], icons.ContentAdd, "Añadir carpeta", coral) {
+	if u.playbackAction(g, "folders-add", cells[1], icons.Plus, "Añadir carpeta", coral) {
 		u.chooseFolder()
 	}
-	if u.playbackAction(g, "folders-refresh", cells[2], icons.NavigationRefresh, "Actualizar", surfaceRaised()) {
+	if u.playbackAction(g, "folders-refresh", cells[2], icons.RefreshCw, "Actualizar", surfaceRaised()) {
 		u.send(func(s *LibraryService) error { s.RefreshLibrary(); return nil })
 	}
 	u.caption(g, x, y+43, w, 28, "Quitar una carpeta retira sus pistas del catálogo, nunca borra archivos.", muted)
@@ -40,7 +40,7 @@ func (u *ui) folderPanel(g ctx, x, y, w, h int) {
 			}
 			box(g, 0, 0, width, 74, radiusLG, fill)
 			box(g, 12, 18, 38, 38, radiusMD, blendTheme(panel, coral, 12))
-			icon(g, 19, 25, 24, icons.FileFolderOpen, coral)
+			icon(g, 19, 25, 24, icons.FolderOpen, coral)
 			textW := width - 190
 			if confirm {
 				textW = width - 294
@@ -57,7 +57,7 @@ func (u *ui) folderPanel(g ctx, x, y, w, h int) {
 					u.removeNativeFolder(path)
 				}
 			} else {
-				if u.button(g, "folder-remove:"+path, width-112, 19, 100, 36, icons.ContentRemove, "Quitar", line) {
+				if u.button(g, "folder-remove:"+path, width-112, 19, 100, 36, icons.Minus, "Quitar", line) {
 					u.removeNativeFolder(path)
 					u.msg = "Confirma retirar esta carpeta del catálogo."
 					g.Execute(op.InvalidateCmd{})
@@ -90,7 +90,7 @@ var nativeShortcuts = []nativeShortcutEntry{
 }
 
 func (u *ui) shortcutsPanel(g ctx, x, y, w, h int) {
-	if u.button(g, "shortcuts-return", x, y, 112, 36, icons.NavigationArrowBack, "Ajustes", line) {
+	if u.button(g, "shortcuts-return", x, y, 112, 36, icons.ArrowLeft, "Ajustes", line) {
 		u.navigate("Ajustes")
 		return
 	}
@@ -131,11 +131,11 @@ func nativeScanPhase(p ScanProgress) string {
 	}
 }
 func (u *ui) diagnosticPanel(g ctx, x, y, w, h int, p PlaybackState) {
-	if u.button(g, "diagnostic-return", x, y, 112, 36, icons.NavigationArrowBack, "Ajustes", line) {
+	if u.button(g, "diagnostic-return", x, y, 112, 36, icons.ArrowLeft, "Ajustes", line) {
 		u.navigate("Ajustes")
 		return
 	}
-	if u.button(g, "diagnostic-refresh", x+w-186, y, 186, 36, icons.NavigationRefresh, "Escanear biblioteca", coral) {
+	if u.button(g, "diagnostic-refresh", x+w-186, y, 186, 36, icons.RefreshCw, "Escanear biblioteca", coral) {
 		u.send(func(s *LibraryService) error { s.RefreshLibrary(); return nil })
 	}
 	u.caption(g, x+126, y, w-324, 36, "Gio "+appVersion+" · Windows x64", muted)
@@ -183,7 +183,7 @@ func (u *ui) diagnosticPanel(g ctx, x, y, w, h int, p PlaybackState) {
 				msg = scan.Issues[i]
 			}
 			box(g, 0, 0, width, 52, radiusMD, blendTheme(panel, coral, 6))
-			icon(g, 10, 15, 20, icons.AlertWarning, coral)
+			icon(g, 10, 15, 20, icons.TriangleAlert, coral)
 			u.text(g, 42, 4, width-54, 44, msg, nativeTextStyle{Size: typeUI, Lines: 2, Color: fg})
 			return dim{Size: image.Pt(px(g, width), px(g, 58))}
 		})
