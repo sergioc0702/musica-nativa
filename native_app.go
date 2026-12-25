@@ -30,6 +30,11 @@ type ui struct {
 	folderRemove                     string
 	extraList                        widget.List
 	history                          ListeningHistory
+	homeData                         *nativeHomeOverview
+	homeDirty                        bool
+	homeDay                          string
+	homeSeed                         int
+	homeList                         widget.List
 	scanProgress                     ScanProgress
 	all, rows, queue                 []song
 	byID                             map[string]song
@@ -167,8 +172,10 @@ func (u *ui) drain() {
 			u.scanProgress = scan
 		case h := <-u.historyUpdates:
 			u.history = h
+			u.homeDirty = true
 		case a := <-u.states:
 			u.library = a
+			u.homeDirty = true
 			u.libraryLoaded = true
 			u.refreshNativeThemePalette()
 			u.nativeUpdateReady = true
@@ -239,6 +246,7 @@ func (u *ui) drain() {
 func (u *ui) navigate(page string) {
 	u.msg = ""
 	if u.page != page {
+		u.homeList.ScrollTo(0)
 		u.confirmPlaylistDelete = false
 		u.folderRemove = ""
 		u.extraList.ScrollTo(0)

@@ -8,6 +8,7 @@ import (
 	"gioui.org/text"
 	"gioui.org/widget/material"
 	"golang.org/x/exp/shiny/materialdesign/icons"
+	"time"
 )
 
 func (u *ui) draw(g ctx) PlaybackState {
@@ -110,6 +111,9 @@ func (u *ui) draw(g ctx) PlaybackState {
 		u.chooseFolder()
 	}
 	heading := u.page
+	if u.page == "Inicio" {
+		heading = nativeGreeting(time.Now())
+	}
 	if u.page == "Grupo" {
 		heading = u.groupName
 	}
@@ -123,6 +127,10 @@ func (u *ui) draw(g ctx) PlaybackState {
 	}
 	u.pageTitle(g, x, 67, cw, 43, heading)
 	info := fmt.Sprintf("%d canciones", len(u.rows))
+	if u.page == "Inicio" {
+		m := u.nativeHomeModel(time.Now())
+		info = fmt.Sprintf("%d canciones · %d álbumes · %d artistas · %d h %d min", m.songCount, m.albumCount, m.artistCount, m.seconds/3600, (m.seconds%3600)/60)
+	}
 	if u.page == "Álbumes" || u.page == "Artistas" {
 		info = fmt.Sprintf("%d %s", len(u.groups), u.page)
 	}
@@ -136,7 +144,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 		info = u.msg
 	}
 	u.text(g, x, 108, cw, 24, info, nativeTextStyle{Size: typeUI, Color: muted})
-	if len(u.rows) > 0 && u.page != "Cola" {
+	if len(u.rows) > 0 && u.page != "Cola" && u.page != "Inicio" {
 		if u.button(g, "playall", x, 143, 180, 38, icons.AVPlayArrow, "Reproducir todo", coral) {
 			u.play(0)
 		}
@@ -195,29 +203,8 @@ func (u *ui) draw(g ctx) PlaybackState {
 		if len(u.rows) > 0 {
 			u.table(g, x, 228, cw, bottom-228, p)
 		}
-	} else if u.page == "Inicio" && len(u.rows) > 0 {
-		u.sectionTitle(g, x, 200, cw, 35, "En tu biblioteca")
-		n := min(16, max(3, cw/155))
-		size := min((cw-14*(n-1))/n, bottom-297)
-		seen := map[string]bool{}
-		i := 0
-		for j, t := range u.rows {
-			if seen[t.Album] {
-				continue
-			}
-			seen[t.Album] = true
-			xx := x + i*(size+14)
-			u.artSize(g, xx, 248, size, t, 256)
-			u.text(g, xx, 250+size, size, 29, t.Album, nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
-			if u.button(g, fmt.Sprint("album", i), xx, 248, size, size, nil, "", ink{}, t.Album) {
-				u.play(j)
-			}
-			i++
-			if i == n {
-				break
-			}
-		}
-		u.homeExtras(g, x, 250+size+38, cw, bottom-(250+size+38))
+	} else if u.page == "Inicio" {
+		u.homeOverview(g, x, 143, cw, bottom-143, p, cur)
 	} else if len(u.rows) > 0 {
 		u.table(g, x, 195, cw, bottom-195, p)
 	} else if (u.page == "Inicio" || u.page == "Canciones") && len(u.library.Tracks) == 0 {
