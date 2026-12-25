@@ -46,12 +46,24 @@ type nativeNowPlayingLayout struct{ Heading, Artwork, Metadata, Actions, Upcomin
 func nativeNowPlayingGeometry(r image.Rectangle) nativeNowPlayingLayout {
 	x, end := r.Min.X+14, r.Max.X-14
 	heading := image.Rect(x, r.Min.Y+8, end, r.Min.Y+42)
-	size := min(end-x-6, max(72, r.Dy()-320))
+	// Preserve room for metadata, contextual actions and at least one queue row.
+	size := min(232, end-x-6, max(64, r.Dy()-345))
 	ax := x + (end-x-size)/2
-	art := image.Rect(ax, heading.Max.Y+10, ax+size, heading.Max.Y+10+size)
-	metadata := image.Rect(x, art.Max.Y+10, end, art.Max.Y+72)
-	actions := image.Rect(x, metadata.Max.Y+4, end, metadata.Max.Y+42)
-	footer := image.Rect(x, r.Max.Y-46, end, r.Max.Y-10)
-	upcoming := image.Rect(x, actions.Max.Y+10, end, max(actions.Max.Y+10, footer.Min.Y-8))
+	art := image.Rect(ax, heading.Max.Y+8, ax+size, heading.Max.Y+8+size)
+	metadata := image.Rect(x, art.Max.Y+8, end, art.Max.Y+96)
+	actions := image.Rect(x, metadata.Max.Y+6, end, metadata.Max.Y+52)
+	footer := image.Rect(x, actions.Max.Y+7, end, actions.Max.Y+43)
+	upcoming := image.Rect(x, footer.Max.Y+10, end, max(footer.Max.Y+10, r.Max.Y-10))
 	return nativeNowPlayingLayout{heading, art, metadata, actions, upcoming, footer}
+}
+
+func nativeNowPlayingActionCells(r image.Rectangle) [3]image.Rectangle {
+	var cells [3]image.Rectangle
+	const gap = 6
+	usable := max(0, r.Dx()-2*gap)
+	for i := range cells {
+		x := r.Min.X + i*usable/3 + i*gap
+		cells[i] = image.Rect(x, r.Min.Y, r.Min.X+(i+1)*usable/3+i*gap, r.Max.Y)
+	}
+	return cells
 }

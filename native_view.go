@@ -51,13 +51,11 @@ func (u *ui) nativePlaybackSnapshot() (PlaybackState, song, int) {
 	}
 	var cur song
 	at := -1
-	for i, t := range u.queue {
-		if t.Path == p.Path {
-			cur = t
-			at = i
-			break
-		}
+	if p.Path != "" {
+		_, queueAt, total := u.service.nativeQueueViewState()
+		cur, at = nativeQueueHeaderTrack(u.queue, p.Path, queueAt, total)
 	}
+
 	if cur.ID == "" && p.Path != "" {
 		for _, t := range u.library.Tracks {
 			if t.Path == p.Path {

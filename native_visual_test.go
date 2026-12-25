@@ -301,6 +301,17 @@ func TestNativeVisualFixture(t *testing.T) {
 			player.path = ""
 			u.navigate("Inicio")
 			render("bloque1-en-espera")
+			oldIDs, oldAt := svc.queueSnapshot()
+			svc.SetQueue(nil, 0)
+			u.queueDirty = true
+			player.playing = false
+			u.library.ActiveTheme = auroraDesktopThemeID
+			u.refreshNativeThemePalette()
+			u.navigate("Canciones")
+			render("Panel-seleccionada-cola-vacia")
+			svc.SetQueue(oldIDs, oldAt)
+			u.queueDirty = true
+			u.navigate("Inicio")
 			player.path = u.library.Tracks[0].Path
 			player.playing = true
 			u.library.ActiveTheme = auroraDesktopThemeID

@@ -99,3 +99,44 @@ func TestNativeHeaderClearResetsFilter(t *testing.T) {
 		t.Fatalf("clear failed: query=%q rows=%d", u.query, len(u.rows))
 	}
 }
+
+func TestNativeNowPlayingContextLayout(t *testing.T) {
+	for _, r := range []image.Rectangle{image.Rect(700, 8, 910, 450), image.Rect(900, 8, 1234, 710), image.Rect(1200, 8, 1534, 818)} {
+		n := nativeNowPlayingGeometry(r)
+		if n.Artwork.Dx() > 232 || n.Upcoming.Dy() < 76 || n.Footer.Max.Y > n.Upcoming.Min.Y || n.Metadata.Overlaps(n.Artwork) {
+			t.Fatalf("unbalanced panel %+v", n)
+		}
+		cells := nativeNowPlayingActionCells(n.Actions)
+		for i, c := range cells {
+			if !c.In(n.Actions) || c.Dx() < 48 {
+				t.Fatalf("action outside panel %+v", c)
+			}
+			for _, prev := range cells[:i] {
+				if c.Overlaps(prev) {
+					t.Fatal("action overlap")
+				}
+			}
+		}
+	}
+}
+func TestNativeNowPlayingStatusAndQueueContext(t *testing.T) {
+	t1 := song{ID: "a", Path: "a.wav", Available: true}
+	if got := nativeNowPlayingStatus(PlaybackState{}, t1); got != "Seleccionada" {
+		t.Fatal(got)
+	}
+	if got := nativeNowPlayingStatus(PlaybackState{Path: "a.wav", IsPlaying: true}, t1); got != "Sonando" {
+		t.Fatal(got)
+	}
+	if got := nativeNowPlayingStatus(PlaybackState{Path: "a.wav"}, t1); got != "En pausa" {
+		t.Fatal(got)
+	}
+	if got := nativeNowPlayingStatus(PlaybackState{}, song{}); got != "En espera" {
+		t.Fatal(got)
+	}
+	if start, title := nativeNowPlayingQueueStart(3, 5, true); start != 4 || title != "A continuación" {
+		t.Fatal(start, title)
+	}
+	if start, title := nativeNowPlayingQueueStart(-1, 5, false); start != 0 || title != "En cola" {
+		t.Fatal(start, title)
+	}
+}

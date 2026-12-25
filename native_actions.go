@@ -4,7 +4,6 @@ package main
 
 import (
 	"image"
-	icons "musica-nativa/internal/lucideicons"
 	"strings"
 )
 
@@ -50,35 +49,6 @@ func (u *ui) removeSelectedFromPlaylist() {
 	}
 	id, track := u.playlistID, u.rows[u.selected].ID
 	u.changeLibrary(func(s *LibraryService) error { return s.RemoveTrackFromPlaylist(id, track) })
-}
-func (u *ui) trackActions(g ctx, x, y, w int, t song) {
-	iconFav := icons.Heart
-	if t.Favorite {
-		iconFav = icons.HeartFilled
-	}
-	if u.button(g, "heart", x, y, 38, 35, iconFav, "", line) {
-		u.toggleNativeFavorite(t.ID)
-	}
-	if u.button(g, "addqueue", x+44, y, 38, 35, icons.ListMusic, "", line) {
-		id := t.ID
-		u.send(func(s *LibraryService) error { return s.AddToQueue(id) })
-	}
-	if u.button(g, "addtoplaylist", x+88, y, 38, 35, icons.ListPlus, "", line) {
-		u.playlistPendingTrack = t.ID
-		u.navigate("Playlists")
-	}
-	mode := u.service.PlayMode().Repeat
-	fill := line
-	ic := icons.Repeat
-	if mode != RepeatOff {
-		fill = active
-	}
-	if mode == RepeatOne {
-		ic = icons.Repeat1
-	}
-	if w >= 171 && u.button(g, "repeat", x+132, y, 38, 35, ic, "", fill) {
-		u.control("repeat", 0)
-	}
 }
 func imagePoint(x, y int) (p image.Point) { p.X = x; p.Y = y; return }
 
