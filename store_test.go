@@ -77,7 +77,7 @@ func TestStorePersistsTracksFavoritesPlaylistsAndThemes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(themes) != 4 || themes[3].ID != custom.ID || themes[3].Accent != custom.Accent {
+	if len(themes) != len(builtInThemes())+1 || themes[len(themes)-1].ID != custom.ID || themes[len(themes)-1].Accent != custom.Accent {
 		t.Fatalf("theme did not persist: %+v", themes)
 	}
 	active, err := store.Preference(ctx, "activeTheme", "")
@@ -334,7 +334,7 @@ func TestThemeBackgroundIsServedAsArtworkAndKeptOnResave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if twin.ID == saved.ID || len(themes) != 5 {
+	if twin.ID == saved.ID || len(themes) != len(builtInThemes())+2 {
 		t.Fatalf("same-name theme replaced the first one: twin %q, first %q, %d themes", twin.ID, saved.ID, len(themes))
 	}
 
@@ -369,8 +369,8 @@ func TestDeleteThemeRemovesCustomThemeAndCleansUp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(themes) != 3 {
-		t.Fatalf("themes after delete = %d; want the 3 included ones", len(themes))
+	if len(themes) != len(builtInThemes()) {
+		t.Fatalf("themes after delete = %d; want all included ones", len(themes))
 	}
 	active, err := store.Preference(ctx, "activeTheme", "")
 	if err != nil {
@@ -606,5 +606,49 @@ func createLegacyDatabase(t *testing.T, path string, inserts ...string) {
 		if _, err := db.Exec(statement); err != nil {
 			t.Fatalf("%v\n%s", err, statement)
 		}
+	}
+}
+
+// The desktop-inspired built-in must be separate from the existing green
+// palette and must not silently overwrite a person's saved theme.
+func TestAuroraDesktopPresetAndMigration(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "library.db")
+	s, err := OpenStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	themes, err := s.Themes(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]Theme{}
+	for _, th := range themes {
+		seen[th.ID] = th
+	}
+	newTheme, ok := seen["aurora-desktop"]
+	if !ok || !newTheme.BuiltIn || newTheme.Accent != "#f4bfea" || newTheme.Text != "#f6efff" {
+		t.Fatalf("desktop preset missing: %+v", newTheme)
+	}
+	if seen["aurora"].Accent != "#7fd1a0" {
+		t.Fatal("green palette was overwritten")
+	}
+	if active, _ := s.Preference(ctx, "activeTheme", ""); active != "aurora-desktop" {
+		t.Fatalf("fresh theme %q", active)
+	}
+	if err = s.SetPreference(ctx, "activeTheme", "cobalto"); err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	s, err = OpenStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if active, _ := s.Preference(ctx, "activeTheme", ""); active != "cobalto" {
+		t.Fatal("existing theme choice changed")
+	}
+	if err = s.DeleteTheme(ctx, "aurora-desktop"); err == nil {
+		t.Fatal("built-in deletable")
 	}
 }

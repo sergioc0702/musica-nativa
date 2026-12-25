@@ -106,7 +106,7 @@ func (s *Store) migrate(ctx context.Context) error {
 			track_id TEXT PRIMARY KEY, source TEXT NOT NULL, text TEXT NOT NULL DEFAULT '',
 			instrumental INTEGER NOT NULL DEFAULT 0, checked_unix INTEGER NOT NULL DEFAULT 0
 		)`,
-		`INSERT OR IGNORE INTO preferences(key, value) VALUES ('activeTheme', 'nocturno')`,
+		`INSERT OR IGNORE INTO preferences(key, value) VALUES ('activeTheme', 'aurora-desktop')`,
 		`INSERT OR IGNORE INTO preferences(key, value) VALUES ('volume', '72')`,
 		`INSERT OR IGNORE INTO preferences(key, value) VALUES ('outputMode', 'shared')`,
 		`INSERT OR IGNORE INTO preferences(key, value) VALUES ('equalizerEnabled', 'false')`,
@@ -212,11 +212,18 @@ func (s *Store) moveInlineImages(ctx context.Context) error {
 	return nil
 }
 
+const auroraDesktopThemeID = "aurora-desktop"
+
+func auroraDesktopTheme() Theme {
+	return Theme{ID: auroraDesktopThemeID, Name: "Aurora escritorio", Background: "#151728", Surface: "#29233c", Text: "#f6efff", Muted: "#d0cde8", Accent: "#f4bfea", BuiltIn: true}
+}
+
 func builtInThemes() []Theme {
 	return []Theme{
 		{ID: "nocturno", Name: "Nocturno", Background: "#121214", Accent: "#ff7a59", Surface: "#1d1d21", Text: "#f4f4f6", Muted: "#a1a1aa", BuiltIn: true},
-		{ID: "aurora", Name: "Aurora", Background: "#111413", Accent: "#7fd1a0", Surface: "#1b201d", Text: "#eef3ef", Muted: "#9aa79f", BuiltIn: true},
+		{ID: "aurora", Name: "Aurora verde", Background: "#111413", Accent: "#7fd1a0", Surface: "#1b201d", Text: "#eef3ef", Muted: "#9aa79f", BuiltIn: true},
 		{ID: "cobalto", Name: "Cobalto", Background: "#101218", Accent: "#7aa2ff", Surface: "#1a1d25", Text: "#f0f2f7", Muted: "#9aa1b2", BuiltIn: true},
+		auroraDesktopTheme(),
 	}
 }
 

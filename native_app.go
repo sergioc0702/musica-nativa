@@ -85,6 +85,7 @@ type ui struct {
 	groups                           []nativeGroup
 	groupList                        widget.List
 	themeUI                          nativeThemeUI
+	auroraChrome                     bool
 }
 
 func main() {
@@ -169,7 +170,7 @@ func main() {
 				frames++
 				if cmd != "" {
 					uv := nativeUpdateUI.snapshot()
-					json.NewEncoder(os.Stdout).Encode([]any{cmd, len(u.rows), u.list.Position.First, u.list.Position.Count, u.selected, p.Path, p.IsPlaying, p.PositionMs, p.Volume, u.msg, len(u.queue), e.Size, frames, u.page, u.query, len(u.library.Tracks), p.EqualizerOn, p.Equalizer, nativeTrackIDs(u.queue), u.scanProgress.Phase, u.shell.order(), u.shell.collapsed, u.shell.rightMode, u.shell.panels[floatLyrics].lyricLoaded, uv.Phase, uv.Version, uv.Status, uv.Busy})
+					json.NewEncoder(os.Stdout).Encode([]any{cmd, len(u.rows), u.list.Position.First, u.list.Position.Count, u.selected, p.Path, p.IsPlaying, p.PositionMs, p.Volume, u.msg, len(u.queue), e.Size, frames, u.page, u.query, len(u.library.Tracks), p.EqualizerOn, p.Equalizer, nativeTrackIDs(u.queue), u.scanProgress.Phase, u.shell.order(), u.shell.collapsed, u.shell.rightMode, u.shell.panels[floatLyrics].lyricLoaded, uv.Phase, uv.Version, uv.Status, uv.Busy, u.library.ActiveTheme, u.auroraChrome})
 				}
 			}
 		}

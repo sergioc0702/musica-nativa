@@ -37,7 +37,7 @@ func nativeSidebarPage(page string, album bool) string {
 	}
 }
 func (u *ui) drawNativeSidebar(g ctx, r image.Rectangle, windowWidth int) {
-	box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusXL, panel)
+	u.drawThemeChrome(g, r, panel, false)
 	compact := r.Dx() < 100
 	bx := r.Min.X + 12
 	if compact {

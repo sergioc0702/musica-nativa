@@ -247,7 +247,7 @@ func (u *ui) homeHero(g ctx, r image.Rectangle, p PlaybackState, cur song, m *na
 	if track.ID == "" && len(m.daily) > 0 {
 		track = m.daily[0]
 	}
-	nativeLibraryGradient(g, r, u.nativeLibraryTint(track), panel)
+	u.drawThemeHero(g, r, u.nativeLibraryTint(track))
 	n := min(r.Dy()-32, max(100, r.Dx()/3))
 	artX := r.Max.X - n - 16
 	u.artRounded(g, artX, r.Min.Y+(r.Dy()-n)/2, n, track, 256, radiusXL)

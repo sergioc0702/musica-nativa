@@ -160,7 +160,7 @@ func (u *ui) drawNativeCollectionDetail(g ctx, x, w, bottom int, p PlaybackState
 	if playlist && len(covers) > 0 {
 		tint = u.nativeLibraryTint(song{CoverID: covers[0]})
 	}
-	nativeLibraryGradient(g, hero, tint, panel)
+	u.drawThemeHero(g, hero, tint)
 	a := geo.Art.Add(image.Pt(x, y))
 	if playlist {
 		u.drawNativePlaylistArt(g, a.Min.X, a.Min.Y, a.Dx(), covers)

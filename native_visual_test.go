@@ -52,7 +52,7 @@ func TestNativeVisualFixture(t *testing.T) {
 			u.library.Themes = append(u.library.Themes, custom)
 			u.library.OutputDevices = []AudioDevice{{ID: "synthetic", Name: "Altavoces de prueba", Default: true}}
 			u.scanProgress = ScanProgress{Phase: "done", Discovered: 32, Total: 32, Message: "Escaneo sintético finalizado", Issues: []string{"Aviso de ejemplo: archivo de prueba no disponible."}}
-			u.library.ActiveTheme = u.library.Themes[0].ID
+			u.library.ActiveTheme = auroraDesktopThemeID
 			u.refreshNativeThemePalette()
 			u.themeUI.init()
 			u.search.SingleLine = true
@@ -247,9 +247,9 @@ func TestNativeVisualFixture(t *testing.T) {
 			render("bloque1-en-espera")
 			player.path = u.library.Tracks[0].Path
 			player.playing = true
-			u.library.ActiveTheme = "nocturno"
+			u.library.ActiveTheme = auroraDesktopThemeID
 			u.refreshNativeThemePalette()
-			u.openNativeTheme(newNativeThemeDraft())
+			u.openNativeTheme(duplicateNativeTheme(auroraDesktopTheme()))
 			render("Editar-tema")
 			u.themeUI.editorList.ScrollTo(2)
 			render("Editar-tema-colores")

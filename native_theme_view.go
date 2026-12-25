@@ -15,7 +15,11 @@ import (
 // background texture is kept for inactive themes.
 func (u *ui) drawNativeThemeSample(g ctx, r image.Rectangle, t Theme, backdrop func(image.Rectangle) bool) {
 	b, s, f, m, a := nativeThemePalette(t)
-	box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusMD, b)
+	if nativeUsesAurora(t) {
+		nativeDrawAuroraGradient(g, r, radiusMD, true, nativeAuroraBackdrop)
+	} else {
+		box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusMD, b)
+	}
 	if backdrop != nil && backdrop(r) {
 		shade := b
 		shade.A = 155
@@ -45,7 +49,11 @@ func (u *ui) drawNativeThemeSample(g ctx, r image.Rectangle, t Theme, backdrop f
 	box(g, mainX+5, r.Min.Y+inset+5, mainW/2, 5, radiusXS, m)
 	cardY := r.Min.Y + 28
 	cardH := r.Max.Y - cardY - 26
-	box(g, mainX, cardY, mainW, cardH, radiusSM, s)
+	if nativeUsesAurora(t) {
+		nativeDrawAuroraGradient(g, image.Rect(mainX, cardY, mainX+mainW, cardY+cardH), radiusSM, true, nativeAuroraHero)
+	} else {
+		box(g, mainX, cardY, mainW, cardH, radiusSM, s)
+	}
 	u.text(g, mainX+8, cardY+3, max(1, mainW-16), 26, "Tu música", nativeTextStyle{Size: typeUI, Color: f, Bold: true})
 	box(g, mainX+8, cardY+cardH-14, min(54, mainW-16), 8, radiusXS, a)
 	art := min(cardH-16, mainW/4)

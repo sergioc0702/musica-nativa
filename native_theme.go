@@ -226,6 +226,7 @@ func nativeThemePalette(t Theme) (background, surface, text, subtle, accent ink)
 func (u *ui) refreshNativeThemePalette() {
 	t := u.activeNativeTheme()
 	bg, panel, fg, muted, coral = nativeThemePalette(t)
+	u.auroraChrome = nativeUsesAurora(t)
 	line = blendTheme(panel, fg, 10)
 	active = blendTheme(panel, coral, 30)
 	if u.th != nil {
@@ -244,6 +245,9 @@ func (u *ui) refreshNativeThemePalette() {
 
 func (u *ui) drawNativeThemeBackground(g ctx, x, y, w, h int) {
 	id := nativeThemeImageID(u.activeNativeTheme().BackgroundImage)
+	if u.auroraChrome {
+		nativeDrawAuroraGradient(g, image.Rect(x, y, x+w, y+h), 0, true, nativeAuroraBackdrop)
+	}
 	if u.drawThemeStoredImage(g, x, y, w, h, id, nativeThemeBackgroundSize) {
 		// Keep text legible while leaving a visible backdrop on the center pane.
 		shade := bg

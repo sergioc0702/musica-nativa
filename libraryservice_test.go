@@ -230,8 +230,8 @@ func TestDeleteThemeReportsRemainingThemesAndActiveTheme(t *testing.T) {
 			t.Fatalf("deleted theme is still listed: %+v", result.Themes)
 		}
 	}
-	if len(result.Themes) != 3 {
-		t.Fatalf("remaining themes = %d; want 3", len(result.Themes))
+	if len(result.Themes) != len(builtInThemes()) {
+		t.Fatalf("remaining themes = %d; want all included themes", len(result.Themes))
 	}
 	if _, err := service.DeleteTheme("nocturno"); err == nil {
 		t.Fatal("expected deleting an included theme to fail")

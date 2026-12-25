@@ -37,7 +37,12 @@ func (u *ui) drawFloating(g ctx, w, h int, p PlaybackState, cur song) {
 		r := f.rect
 		x, y, ww, hh := r.Min.X, r.Min.Y, r.Dx(), r.Dy()
 		nativeFloatBlock(g, r, &f.blocker)
-		cardRaised(g, x, y, ww, hh, radiusXL, panel)
+		if u.auroraChrome {
+			box(g, x, y+2, ww, hh, radiusXL, withAlpha(rgb(0), 64))
+			nativeDrawAuroraGradient(g, r, radiusXL, false, nativeAuroraPanel)
+		} else {
+			cardRaised(g, x, y, ww, hh, radiusXL, panel)
+		}
 		border := lineStrong()
 		if u.shell.top() == i {
 			border = accentBorder()

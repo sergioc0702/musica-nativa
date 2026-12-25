@@ -9,7 +9,7 @@ import (
 )
 
 func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur song, at int) {
-	box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusXL, panel)
+	u.drawThemeChrome(g, r, panel, false)
 	n := nativeNowPlayingGeometry(r)
 	status := "En espera"
 	if p.Path != "" {

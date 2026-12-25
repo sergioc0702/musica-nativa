@@ -98,7 +98,7 @@ func (u *ui) drawPlayerBar(g ctx, w, y int, p PlaybackState, cur song) {
 		return
 	}
 	c := nativePlayerControlLayout(w, y)
-	box(g, 8, y+3, w-16, nativePlayerHeight-10, radiusXL, u.playerTint(cur))
+	u.drawThemeChrome(g, image.Rect(8, y+3, w-8, y+3+nativePlayerHeight-10), u.playerTint(cur), true)
 	if p.Path == "" {
 		cur = song{Title: "Nada en reproducción", Artist: "Elige una canción"}
 	}
