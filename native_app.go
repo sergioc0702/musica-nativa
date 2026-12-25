@@ -86,6 +86,7 @@ type ui struct {
 	groupList                        widget.List
 	themeUI                          nativeThemeUI
 	auroraChrome                     bool
+	windowChrome                     nativeWindowChrome
 }
 
 func main() {
@@ -134,6 +135,8 @@ func main() {
 		frames := 0
 		for {
 			switch e := w.Event().(type) {
+			case app.ViewEvent:
+				u.windowChrome.view(e, u.activeNativeTheme())
 			case app.DestroyEvent:
 				close(b.stop)
 				<-b.done

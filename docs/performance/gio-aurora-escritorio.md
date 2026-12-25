@@ -35,3 +35,13 @@ El primer proceso base tenía una residencia más alta (96,60 MiB reproduciendo;
 
 SHA-256 base: 748F27ADCCCBCBCAA84C89677B37E38AF4E40E7FECEB1AB562A9317D45121C0E
 SHA-256 Aurora: 668F766556F0C0409C195D95FC2D39062CDA2763D95F219F89A0FA47ECC0618F
+
+## Marco de ventana nativo (2026-12-25)
+
+La barra de título Win32 conserva los botones, el menú de sistema, el arrastre, el ajuste y el redimensionamiento de Gio/Windows. Se aplica mediante DwmSetWindowAttribute al HWND real al recibir ViewEvent y al cambiar de tema: fondo Surface y texto Text (contraste mínimo 4,5:1, con respaldo blanco/negro). Windows 11 admite los colores de título y texto; versiones anteriores conservan el marco del sistema si no admiten los atributos. Ninguna modificación global de Windows, ni barra personalizada, ni trabajo adicional por fotograma.
+
+Pruebas de paletas, contraste, orden COLORREF y caché pasadas; suite Gio, go vet y compilación Windows x64 correctos. En el proceso real de prueba, dentro de un perfil aislado, el píxel central del título coincidió exactamente con Aurora verde (#1b201d), Nocturno (#1d1d21) y Aurora escritorio (#29233c). Se confirmó el modo oscuro DWM y se capturó el título real con texto y botones visibles. La prueba funcional de navegación, reproducción, temas y paneles flotantes pasó; la base de datos del fixture no se modificó.
+
+SHA256 del binario verificado: 8EC0555B3F3ABFB1B2297E46BC80A6B89029F659342F09C2B8F2FEDB4ABBB830.
+
+Referencia: https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/ne-dwmapi-dwmwindowattribute

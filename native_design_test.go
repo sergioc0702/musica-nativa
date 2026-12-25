@@ -4,7 +4,6 @@ package main
 
 import (
 	"image"
-	"math"
 	"testing"
 
 	"gioui.org/font/gofont"
@@ -16,25 +15,6 @@ import (
 	"gioui.org/widget/material"
 	"golang.org/x/exp/shiny/materialdesign/icons"
 )
-
-func relativeLuminance(c ink) float64 {
-	linear := func(v uint8) float64 {
-		s := float64(v) / 255
-		if s <= 0.03928 {
-			return s / 12.92
-		}
-		return math.Pow((s+0.055)/1.055, 2.4)
-	}
-	return 0.2126*linear(c.R) + 0.7152*linear(c.G) + 0.0722*linear(c.B)
-}
-
-func contrastRatio(a, b ink) float64 {
-	la, lb := relativeLuminance(a), relativeLuminance(b)
-	if la < lb {
-		la, lb = lb, la
-	}
-	return (la + 0.05) / (lb + 0.05)
-}
 
 type paletteSnapshot struct{ bg, panel, fg, muted, coral, line, active ink }
 

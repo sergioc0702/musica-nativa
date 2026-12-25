@@ -227,6 +227,7 @@ func (u *ui) refreshNativeThemePalette() {
 	t := u.activeNativeTheme()
 	bg, panel, fg, muted, coral = nativeThemePalette(t)
 	u.auroraChrome = nativeUsesAurora(t)
+	u.windowChrome.sync(t)
 	line = blendTheme(panel, fg, 10)
 	active = blendTheme(panel, coral, 30)
 	if u.th != nil {
