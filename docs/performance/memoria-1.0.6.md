@@ -1,5 +1,7 @@
 # Verificación independiente de Música Nativa 1.0.6
 
+> Registro histórico de un candidato o comparación específica. Para el estado actual de 1.2.0 consulta el [resumen de rendimiento](README.md) y la [verificación del release](../releases/verification-1.2.0.md).
+
 Base de integración: 700667ecf3f2839863cbe16476bd01aca76f8c99. La comparación de rendimiento aísla el efecto de la optimización sobre la interfaz integrada de OpenCode, no compara directamente contra el instalador 1.0.5.
 
 ## Método

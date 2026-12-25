@@ -1,12 +1,47 @@
-# Documentación
+# Documentación de Música Nativa
 
-| Área | Guías |
+Versión vigente: **1.2.0** (Windows x64). El [release oficial](https://github.com/sergioc0702/musica-nativa/releases/tag/v1.2.0) incluye el ejecutable y el instalador Gio, sus sumas SHA-256 y los activos independientes de la edición Wails de compatibilidad.
+
+## Para usuarios
+
+- [Primeros pasos y manual de uso](native/usage.md)
+- [Instalación, actualización, migración y recuperación](native/install-update.md)
+- [Letras, sincronización por línea/palabra y LRC](native/lyrics.md)
+- [Diseño de la interfaz y tema Aurora escritorio](native/design/README.md)
+- [Edición Wails de compatibilidad](legacy-wails.md)
+
+## Para desarrolladores
+
+- [Arquitectura del proyecto](architecture.md)
+- [Desarrollo, pruebas, compilación y publicación](development.md)
+- [Referencia de scripts Windows](../scripts/README.md)
+- [Iconografía y regeneración de recursos](native/iconografia.md)
+- [Parche local de malgo](../third_party/malgo/MUSICA-NATIVA.md)
+
+## Rendimiento y verificación
+
+- [Resumen y metodología de rendimiento](performance/README.md)
+- [Verificación de la publicación y actualización 1.2.0](releases/verification-1.2.0.md)
+- [Notas de 1.2.0](releases/v1.2.0.md)
+
+### Registro histórico
+
+Las notas y mediciones anteriores no se reescriben como resultados de 1.2.0; describen su candidato, hardware y método originales.
+
+| Versión | Notas |
 | --- | --- |
-| Desarrollo | [Arquitectura y estructura de módulos](architecture.md), [README principal](../README.md), [scripts](../scripts/README.md) |
-| Gio | [Letras](native/lyrics.md), [iconografía](native/iconografia.md), [instalación y actualizaciones](native/install-update.md), [registro de diseño](native/design/README.md) |
-| Compatibilidad | [Wails](legacy-wails.md) |
-| Rendimiento | [Candidato integrado](performance/gio-candidato-integrado.md), [latencia de interfaces](performance/gio-latencia-interfaces-2026-12-25.md), [optimización y comparativas](performance/gio-optimizacion-2026-12-25.md), [energía y memoria temporal](performance/gio-energia-memoria-2026-12-25.md), [RAM y carátulas](performance/gio-ram-caratulas-fuentes-2026-12-25.md), [memoria 1.0.6](performance/memoria-1.0.6.md) |
-| Notas de versiones | [1.0.4](releases/v1.0.4.md), [1.0.5](releases/v1.0.5.md), [1.0.6](releases/v1.0.6.md), [1.1.0](releases/v1.1.0.md), [1.2.0](releases/v1.2.0.md) |
-| Licencias | [Gio](performance/gio-LICENSE.txt), [Lucide](../internal/lucideicons/LICENSE), [smtc-suite-go](LICENSE-smtc-suite-go.txt), [malgo](../third_party/malgo/LICENSE), [audio de prueba](../internal/core/testdata/audio/NOTICE) |
+| 1.2.0 | [Release](releases/v1.2.0.md) |
+| 1.1.0 | [Release](releases/v1.1.0.md) |
+| 1.0.6 | [Release](releases/v1.0.6.md) |
+| 1.0.5 | [Release](releases/v1.0.5.md) |
+| 1.0.4 | [Release](releases/v1.0.4.md) |
 
-Las pruebas y mediciones históricas no se presentan como resultados de una release posterior. Los documentos de los primeros prototipos quedan recuperables desde el historial Git.
+## Licencias y avisos
+
+- [Gio](performance/gio-LICENSE.txt)
+- [Lucide](../internal/lucideicons/LICENSE), disponible también en el ejecutable Gio con `--icon-license`.
+- [smtc-suite-go](LICENSE-smtc-suite-go.txt)
+- [malgo/miniaudio](../third_party/malgo/LICENSE)
+- [Archivos de audio de prueba](../internal/core/testdata/audio/NOTICE)
+
+Las licencias de terceros no se modifican al actualizar la documentación.

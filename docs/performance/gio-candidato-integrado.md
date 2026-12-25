@@ -1,6 +1,8 @@
 # Dictamen del candidato Gio integrado — Música Nativa
 
-Fecha: 24 de diciembre de 2026. Candidato Windows x64, rama local `dot/gio-main-migration`. El código del binario compilado corresponde a `9833381f7446a45c748417f276ca02132866441b`, basado en estable 1.0.6 `c23e9bbaa762fedcf3b42861c4d10cffa5d455e9`. La edición Wails instalada y la biblioteca de Sergio permanecen intactas.
+> Registro histórico de un candidato o comparación específica. Para el estado actual de 1.2.0 consulta el [resumen de rendimiento](README.md) y la [verificación del release](../releases/verification-1.2.0.md).
+
+Fecha: 24 de diciembre de 2026. Candidato Windows x64, rama local `dot/gio-main-migration`. El código del binario compilado corresponde a `9833381f7446a45c748417f276ca02132866441b`, basado en estable 1.0.6 `c23e9bbaa762fedcf3b42861c4d10cffa5d455e9`. La edición Wails instalada y la biblioteca personal permanecen intactas.
 
 ## Resultado: APROBADO para prueba local separada
 

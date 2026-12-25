@@ -15,11 +15,11 @@ Ejecutar desde la raíz:
 
 La compilación normal utiliza los recursos ya generados y no requiere npm.
 
-## Verificación del 25 de diciembre
+## Verificación del candidato del 25 de diciembre
 - Rasterización de los 48 vectores a partir de IconVG y diferenciación de favorito relleno/contorno comprobadas.
 - Render visual de 1600x900 y 900x560, todas las vistas del fixture sintético.
 - go test -tags gio ./..., go vet -tags gio ./... y scripts/build-native.ps1 pasaron.
 - Prueba funcional de navegación, reproducción, paneles flotantes y cambio de temas en perfil separado. Captura de la ventana real muestra el logotipo en el título junto al texto y en la barra lateral; se conserva el marco Aurora.
-- El ejecutable devuelve los textos ISC/MIT con --icon-license. SHA256 del binario: A6BC16B81356CCB84A8E494024327A4660F439F6823BC09BC14BD59186DC948A.
+- El ejecutable devuelve los textos ISC/MIT con --icon-license. SHA256 del candidato de aquella prueba: A6BC16B81356CCB84A8E494024327A4660F439F6823BC09BC14BD59186DC948A.
 
-No se modificó la aplicación Android ni la instalación personal de Windows.
+Durante la prueba del candidato no se modificó la instalación personal de Windows. La versión 1.2.0 publicada conserva la misma fuente gráfica, el catálogo de 48 iconos y el recurso Windows de marca. La actualización real presentó el icono nuevo en la ventana y se documenta en [verificación 1.2.0](../releases/verification-1.2.0.md). No se modificó la aplicación Android.

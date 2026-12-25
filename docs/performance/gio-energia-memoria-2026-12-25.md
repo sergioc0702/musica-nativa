@@ -1,5 +1,7 @@
 # Optimización de energía y memoria temporal de Gio — 25-12-2026
 
+> Registro histórico de un candidato o comparación específica. Para el estado actual de 1.2.0 consulta el [resumen de rendimiento](README.md) y la [verificación del release](../releases/verification-1.2.0.md).
+
 ## Cambios
 
 - La decodificación PCM espera notificaciones de consumo, reanudación o cancelación en vez de crear temporizadores de 3/12 ms. Se mantiene el búfer original de dos segundos y el procesamiento de audio existente.

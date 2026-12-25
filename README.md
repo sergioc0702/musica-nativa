@@ -1,68 +1,72 @@
 # Música Nativa
 
-Reproductor de música local para Windows 10/11 x64, escrito en Go. La interfaz nativa Gio permite escuchar y organizar tu biblioteca sin un navegador integrado ni conexión obligatoria.
+Reproductor de música local para Windows 10 y 11 de 64 bits. Música Nativa Gio utiliza una interfaz gráfica nativa en Go, sin WebView2, y está diseñado para organizar y escuchar tu colección con una experiencia ligera, personalizable y sin conexión obligatoria.
 
-> **Estado:** la versión 1.2.0 incorpora el rediseño Aurora y las optimizaciones de Gio y mantiene los activos Wails de compatibilidad. Son ediciones separadas y no comparten una base de datos activa. Consulta las releases para comprobar los paquetes publicados.
+**Versión estable: [1.2.0](https://github.com/sergioc0702/musica-nativa/releases/tag/v1.2.0)** · [Descargar instalador Gio](https://github.com/sergioc0702/musica-nativa/releases/download/v1.2.0/Musica-Nativa-Gio-Setup-v1.2.0.exe) · [Notas de la versión](docs/releases/v1.2.0.md)
 
-## Funciones
+## Qué puedes hacer
 
-- Biblioteca MP3, WAV y FLAC organizada por canciones, álbumes, artistas y carpetas; imágenes y metadatos locales.
-- Búsqueda, favoritos, playlists, cola editable, repetición, reproducción aleatoria, historial y mezcla del día.
-- Salida WASAPI compartida y modo exclusivo opcional, selección de dispositivo, ecualizador de diez bandas con preajustes y controles multimedia SMTC (compatible con Frame-Rust).
-- Temas personalizados, colores, imagen de fondo, navegación por teclado y diagnóstico.
-- Letras locales y sincronizadas, editor por línea y palabra, exportación LRC sin sobrescribir, búsqueda explícita y por lotes cancelable mediante [LRCLIB](https://lrclib.net).
-- Instalación por usuario y aviso automático de versiones al iniciar la edición instalada y actualización nativa voluntaria con verificación SHA-256 y recuperación del ejecutable anterior si no inicia.
+| Área | Funciones |
+| --- | --- |
+| Biblioteca | MP3, WAV y FLAC; canciones, álbumes, artistas, carpetas, búsqueda, favoritos, playlists, historial, mezcla diaria y recomendaciones locales. |
+| Reproducción | WASAPI compartido o exclusivo, selección de dispositivo, volumen, aleatorio, repetición, cola editable y ecualizador de diez bandas con preajustes. |
+| Interfaz | Tema Aurora escritorio, navegación plegable, diseño responsivo, controles inferiores y paneles flotantes de letras, cola y ecualizador. |
+| Personalización | Cuatro temas incluidos, editor de colores, duplicación de temas, imágenes de fondo locales y marco de ventana coordinado con el tema cuando Windows lo admite. |
+| Letras | Lectura local y sincronizada, edición y marcado por línea o palabra, exportación LRC y búsqueda voluntaria en LRCLIB por pista o por lotes. |
+| Integración | Controles multimedia de Windows mediante SMTC, compatibles con aplicaciones como Frame-Rust que consulten las sesiones del sistema. |
+| Mantenimiento | Diagnóstico, consulta de nuevas versiones al iniciar la edición instalada, instalación voluntaria y recuperación del ejecutable anterior si falla el arranque. |
 
-## Descargar e instalar
+## Instalar o actualizar
 
-Descarga la edición Gio desde las [releases públicas](https://github.com/sergioc0702/musica-nativa/releases) cuando sus activos estén disponibles. El instalador se distingue por el nombre Gio; los activos sin Gio corresponden al canal Wails. Los instaladores no tienen firma Authenticode.
+1. Descarga `Musica-Nativa-Gio-Setup-v1.2.0.exe` desde la [release oficial](https://github.com/sergioc0702/musica-nativa/releases/tag/v1.2.0).
+2. Ejecuta el instalador por usuario y abre **Música Nativa Gio** desde Inicio.
+3. Pulsa **Añadir música** y selecciona las carpetas donde tienes tus canciones.
 
-Instala Gio mediante `Musica-Nativa-Gio-Setup-v<version>.exe` y abre **Música Nativa Gio** desde Inicio. No requiere WebView2. Añade las carpetas donde guardas tus canciones; el reproductor no las copia ni modifica. La edición nativa conserva su biblioteca al desinstalarse.
+Gio no requiere Microsoft Edge WebView2. El instalador no trae música ni modifica tus archivos de audio. Los ejecutables no tienen firma Authenticode; comprueba el origen y el [SHA-256](docs/native/install-update.md) antes de ejecutarlos.
 
-## Desarrollo y pruebas (Gio)
+Si ya tienes una versión anterior de Gio con actualizador, puedes usar **Ajustes** y la opción de búsqueda de nuevas versiones. Desde 1.2.0 se consulta el canal estable al iniciar la instalación oficial y se muestra un aviso si hay una nueva versión. La descarga y el reinicio requieren una decisión del usuario.
 
-Requisitos: Windows x64, Go (versión indicada en `go.mod`), GCC compatible con MinGW-w64/CGO y PowerShell. No es necesario instalar Node.js ni Wails CLI para compilar Gio.
+[Guía de instalación y actualización](docs/native/install-update.md) · [Manual de uso](docs/native/usage.md)
+
+## Rendimiento
+
+La interfaz no necesita un navegador integrado. La suspensión del dispositivo WASAPI en reposo, la carga selectiva de fuentes, la reutilización de instantáneas y la decodificación agrupada de carátulas reducen trabajo evitable sin rebajar las resoluciones de las portadas. Las pruebas comparativas se realizan con bibliotecas sintéticas y el mismo equipo.
+
+- Hasta **31,5 % menos memoria privada comprometida** al retornar a Inicio después de recorrer una biblioteca sintética con carátulas de 3000 × 3000 (314,9 a 215,7 MiB), respecto al candidato inmediatamente anterior a esa optimización.
+- En la prueba de energía anterior, CPU en pausa de 0,217 % a 0,042 % de la capacidad total del equipo.
+- No son cifras universales ni mediciones directas de batería; consulta la metodología y las limitaciones en el [informe de rendimiento](docs/performance/README.md).
+
+## Datos y privacidad
+
+Tu biblioteca, temas, favoritos, letras y ajustes se almacenan en `%APPDATA%\MusicaNativaGio\library.db`. La aplicación reproduce los archivos desde su ubicación original. Quitar una carpeta del catálogo no elimina los archivos del disco; desinstalar Gio conserva el perfil.
+
+Las búsquedas de letras por Internet son voluntarias y consultan LRCLIB con metadatos musicales. La comprobación de actualizaciones consulta el repositorio oficial de GitHub. No necesitas una cuenta de streaming.
+
+Si vienes de la edición [Wails de compatibilidad](docs/legacy-wails.md), tienes un perfil separado en `%APPDATA%\MusicaNativa\library.db`. La importación inicial de una instantánea se realiza explícitamente y nunca sobrescribe una biblioteca Gio existente.
+
+## Desarrollar
+
+Requiere Windows x64, la versión de Go especificada en [go.mod](go.mod) (1.26), GCC MinGW-w64/CGO y PowerShell. No requiere Node.js ni Wails CLI para Gio.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1
 .\bin\musica-nativa-gio.exe
 ```
 
-El script ejecuta las pruebas y go vet, genera los recursos Windows y compila el ejecutable nativo. Para preparar un paquete local sin publicarlo:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-native-release.ps1 -Version 1.2.0 -SkipBuild
-```
-
-Cambia el número de versión solo cuando coincida con `internal/core/version.go`. Los archivos quedan en `bin/native-releases/v<version>/`. Para revisar únicamente las pruebas:
-
-```powershell
-go test -tags gio ./...
-go vet -tags gio ./...
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-native-install.ps1 -Executable bin/musica-nativa-gio.exe
-```
-
-Este último ensayo usa una instalación aislada, no tus datos personales.
-
-## Datos locales e importación
-
-Gio usa `%APPDATA%\MusicaNativaGio\library.db`. Wails usa `%APPDATA%\MusicaNativa\library.db`.
-
-Antes de abrir Gio por primera vez puedes importar voluntariamente una instantánea del perfil de Wails:
-
-```powershell
-.\bin\musica-nativa-gio.exe --import-stable
-```
-
-La importación no sustituye un perfil Gio existente ni modifica la base original. No borres la base de datos si ya usabas Gio; conserva un respaldo de ambos perfiles.
+El script compila y comprueba las pruebas y el grafo de dependencias nativo. Consulta la [guía de desarrollo y publicación](docs/development.md) para pruebas, compilación, recursos, perfiles aislados, empaquetado y release.
 
 ## Documentación
 
-- [Arquitectura y organización del código](docs/architecture.md)
-- [Letras y editor de sincronización](docs/native/lyrics.md)
-- [Instalación, actualizaciones, recuperación y publicación de Gio](docs/native/install-update.md)
-- [Resultados del candidato integrado y límites de la verificación](docs/performance/gio-candidato-integrado.md)
-- [Edición de compatibilidad Wails y publicación](docs/legacy-wails.md)
-- [Índice de documentación, notas de versión y licencias](docs/README.md)
+| Guía | Contenido |
+| --- | --- |
+| [Manual de uso](docs/native/usage.md) | Biblioteca, reproducción, temas, paneles, atajos y solución de problemas. |
+| [Instalación y actualizaciones](docs/native/install-update.md) | Instalación, migración, verificación, respaldo y recuperación. |
+| [Letras y sincronización](docs/native/lyrics.md) | Editor de letras, LRC y búsquedas. |
+| [Diseño e identidad](docs/native/design/README.md) | Interfaz Aurora, principios visuales y recursos. |
+| [Arquitectura](docs/architecture.md) | Capas, responsabilidades, datos, eventos y rendimiento. |
+| [Desarrollo y releases](docs/development.md) | Entorno, pruebas, CI y publicación controlada. |
+| [Rendimiento](docs/performance/README.md) | Resultados, metodología y límites. |
+| [Verificación 1.2.0](docs/releases/verification-1.2.0.md) | Release oficial, sumas SHA-256 y actualización real. |
+| [Índice completo](docs/README.md) | Compatibilidad, versiones anteriores y licencias de terceros. |
 
-La biblioteca de audio usa una copia de malgo con un [parche documentado](third_party/malgo/MUSICA-NATIVA.md). No se cambió el motor al migrar la interfaz.
+La edición Gio es la principal. Los paquetes Wails de compatibilidad permanecen disponibles con su propio instalador y perfil. La biblioteca de audio usa una copia de [malgo con un parche documentado](third_party/malgo/MUSICA-NATIVA.md).

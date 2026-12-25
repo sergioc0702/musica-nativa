@@ -1,65 +1,95 @@
-# Arquitectura de Música Nativa
+# Arquitectura de Música Nativa 1.2.0
 
-El motor se mantiene en Go. La edición principal usa Gio; Wails conserva su propio punto de entrada, frontend y canal de compatibilidad. No se comparten perfiles activos ni se incorpora WebView2 a Gio.
+El motor está escrito en Go. Gio es la interfaz de escritorio principal; Wails conserva su propio punto de entrada y frontend de compatibilidad. Ambos comparten modelos y lógica de dominio, pero no el perfil activo. El grafo de dependencias de Gio no incorpora Wails ni WebView2.
 
-## Estructura y responsabilidades
+## Capas
+
+```mermaid
+flowchart TD
+    A[main_gio.go · Gio] --> UI[internal/gioapp · interfaz nativa]
+    UI -->|Comandos y snapshots| CORE[internal/core · servicio de biblioteca]
+    W[main.go · Wails] --> CORE
+    W --> WEB[frontend/dist · React y TypeScript]
+    CORE --> LIB[internal/library · etiquetas y metadatos]
+    CORE --> SQL[(SQLite · perfil local)]
+    CORE --> AUDIO[Audio PCM · WASAPI · malgo]
+    CORE --> SMTC[Controles multimedia de Windows]
+    CORE --> LRC[LRCLIB · consultas explícitas]
+    UI --> ICON[IconVG · branding · tipografía]
+    UI --> UPDATE[Actualizador Gio · GitHub]
+```
 
 | Ruta | Responsabilidad |
 | --- | --- |
-| `main_gio.go` / `main.go` | Entradas mínimas seleccionadas por el tag `gio`; la segunda incorpora `frontend/dist` para Wails. |
-| `internal/core/` | Motor: audio WASAPI, ecualizador, cola, SQLite, servicio de biblioteca, metadatos, historial, letras LRCLIB/LRC, SMTC, versión y compatibilidad Wails. Sus pruebas acceden a internals del motor sin depender de Gio. |
-| `internal/gioapp/` | Interfaz nativa: ciclo de eventos (`app.go`), comunicación asíncrona (`bridge.go`), contrato de datos (`core_contract.go`), navegación y vistas por función. Los nombres de archivos indican su dominio: `home_*`, `library_*`, `player_*`, `lyrics_*`, `theme_*`, `settings_*`, `update_*`. |
-| `internal/library/` | Lectura de etiquetas, archivos y carátulas; modelos de pistas independientes del renderizado. |
-| `internal/branding/`, `internal/lucideicons/` | Única fuente de imagen de marca e iconos vectoriales; reutilizados por Gio y generadores. |
-| `internal/core/testdata/audio/`, `internal/testsupport/` | Archivos de prueba con sus avisos y generador de WAV silencioso; sin dependencia en ejecución normal. |
-| `frontend/` | Interfaz web de compatibilidad Wails, con bindings generados para `internal/core`. |
-| `cmd/`, `build/`, `scripts/` | Generadores, recursos de compilación, empaquetado e instalación. Los comandos existentes se ejecutan desde la raíz. |
-| `docs/native/design/`, `docs/performance/`, `docs/releases/` | Diseño vigente, resultados cuantitativos y notas de versión respectivamente. |
-| `third_party/malgo/`, `.github/workflows/` | Dependencia de audio parcheada con licencia; CI de ambas ediciones y publicación explícita. |
+| `main_gio.go`, `main.go` | Entradas seleccionadas mediante build tag `gio`; Wails incorpora `frontend/dist`. |
+| `internal/core/` | Dominio compartido: biblioteca, audio, ecualizador, cola, historial, preferencias, temas, SQLite, LRC/LRCLIB, SMTC y versiones. |
+| `internal/gioapp/` | UI nativa, navegación, geometría responsiva, estilos, widgets, interacción, cachés, ventanas flotantes y flujo del actualizador. |
+| `internal/library/` | Modelos de pistas, metadatos, escaneo y carátulas, independientes de la presentación. |
+| `internal/branding/`, `internal/lucideicons/` | Marca compartida e iconos vectoriales; fuentes de recursos para Gio y herramientas. |
+| `frontend/` | UI de compatibilidad Wails, bindings Go/TypeScript, componentes React, pruebas y estilos. |
+| `third_party/malgo/` | Dependencia parcheada y versionada con licencia, usada por el motor. |
+| `internal/core/testdata/audio/`, `internal/testsupport/` | Audio de prueba licenciado y generador de WAV silencioso; no son contenido de la biblioteca del usuario. |
+| `cmd/`, `build/`, `scripts/` | Generadores de recursos, compilación, empaquetado, instalación y comprobaciones. |
+| `.github/workflows/` | CI, candidatos de prueba y publicación explícita de releases. |
+| `docs/` | Documentación de uso, arquitectura, diseño, pruebas y notas de versiones. |
 
-## Dependencias y flujo de datos
+## Interfaz Gio
 
-```text
-main_gio.go → internal/gioapp → internal/core → internal/library
-main.go     → internal/core (host Wails) → frontend/dist (embebido desde main)
-```
+- `app.go`: ciclo de eventos de Gio, navegación, estado de UI y aplicación de snapshots.
+- `bridge.go`: servicio de biblioteca, colas de comandos y resultados asíncronos. Los controladores de la UI encolan trabajo y responden a eventos, sin bloquearse leyendo archivos o consultando la red.
+- `core_contract.go`: contrato compartido con `core/host_gio.go` y `core/queue_gio.go`. No se accede directamente a campos y locks internos del motor.
+- `shell.go`, `shell_view.go`, `chrome_layout.go`, `sidebar.go`, `header.go`: estructura principal, geometría y paneles.
+- `home_*`, `library_*`, `groups.go`, `track_table.go`, `related.go`: colección, búsqueda, agrupación, orden, tarjetas y detalles.
+- `player_*`, `playback_*`, `now_playing.go`, `floating.go`, `queue_*`, `equalizer_view.go`: reproducción, herramientas y cola.
+- `lyrics_*`, `theme_*`, `settings_*`, `system_views.go`: letras, temas, ajustes y diagnóstico.
+- `design.go`, `aurora.go`, `widgets.go`, `fonts.go`, `artwork_loader.go`: tokens, recursos visuales y caché de imágenes.
+- `update_*.go`, `profile.go`: detección de releases, validación, helper, bloqueos y protección del perfil.
 
-Gio usa el servicio mediante un contrato explícito (`core/host_gio.go` y `core/queue_gio.go`). La interfaz no modifica directamente los locks, el dispositivo WASAPI, la cola interna ni el cliente de red: envía comandos al worker (`bridge.go`). Los cambios en el motor devuelven modelos compartidos; no existen copias distintas del modelo en Gio y Wails. Las carátulas se decodifican en un trabajador asíncrono por lotes de identificador, con caché acotada; la interfaz carga únicamente tres variantes tipográficas. Los repintados permanecen ligados a eventos, no a un temporizador continuo.
+Las vistas reutilizan componentes, métricas y tokens. La geometría de tamaños y posiciones se prueba de forma aislada; los flujos de usuario se verifican con datos sintéticos, eventos de entrada y el renderer de Gio.
 
-Las funciones de orden y rollback de cola están en el motor. Los renderizados, la disposición responsiva y las interacciones están en Gio. Las pruebas gráficas usan estados sintéticos a través del mismo contrato, sin acceder a campos privados del reproductor ni abrir un dispositivo de audio real. Las pruebas de integración usan bibliotecas temporales y audio silencioso.
+## Audio, catálogo y eventos
 
-## Compilación y verificación
+El motor decodifica audio en PCM y utiliza un búfer de dos segundos. El callback de salida lee el búfer de reproducción y el ecualizador procesa las muestras con el dispositivo WASAPI activo. La decodificación espera señales de consumo, reanudación o cancelación. Cuando no se está reproduciendo, se suspende el dispositivo sin destruir su configuración; cualquier reanudación despierta la salida. El modo compartido y exclusivo conservan la misma lógica de biblioteca.
 
-Desde la raíz:
+Las operaciones de cola se gestionan bajo los locks del servicio. Gio utiliza `NativeQueueSnapshotChanged` para no copiar la lista completa cuando una acción, como cambiar el volumen, no modifica su estado. La arquitectura evita que tareas de UI gestionen directamente el dispositivo o sus goroutines.
 
-```powershell
-# Gio: no requiere npm ni Wails CLI
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1
-go test -tags gio ./...
-go vet -tags gio ./...
+SQLite almacena pistas, referencias de carátulas, listas, preferencias, temas, letras e historial. Las canciones siguen en sus rutas originales. Las búsquedas de letras usan el servicio de biblioteca, validan coincidencias y protegen las letras manuales. Los metadatos de pista se publican en Windows mediante SMTC para aplicaciones y teclas multimedia compatibles.
 
-# Pruebas específicas de cada módulo
-go test -tags gio ./internal/gioapp -run TestNativeRelated
-go test -tags gio ./internal/core
+### Modelo persistente
 
-# Wails: conservar el frontend de compatibilidad
-npm --prefix frontend ci
-wails3 generate bindings -f '-tags production' -clean=true -ts
-npm --prefix frontend run build
-npm --prefix frontend test
-go test ./...
-go vet ./...
-```
+`internal/core/store.go` contiene las migraciones y el acceso SQLite. La UI recibe los modelos mediante el servicio, en lugar de ejecutar SQL.
 
-`MN_GIO_PROBE=1` habilita la interfaz de diagnóstico por stdin para pruebas aisladas; `MN_GIO_BENCH_ISOLATE_INPUT=1` solo tiene efecto con el probe. La prueba visual `TestNativeVisualFixture` acepta `MN_GIO_RENDER_DIR` y renderiza datos sintéticos; no consulta la biblioteca personal.
+| Tabla | Contenido |
+| --- | --- |
+| `tracks`, `folders` | Identidad de las pistas y rutas de las carpetas registradas; estado de catálogo, metadatos y referencia a carátula. |
+| `artwork` | Imágenes deduplicadas por identificador; las portadas y fondos se referencian desde las tablas correspondientes. |
+| `playlists`, `playlist_tracks` | Listas y sus pistas/orden. |
+| `preferences`, `themes` | Preferencias y temas con colores, identificador e imagen de fondo opcional. |
+| `plays` | Historial de escucha local. |
+| `lyrics` | Letras guardadas y resultados de búsqueda asociados a la identidad de pista. |
 
-La versión de ambas ediciones reside en `internal/core/version.go`; los scripts y CI leen esa misma fuente. Los comandos y los nombres de los ejecutables/instaladores se mantienen. La importación de Wails a Gio es explícita y no sobrescribe un perfil existente. No se publica ni actualiza una release simplemente por reorganizar fuentes.
+Los modelos de bibliotecas y carátulas residen en `internal/library`; el contrato de servicio mantiene esa fuente única para Gio y Wails. Los recorridos de actualización y migración evitan sobrescribir la base de datos de destino al importar un perfil distinto.
 
-Consulta [instalación y actualización](native/install-update.md), [compatibilidad Wails](legacy-wails.md) y [rendimiento](performance/gio-candidato-integrado.md). Las notas históricas conservan los resultados originales; los nombres de archivos previos se corresponden con el historial Git.
+## Rendimiento y diseño extensible
 
-## Verificación de la reorganización (25-12-2026)
+- Un trabajador asíncrono decodifica cada original por lote de solicitudes de la misma carátula, mantiene resoluciones independientes y las entrega a la UI sin bloquear el render.
+- La caché está acotada por tamaño; no guarda originales de alta resolución adicionales. Los tres pesos tipográficos utilizados se cargan explícitamente.
+- Inicio, biblioteca y paneles se actualizan cuando cambia su estado. Las listas muestran elementos visibles, se liberan agrupaciones que ya no se usan y el renderizado está ligado a eventos.
+- Los degradados Aurora son estáticos, ligeros y nativos. No se emplea un temporizador permanente de animación.
 
-- Se redujo la raíz de 111 archivos Go a dos entradas. `go mod tidy` reclasificó dependencias directas sin cambiar versiones.
-- Compilar Gio mediante el script oficial, comprobar que su grafo no incluye Wails, instalar/reinstalar/desinstalar en un directorio temporal y navegar 30 vistas con una biblioteca sintética: correcto.
-- 116 capturas se renderizaron a dos resoluciones; 109 coinciden byte a byte con las anteriores, incluyendo Inicio, Canciones, recomendaciones y ventanas flotantes. Las capturas restantes incluyen la hora de comprobación de actualizaciones y una diferencia de rasterizado menor; no se han rediseñado las vistas.
-- Wails generó las mismas 41 operaciones de servicio desde el nuevo paquete; compilación con recursos Windows, pruebas Go y 59 pruebas frontend correctas. No se ha instalado ni publicado una versión Wails nueva.
+En 1.2.0 el modelo `Theme` combina colores, nombre e imagen. Aurora escritorio tiene tokens especiales cuando coincide su paleta; cambios de color utilizan la apariencia configurable estándar. Una futura separación de tema, paleta y escena debería conservar los componentes y el motor existentes, evitar copias de las pantallas y limitar las animaciones a transiciones o contenido visible. Esa separación todavía no forma parte de la release.
+
+## Datos locales y actualizaciones
+
+| Edición | Datos | Instalación habitual por usuario |
+| --- | --- | --- |
+| Gio | `%APPDATA%\MusicaNativaGio\library.db` | `%LOCALAPPDATA%\Programs\Musica Nativa Gio` |
+| Wails | `%APPDATA%\MusicaNativa\library.db` | Canal independiente, no se reemplaza al instalar Gio. |
+
+Gio toma un lock de perfil para impedir que varias instancias escriban en la misma base. Su actualizador valida la instalación y el candidato, descarga solo activos de su canal oficial, conserva un snapshot SQLite y el binario anterior, y exige un primer frame saludable antes de confirmar el reemplazo. Una comprobación en segundo plano ocurre una vez después del arranque sano de 1.2.0. La aplicación no se reinstala sin confirmación. [Detalles y recuperación](native/install-update.md).
+
+## Verificación
+
+La guía operativa de [desarrollo](development.md) contiene comandos de compilación, pruebas, perfiles sintéticos y configuración de CI. Los [resultados de rendimiento](performance/README.md) distinguen entre medidas de CPU, memoria privada y residencia física, y la [verificación de 1.2.0](releases/verification-1.2.0.md) documenta la actualización real publicada.
+
+La reorganización del 25 de diciembre redujo la raíz de 111 archivos Go a dos entradas y conservó las 41 operaciones de servicio Wails. Se redujo duplicación de datos en Gio sin sustituir el motor. Los informes históricos y las versiones de código anteriores siguen recuperables desde Git.

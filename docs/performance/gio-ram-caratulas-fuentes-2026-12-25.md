@@ -1,5 +1,7 @@
 # Gio: reducción de RAM de carátulas y fuentes (2026-12-25)
 
+> Registro histórico de un candidato o comparación específica. Para el estado actual de 1.2.0 consulta el [resumen de rendimiento](README.md) y la [verificación del release](../releases/verification-1.2.0.md).
+
 ## Diagnóstico
 
 Base: `59b714e`. Windows x64, Ryzen 5 5500U, Radeon Vega 7, 16 GiB. Se usó una copia de una biblioteca sintética de 240 WAV silenciosos y 60 imágenes; el perfil de usuario no participó.

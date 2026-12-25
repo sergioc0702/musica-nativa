@@ -1,6 +1,6 @@
 # Aurora escritorio — Gio
 
-25-dic-2026. Base local 1f9f9d8. El diseño toma los tonos del dock y superficies Aurora del escritorio, no una interpretación aleatoria del nombre.
+La identidad y los tokens descritos se mantienen en 1.2.0. Las pruebas de esta ficha corresponden al candidato original del 25-dic-2026, base local 1f9f9d8. Consulta el [diseño actual](README.md) y la [verificación publicada](../../releases/verification-1.2.0.md). El diseño toma los tonos del dock y superficies Aurora del escritorio, no una interpretación aleatoria del nombre.
 
 | Token | RGB |
 |---|---|

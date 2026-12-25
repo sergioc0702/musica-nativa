@@ -1,73 +1,38 @@
 # Edición de compatibilidad Wails
 
-La edición Wails utiliza WebView2 y conserva sus activos de compatibilidad en 1.1.0. Esta guía conserva las instrucciones de ese canal; para Gio consulta [la guía principal](../README.md).
+La edición principal de Música Nativa desde 1.1.0 es Gio. La [versión 1.2.0](https://github.com/sergioc0702/musica-nativa/releases/tag/v1.2.0) sigue publicando la edición Wails separada para quienes necesitan su interfaz de compatibilidad; usa WebView2 y no contiene todas las mejoras visuales específicas de Gio. Si quieres la interfaz Aurora nativa, consulta el [manual Gio](native/usage.md).
 
-## Instalar en Windows
+## Instalación
 
-Ejecuta el archivo `Musica-Nativa-Setup-*.exe` de la carpeta `bin`. La instalación es por usuario y no requiere permisos de administrador. Si falta Microsoft Edge WebView2 Runtime, el instalador intentará instalarlo. Luego abre **Música Nativa** desde el menú Inicio y añade las carpetas donde guardas música.
+Descarga `Musica-Nativa-Setup-v1.2.0.exe` (sin «Gio») del release oficial. La instalación es por usuario y no requiere permisos de administrador. Si falta Microsoft Edge WebView2 Runtime, el instalador intenta instalarlo. Abre **Música Nativa** desde Inicio.
 
-El instalador lo genera el proyecto localmente y no cuenta con firma de editor. Windows puede mostrar una confirmación de seguridad al abrirlo.
+El ejecutable de actualización Wails es `musica-nativa-windows-amd64.exe` y su manifiesto es `SHA256SUMS`. No intercambies activos nativos y Wails. Los ejecutables no tienen firma Authenticode; verifica el origen y los SHA-256.
 
-La app se abre maximizada y puedes restaurarla y cambiar su tamaño. El tamaño mínimo restaurado es **900 × 560**; la navegación, las cuadrículas y el reproductor se reorganizan según el espacio disponible.
+## Actualizaciones y datos
 
-## Actualizaciones dentro de la app
+Al abrirse, Wails comprueba si hay una versión nueva y, si la hay, marca Ajustes. En **Ajustes → Actualizaciones**, decide actualizar para que la app descargue el ejecutable, verifique su SHA-256 y reinicie. El canal obtiene versiones de las releases oficiales de GitHub. Su procedimiento de actualización no es el helper nativo de Gio.
 
-Al abrirse, la app comprueba si hay una versión nueva y, si la hay, marca **Ajustes** con un punto; no descarga nada por su cuenta. En **Ajustes > Actualizaciones**, pulsa **Actualizar**: la app descarga la versión nueva, verifica el SHA-256 publicado junto con el ejecutable, pausa la música y se reinicia ya actualizada. Tu biblioteca y tus preferencias se conservan.
+El catálogo, las preferencias, temas, metadatos, listas y letras se guardan en `%APPDATA%\MusicaNativa\library.db`. Desinstalar Wails conserva este perfil. Gio utiliza `%APPDATA%\MusicaNativaGio\library.db`. La importación inicial de una instantánea de Wails a Gio es voluntaria, está explicada en la [guía de instalación](native/install-update.md) y nunca sobrescribe un perfil Gio existente.
 
-Las versiones se buscan en el repositorio público [`sergioc0702/musica-nativa`](https://github.com/sergioc0702/musica-nativa): el botón solo encuentra las versiones publicadas allí como release.
+## Desarrollo y publicación
 
-### Publicar una versión
-
-GitHub Actions compila, prueba y publica cada versión (`.github/workflows/release.yml`):
-
-1. Cambia la versión con `.\scripts\set-version.ps1 -Version x.y.z`; actualiza `internal/core/version.go`, `build/config.yml` y `scripts/install.ps1`. Las propiedades del `.exe` en Windows toman la versión de `internal/core/version.go`.
-2. Opcional: escribe las notas del release en `docs/releases/vX.Y.Z.md`. Sin ese archivo, GitHub genera la lista de cambios.
-3. Haz commit, crea la etiqueta y súbelas:
-
-   ```powershell
-   git commit -am "Versión x.y.z"
-   git tag vX.Y.Z
-   git push origin master vX.Y.Z
-   ```
-
-Al recibir la etiqueta, o un commit explícito de master con el mensaje exacto `Release vX.Y.Z`, el flujo compila y verifica ambas ediciones antes de publicar el release `vX.Y.Z` con `musica-nativa-windows-amd64.exe` (lo que descarga el actualizador), `Musica-Nativa-Setup-vX.Y.Z.exe` (para instalaciones nuevas) y `SHA256SUMS`. Asimismo incluye los tres activos Gio con sus nombres propios. Los pushes ordinarios a `master` compilan y prueban ambas ediciones y guardan los paquetes 14 días como artefactos, sin crear release.
-
-Para generar los mismos archivos en tu equipo sin publicar nada, ejecuta `.\scripts\prepare-release.ps1 -Version x.y.z`; quedan en `bin/releases/vX.Y.Z`.
-
-## Desarrollo
-
-Requisitos: Windows 10/11 de 64 bits, Go, Node.js/npm, GCC compatible con MinGW-w64 para CGO, Wails 3 CLI y Microsoft Edge WebView2 Runtime.
-
-Desde la raíz del proyecto:
+La interfaz utiliza React, TypeScript, Motion, CSS, Wails 3 y WebView2. El motor Go, malgo/miniaudio, WASAPI, SQLite y los modelos de biblioteca se comparten con Gio.
 
 ```powershell
+# Windows x64, Go, Node.js/npm, GCC MinGW-w64, Wails 3 CLI, WebView2
 npm --prefix frontend ci
 wails3 task dev
-```
-
-Compilar y crear el instalador:
-
-```powershell
 wails3 task build
 wails3 task package
 ```
 
-El ejecutable de desarrollo queda en `bin/musica-nativa.exe`. El instalador queda en `bin/Musica-Nativa-Setup-*.exe`.
+El ejecutable queda en `bin/musica-nativa.exe`, y el instalador en `bin/Musica-Nativa-Setup-*.exe`. Para preparar los activos locales de publicación utiliza `scripts/prepare-release.ps1 -Version 1.2.0`. Los detalles de la publicación de ambos canales, sus pruebas y el versionado sincronizado están en la [guía de desarrollo](development.md).
 
-La librería de audio `malgo` se usa desde `third_party/malgo`, una copia con un parche que evita que la app se bloquee cuando el dispositivo de audio está ocupado; [`third_party/malgo/MUSICA-NATIVA.md`](../third_party/malgo/MUSICA-NATIVA.md) explica el cambio y cómo actualizarla.
+La dependencia local de audio se mantiene en `third_party/malgo`; su [parche y procedimiento](../third_party/malgo/MUSICA-NATIVA.md) documentan la resolución de bloqueos en la enumeración del dispositivo.
 
-## Datos locales
+## Integración multimedia
 
-La base de datos, las preferencias, los temas y los metadatos de la biblioteca se guardan en `%APPDATA%\MusicaNativa\library.db`. Al desinstalar se conserva esta carpeta para no borrar playlists ni preferencias.
-
-## Tecnologías
-
-Go y Wails 3; React, TypeScript, Motion y CSS propio; malgo/miniaudio para salida WASAPI; SQLite para la biblioteca y las playlists.
-
-### Prueba de integración multimedia en Windows
-
-En Frame-Rust, elige **Música → Reproductor → Cualquier aplicación** y reproduce una canción en Música Nativa. La información procede de Windows, sin activar una API web ni cambiar el motor WASAPI.
-Para verificar la integración real en una sesión interactiva de Windows, con salida de audio compartida:
+Ambas ediciones publican metadatos y controles a Windows mediante SMTC. Para comprobar Frame-Rust, elige **Música → Reproductor → Cualquier aplicación** y reproduce una pista; Frame-Rust consume la información de Windows, no una API web del reproductor. La prueba de integración se ejecuta con WAV silenciosos y perfil temporal:
 
 ```powershell
 $env:MUSICA_NATIVA_SMTC_TEST = '1'
@@ -75,4 +40,4 @@ go test -run '^TestWindowsMediaSessionEndToEnd$' -v ./internal/core
 Remove-Item Env:MUSICA_NATIVA_SMTC_TEST
 ```
 
-La prueba usa una biblioteca temporal y archivos WAV silenciosos. Las pruebas habituales no necesitan una sesión multimedia interactiva. La integración usa [smtc-suite-go](https://github.com/xiaowumin-mark/smtc-suite-go/tree/d4b614a094ec3955247987747faea1aeae083318) (MIT), fijada en go.mod. Si Windows no permite publicar la sesión, Música Nativa continúa reproduciendo audio normalmente.
+La versión 1.2.0 aprobó la compilación de Wails y sus 59 pruebas frontend, junto con las pruebas Go. La actualización real de esta entrega se verificó en **Gio**, no mediante el instalador Wails. Consulta [el registro de verificación](releases/verification-1.2.0.md).

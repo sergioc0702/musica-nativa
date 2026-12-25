@@ -11,3 +11,10 @@ Este documento describe la interfaz vigente desde 1.2.0. Las 24 notas y planes i
 - **Rendimiento:** carga de tres fuentes, caché acotada de carátulas, decodificación agrupada fuera de la interfaz, audio suspendido en reposo y repintados por eventos; sin animaciones permanentes ni WebView en Gio.
 
 Los nombres y fronteras actuales de los módulos están en [arquitectura](../../architecture.md). Las mediciones, fixtures y límites se documentan en [rendimiento](../../performance/).
+
+## Principios para nuevas interfaces
+
+- Reutilizar tokens y componentes; una paleta no debe requerir duplicar la biblioteca ni el reproductor.
+- Mantener diseños responsivos y controlar contenido de textos en ventanas pequeñas.
+- Separar almacenamiento y renderizado; los recursos originales no deben duplicarse en memoria.
+- Cualquier futura escena o animación debe invalidar solo durante su transición o visibilidad, y detenerse en reposo. La separación de temas, paletas y escenas es una evolución propuesta, **no una función disponible en 1.2.0**.

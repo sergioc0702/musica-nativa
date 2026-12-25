@@ -1,5 +1,7 @@
 # Verificación posterior a la optimización Gio — 25/12/2026
 
+> Registro histórico de un candidato o comparación específica. Para el estado actual de 1.2.0 consulta el [resumen de rendimiento](README.md) y la [verificación del release](../releases/verification-1.2.0.md).
+
 Windows x64, Ryzen 5 5500U, Vega 7, 16 GB; 1580 × 809 px. Misma metodología y huella de biblioteca de la auditoría anterior: 240 pistas sintéticas, 60 portadas, tres listas, letras locales. 150 aperturas del binario + 90 aperturas instrumentadas con portadas de tamaño real + 18 recorridos mediante Clickable. No se cambian archivos ni perfil del usuario. Las pruebas no obligan a instalar o publicar el candidato.
 
 Antes: a6bc16b81356ccb84a8e494024327a4660f439f6823bc09bc14bd59186dc948a; después: cbd22d18ec4fdbf1cb0aeecb4525498a7f929a64888c4c9e6d03a94fc586f867.

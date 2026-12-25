@@ -1,5 +1,7 @@
 # Dictamen de rendimiento de navegación Gio — 25 de diciembre de 2026
 
+> Registro histórico de un candidato o comparación específica. Para el estado actual de 1.2.0 consulta el [resumen de rendimiento](README.md) y la [verificación del release](../releases/verification-1.2.0.md).
+
 **Candidato:** 9502864, ejecutable SHA-256 a6bc16b81356ccb84a8e494024327a4660f439f6823bc09bc14bd59186dc948a. Windows x64 local, Ryzen 5 5500U (12 hilos lógicos), Vega 7 integrada, 16 GB RAM, tamaño cliente 1580 × 809 px. Pruebas en perfiles aislados; no se cambió el perfil personal ni la aplicación instalada.
 
 ## Resumen ejecutivo
