@@ -84,6 +84,8 @@ func (u *ui) drawNativeContent(g ctx, x, cw, bottom int, p PlaybackState, cur so
 	switch u.page {
 	case "Ajustes":
 		info = "Biblioteca, audio y apariencia"
+	case "Actualizaciones":
+		info = "Actualiza Gio sin salir de la aplicación"
 	case "Ecualizador":
 		info = "Ajusta tu sonido · 10 bandas"
 	case "Letras":
@@ -132,6 +134,8 @@ func (u *ui) drawNativeContent(g ctx, x, cw, bottom int, p PlaybackState, cur so
 		u.themeEditorPanel(g, x, 143, cw, bottom-143)
 	case "Ajustes":
 		u.settingsPanel(g, x, 143, cw, bottom-143, p)
+	case "Actualizaciones":
+		u.nativeUpdatePanel(g, x, 143, cw, bottom-143)
 	}
 }
 func sameOrder(a, b []song) bool {

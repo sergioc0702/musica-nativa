@@ -5,43 +5,10 @@ package main
 import (
 	"fmt"
 	"gioui.org/io/key"
-	"gioui.org/widget/material"
-	"golang.org/x/exp/shiny/materialdesign/icons"
 	"slices"
 	"strings"
 )
 
-func (u *ui) folderPanel(g ctx, x, y, w, h int) {
-	if u.button(g, "folders-return", x, y, 112, 36, icons.NavigationArrowBack, "Ajustes", line) {
-		u.navigate("Ajustes")
-	}
-	if u.button(g, "folders-add", x+118, y, 152, 36, icons.ContentAdd, "Añadir carpeta", coral) {
-		u.chooseFolder()
-	}
-	if u.button(g, "folders-refresh", x+276, y, 130, 36, icons.NavigationRefresh, "Actualizar", line) {
-		u.send(func(s *LibraryService) error { s.RefreshLibrary(); return nil })
-	}
-	u.text(g, x, y+43, w, 28, "Quitar una carpeta solo retira sus pistas de la biblioteca; no borra archivos.", nativeTextStyle{Size: typeUI, Color: muted})
-	if len(u.library.Folders) == 0 {
-		u.emptyState(g, x, y+78, w, "No hay carpetas", "Añade una para empezar.")
-		return
-	}
-	area(g, x, y+78, w, h-78, func(g ctx) {
-		material.List(u.th, &u.extraList).Layout(g, len(u.library.Folders), func(g ctx, i int) dim {
-			path := u.library.Folders[i]
-			u.text(g, 10, 3, w-150, 42, path, nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
-			confirm := u.folderRemove == path
-			label := "Quitar"
-			if confirm {
-				label = "Confirmar"
-			}
-			if u.button(g, fmt.Sprintf("folder-remove-%d", i), w-136, 2, 120, 42, icons.ContentRemove, label, line) {
-				u.removeNativeFolder(path)
-			}
-			return dim{Size: imagePoint(px(g, w-14), px(g, 48))}
-		})
-	})
-}
 func editQueueOrder(q *playQueue, expected []string, row int, action string) error {
 	if !slices.Equal(expected, q.ids) || row < 0 || row >= len(q.ids) {
 		return fmt.Errorf("La cola cambió. Selecciona la pista de nuevo.")
@@ -144,25 +111,6 @@ func (u *ui) playNativeQueueSnapshot(rows []song, i int) {
 	u.queueDirty = true
 }
 
-var nativeShortcutRows = [][2]string{
-	{"Espacio", "Reproducir / pausar"}, {"Ctrl + → / ←", "Siguiente / anterior"}, {"→ / ←", "Adelantar / retroceder 5 segundos"},
-	{"Ctrl + ↑ / ↓", "Subir / bajar volumen"}, {"↑ / ↓", "Seleccionar pista"}, {"Enter", "Reproducir selección"},
-	{"S / R", "Aleatorio / repetir"}, {"E / L / C", "Ecualizador / letras / cola"}, {"Ctrl + K", "Buscar"}, {"?", "Mostrar atajos"}, {"Esc", "Volver / cerrar"},
-}
-
-func (u *ui) shortcutsPanel(g ctx, x, y, w, h int) {
-	if u.button(g, "shortcuts-return", x, y, 130, 35, icons.NavigationArrowBack, "Volver", line) {
-		u.navigate("Ajustes")
-	}
-	area(g, x, y+45, w, h-45, func(g ctx) {
-		material.List(u.th, &u.extraList).Layout(g, len(nativeShortcutRows), func(g ctx, i int) dim {
-			r := nativeShortcutRows[i]
-			u.text(g, 5, 0, w/3, 44, r[0], nativeTextStyle{Size: typeBody, Color: coral, Bold: true})
-			u.text(g, w/3+5, 0, w*2/3-15, 44, r[1], nativeTextStyle{Size: typeUI, Color: fg})
-			return dim{Size: imagePoint(px(g, w-14), px(g, 48))}
-		})
-	})
-}
 func (u *ui) toggleNativeSpecial(page string) {
 	if u.page == page {
 		u.navigate("Canciones")
@@ -254,27 +202,4 @@ func (u *ui) handleNativeExtraKeys(g ctx) bool {
 		u.toggleNativeSpecial("Atajos")
 	}
 	return true
-}
-
-func (u *ui) diagnosticPanel(g ctx, x, y, w, h int, p PlaybackState) {
-	if u.button(g, "diagnostic-return", x, y, 112, 36, icons.NavigationArrowBack, "Ajustes", line) {
-		u.navigate("Ajustes")
-	}
-	if u.button(g, "diagnostic-refresh", x+118, y, 180, 36, icons.NavigationRefresh, "Actualizar biblioteca", line) {
-		u.send(func(s *LibraryService) error { s.RefreshLibrary(); return nil })
-	}
-	rows := []string{"Versión: " + u.library.Version + " (Gio / Win64)", fmt.Sprintf("Pistas: %d · Carpetas: %d · Dispositivos: %d", len(u.library.Tracks), len(u.library.Folders), len(u.library.OutputDevices)),
-		"Salida: " + p.OutputMode, fmt.Sprintf("Escaneo: %s · detectadas: %d · total: %d", u.scanProgress.Phase, u.scanProgress.Discovered, u.scanProgress.Total), u.scanProgress.Message}
-	for _, issue := range u.scanProgress.Issues[:min(25, len(u.scanProgress.Issues))] {
-		rows = append(rows, "Aviso: "+issue)
-	}
-	if len(u.scanProgress.Issues) > 25 {
-		rows = append(rows, fmt.Sprintf("%d avisos adicionales", len(u.scanProgress.Issues)-25))
-	}
-	area(g, x, y+45, w, h-45, func(g ctx) {
-		material.List(u.th, &u.extraList).Layout(g, len(rows), func(g ctx, i int) dim {
-			u.text(g, 10, 0, w-25, 44, rows[i], nativeTextStyle{Size: typeUI, Color: fg})
-			return dim{Size: imagePoint(px(g, w-14), px(g, 48))}
-		})
-	})
 }

@@ -25,6 +25,7 @@ type ui struct {
 	shell                                   nativeShell
 	floatLyricsResults                      chan floatLyricsResult
 	nativeUpdateReady, nativeUpdateReported bool
+	updateConfirmVersion                    string
 	*bridge
 	th                               *material.Theme
 	library                          AppState
@@ -167,7 +168,8 @@ func main() {
 				}
 				frames++
 				if cmd != "" {
-					json.NewEncoder(os.Stdout).Encode([]any{cmd, len(u.rows), u.list.Position.First, u.list.Position.Count, u.selected, p.Path, p.IsPlaying, p.PositionMs, p.Volume, u.msg, len(u.queue), e.Size, frames, u.page, u.query, len(u.library.Tracks), p.EqualizerOn, p.Equalizer, nativeTrackIDs(u.queue), u.scanProgress.Phase, u.shell.order(), u.shell.collapsed, u.shell.rightMode, u.shell.panels[floatLyrics].lyricLoaded})
+					uv := nativeUpdateUI.snapshot()
+					json.NewEncoder(os.Stdout).Encode([]any{cmd, len(u.rows), u.list.Position.First, u.list.Position.Count, u.selected, p.Path, p.IsPlaying, p.PositionMs, p.Volume, u.msg, len(u.queue), e.Size, frames, u.page, u.query, len(u.library.Tracks), p.EqualizerOn, p.Equalizer, nativeTrackIDs(u.queue), u.scanProgress.Phase, u.shell.order(), u.shell.collapsed, u.shell.rightMode, u.shell.panels[floatLyrics].lyricLoaded, uv.Phase, uv.Version, uv.Status, uv.Busy})
 				}
 			}
 		}
@@ -268,6 +270,10 @@ func (u *ui) navigate(page string) {
 		u.homeList.ScrollTo(0)
 		u.confirmPlaylistDelete = false
 		u.folderRemove = ""
+		u.updateConfirmVersion = ""
+		if page == "Ajustes" {
+			u.settingsList.ScrollTo(0)
+		}
 		u.extraList.ScrollTo(0)
 		u.themeUI.deleteID = ""
 		if u.page == "Editar tema" {
@@ -299,7 +305,7 @@ func (u *ui) navigate(page string) {
 		}
 	case "Cola":
 		u.all = u.queue
-	case "Ajustes", "Playlists", "Letras", "Carpetas", "Ecualizador", "Atajos", "Diagnóstico", "Temas", "Editar tema":
+	case "Ajustes", "Playlists", "Letras", "Carpetas", "Ecualizador", "Atajos", "Diagnóstico", "Temas", "Editar tema", "Actualizaciones":
 		u.all = nil
 	case "Lista":
 		u.all = u.playlistRows
@@ -460,7 +466,7 @@ func (u *ui) keys(g layout.Context) {
 			g.Execute(key.FocusCmd{})
 			u.search.SetText("")
 			switch u.page {
-			case "Atajos", "Carpetas", "Ecualizador":
+			case "Atajos", "Carpetas", "Ecualizador", "Actualizaciones":
 				u.navigate("Ajustes")
 			case "Cola":
 				u.navigate("Canciones")
@@ -493,6 +499,10 @@ func (u *ui) probe(line string) {
 	n, _ := strconv.Atoi(v)
 	switch a {
 	case "status":
+	case "update-check":
+		if u.page == "Actualizaciones" {
+			u.checkNativeUpdates()
+		}
 	case "panel":
 		if n >= 0 && n < 3 {
 			u.shell.toggle(n)

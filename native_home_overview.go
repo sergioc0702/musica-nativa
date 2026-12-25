@@ -159,10 +159,9 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 	now := time.Now()
 	m := u.nativeHomeModel(now)
 	if m.songCount == 0 {
-		card(g, x, y, w, 190, radiusXL, surfaceRaised())
-		icon(g, x+spaceXL, y+spaceXL, 32, icons.ContentAdd, coral)
-		u.emptyState(g, x+spaceXL, y+60, w-2*spaceXL, "Tu música empieza aquí", "Añade las carpetas de tu biblioteca local.")
-		if u.button(g, "empty-add", x+spaceXL, y+140, min(w-40, 200), 38, icons.ContentAdd, "Añadir música", coral) {
+		card(g, x, y, w, 164, radiusXL, surfaceRaised())
+		u.emptyState(g, x+spaceXL, y+14, w-2*spaceXL, "Tu música empieza aquí", "Añade las carpetas de tu biblioteca local.")
+		if u.button(g, "empty-add", x+spaceXL, y+106, min(w-40, 200), 38, icons.ContentAdd, "Añadir música", coral) {
 			u.chooseFolder()
 		}
 		return

@@ -13,10 +13,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
-	"gioui.org/io/system"
 	"golang.org/x/sys/windows"
 )
 
@@ -67,84 +65,6 @@ func nativeProfileLockedMessage(e error) {
 	_, _ = windows.MessageBox(0, msg, title, windows.MB_OK|windows.MB_ICONINFORMATION)
 }
 
-var nativeUpdateUI struct {
-	sync.Mutex
-	busy   bool
-	status string
-	offer  *nativeOffer
-}
-
-func nativeUpdateStatus() string {
-	nativeUpdateUI.Lock()
-	defer nativeUpdateUI.Unlock()
-	if nativeUpdateUI.status == "" {
-		return "Buscar actualizaciones Gio"
-	}
-	return nativeUpdateUI.status
-}
-func nativeUpdateAvailable() bool {
-	nativeUpdateUI.Lock()
-	defer nativeUpdateUI.Unlock()
-	return nativeUpdateUI.offer != nil && !nativeUpdateUI.busy
-}
-func (u *ui) checkNativeUpdates() {
-	nativeUpdateUI.Lock()
-	if nativeUpdateUI.busy {
-		nativeUpdateUI.Unlock()
-		return
-	}
-	nativeUpdateUI.busy = true
-	nativeUpdateUI.offer = nil
-	nativeUpdateUI.status = "Buscando actualizacion nativa..."
-	nativeUpdateUI.Unlock()
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
-		defer cancel()
-		o, e := nativeCheck(ctx, nativeHTTPClient(), appVersion)
-		nativeUpdateUI.Lock()
-		nativeUpdateUI.busy = false
-		switch {
-		case e != nil:
-			nativeUpdateUI.status = "Error: " + e.Error()
-		case o == nil:
-			nativeUpdateUI.status = "No hay un release Gio posterior"
-		default:
-			nativeUpdateUI.offer = o
-			nativeUpdateUI.status = "Gio " + o.Version + " disponible"
-		}
-		nativeUpdateUI.Unlock()
-		u.Invalidate()
-	}()
-}
-func (u *ui) applyNativeUpdate() {
-	nativeUpdateUI.Lock()
-	if nativeUpdateUI.busy || nativeUpdateUI.offer == nil {
-		nativeUpdateUI.Unlock()
-		return
-	}
-	o := *nativeUpdateUI.offer
-	nativeUpdateUI.busy = true
-	nativeUpdateUI.status = "Descargando y verificando..."
-	nativeUpdateUI.Unlock()
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-		defer cancel()
-		e := nativeStageUpdate(ctx, nativeHTTPClient(), o)
-		nativeUpdateUI.Lock()
-		nativeUpdateUI.busy = false
-		if e != nil {
-			nativeUpdateUI.status = "Error: " + e.Error()
-		} else {
-			nativeUpdateUI.status = "Actualizacion verificada; reiniciando"
-			nativeUpdateUI.offer = nil
-		}
-		nativeUpdateUI.Unlock()
-		u.Invalidate()
-		if e == nil {
-			u.Perform(system.ActionClose)
-		}
-	}()
-}
 func nativeCopyFile(src, dst string) error {
 	if e := nativeRegular(src); e != nil {
 		return e

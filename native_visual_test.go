@@ -43,6 +43,15 @@ func TestNativeVisualFixture(t *testing.T) {
 			u := &ui{bridge: &bridge{service: svc, jobs: make(chan command, 64), images: make(chan coverKey, 32), stop: make(chan struct{})}, th: material.NewTheme(), libraryLoaded: true, byID: map[string]song{}, buttons: map[string]*widget.Clickable{}, cache: map[coverKey]paint.ImageOp{}, pending: map[coverKey]bool{}, coverTints: map[coverKey]ink{}}
 			u.th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(gofont.Collection()))
 			u.library.Themes = builtInThemes()
+			custom := duplicateNativeTheme(u.library.Themes[0])
+			custom.ID = "preview-aurora-violeta"
+			custom.Name = "Violeta de prueba"
+			custom.Accent = "#b89cff"
+			custom.Background = "#14111c"
+			custom.Surface = "#251e32"
+			u.library.Themes = append(u.library.Themes, custom)
+			u.library.OutputDevices = []AudioDevice{{ID: "synthetic", Name: "Altavoces de prueba", Default: true}}
+			u.scanProgress = ScanProgress{Phase: "done", Discovered: 32, Total: 32, Message: "Escaneo sintético finalizado", Issues: []string{"Aviso de ejemplo: archivo de prueba no disponible."}}
 			u.library.ActiveTheme = u.library.Themes[0].ID
 			u.refreshNativeThemePalette()
 			u.themeUI.init()
@@ -114,7 +123,7 @@ func TestNativeVisualFixture(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			for _, page := range []string{"Inicio", "Canciones", "Álbumes", "Artistas", "Favoritos", "Playlists", "Cola", "Ecualizador", "Ajustes", "Temas", "Carpetas", "Diagnóstico", "Atajos", "Letras"} {
+			for _, page := range []string{"Inicio", "Canciones", "Álbumes", "Artistas", "Favoritos", "Playlists", "Cola", "Ecualizador", "Ajustes", "Temas", "Carpetas", "Diagnóstico", "Atajos", "Actualizaciones", "Letras"} {
 				u.navigate(page)
 				if page == "Letras" {
 					u.lyricTrackID = "p0"
@@ -123,6 +132,47 @@ func TestNativeVisualFixture(t *testing.T) {
 					u.lyricEditor.SetText(u.lyricData.Text)
 				}
 				render(page)
+				switch page {
+				case "Actualizaciones":
+					nativeUpdateUI.beginCheck()
+					nativeUpdateUI.finishCheck(nil, nil)
+					render("Actualizaciones-al-dia")
+					nativeUpdateUI.beginCheck()
+					offer := nativeTestOffer("synthetic", "manifest")
+					offer.Exe.Size = 22 << 20
+					nativeUpdateUI.finishCheck(&offer, nil)
+					render("Actualizaciones-disponible")
+					u.updateConfirmVersion = offer.Version
+					render("Actualizaciones-confirmar")
+					u.updateConfirmVersion = ""
+					nativeUpdateUI.Lock()
+					nativeUpdateUI.offer = nil
+					nativeUpdateUI.phase = ""
+					nativeUpdateUI.status = ""
+					nativeUpdateUI.busy = false
+					nativeUpdateUI.checked = time.Time{}
+					nativeUpdateUI.Unlock()
+				case "Ajustes":
+					u.settingsList.ScrollTo(5)
+					render("Ajustes-apariencia")
+					u.settingsList.ScrollTo(12)
+					render("Ajustes-audio")
+				case "Temas":
+					u.themeUI.deleteID = custom.ID
+					u.themeUI.list.ScrollTo(1)
+					render("Temas-confirmar")
+					u.themeUI.deleteID = ""
+					u.themeUI.list.ScrollTo(0)
+				case "Atajos":
+					u.extraList.ScrollTo(8)
+					render("Atajos-editor")
+				case "Carpetas":
+					u.folderRemove = u.library.Folders[0]
+					u.msg = "Confirma retirar esta carpeta del catálogo."
+					render("Carpetas-confirmar")
+					u.folderRemove = ""
+					u.msg = ""
+				}
 				if page == "Letras" {
 					u.lyricEditing = true
 					render("Letras-editor")
@@ -201,6 +251,22 @@ func TestNativeVisualFixture(t *testing.T) {
 			u.refreshNativeThemePalette()
 			u.openNativeTheme(newNativeThemeDraft())
 			render("Editar-tema")
+			u.themeUI.editorList.ScrollTo(2)
+			render("Editar-tema-colores")
+			u.themeUI.editorList.ScrollTo(3)
+			render("Editar-tema-fondo")
+			u.library.Tracks = nil
+			u.library.Folders = nil
+			u.byID = map[string]song{}
+			svc.SetQueue(nil, 0)
+			u.queueDirty = true
+			u.homeDirty = true
+			player.path = ""
+			player.playing = false
+			u.navigate("Canciones")
+			render("Biblioteca-vacia")
+			u.navigate("Carpetas")
+			render("Carpetas-vacias")
 		})
 	}
 }

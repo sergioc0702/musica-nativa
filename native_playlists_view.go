@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"gioui.org/op"
 	"gioui.org/op/clip"
 	"gioui.org/widget/material"
 	"golang.org/x/exp/shiny/materialdesign/icons"
@@ -77,11 +78,25 @@ func (u *ui) drawNativePlaylistTile(g ctx, x, y, w, art int, pl Playlist) {
 	u.drawNativePlaylistArt(g, x+(w-art)/2, y+8, art, pl.Covers)
 	u.cardTitle(g, x+12, y+art+10, w-24, 26, pl.Name)
 	u.caption(g, x+12, y+art+36, w-24, 21, fmt.Sprintf("%d canciones", pl.TrackCount), muted)
+	deleting := u.confirmPlaylistDelete && u.playlistID == pl.ID
 	label := "Abrir"
 	if u.playlistPendingTrack != "" {
 		label = "Añadir"
 	}
-	if u.button(g, "pl:"+pl.ID, x+10, y+art+59, w-110, 28, icons.NavigationChevronRight, label, coral) {
+	if deleting {
+		label = "Cancelar"
+	}
+	tone := coral
+	if deleting {
+		tone = surfaceRaised()
+	}
+	if u.button(g, "pl:"+pl.ID, x+10, y+art+59, w-110, 28, icons.NavigationChevronRight, label, tone) {
+		if deleting {
+			u.confirmPlaylistDelete = false
+			u.msg = ""
+			g.Execute(op.InvalidateCmd{})
+			return
+		}
 		if u.playlistPendingTrack != "" {
 			u.addNativePlaylistTrack(pl.ID, u.playlistPendingTrack)
 			u.playlistPendingTrack = ""
@@ -90,12 +105,13 @@ func (u *ui) drawNativePlaylistTile(g ctx, x, y, w, art int, pl Playlist) {
 			u.openPlaylist(pl.ID)
 		}
 	}
-	deleting := u.confirmPlaylistDelete && u.playlistID == pl.ID
 	deleteLabel := "Eliminar"
+	deleteTone := line
 	if deleting {
 		deleteLabel = "Confirmar"
+		deleteTone = coral
 	}
-	if u.button(g, "del:"+pl.ID, x+w-96, y+art+59, 86, 28, nil, deleteLabel, line) {
+	if u.button(g, "del:"+pl.ID, x+w-96, y+art+59, 86, 28, nil, deleteLabel, deleteTone) {
 		if deleting {
 			id := pl.ID
 			u.changeLibrary(func(s *LibraryService) error { return s.DeletePlaylist(id) })
@@ -103,6 +119,8 @@ func (u *ui) drawNativePlaylistTile(g ctx, x, y, w, art int, pl Playlist) {
 		} else {
 			u.playlistID = pl.ID
 			u.confirmPlaylistDelete = true
+			g.Execute(op.InvalidateCmd{})
+			u.msg = "¿Eliminar " + pl.Name + "? Confirma o cancela; los archivos se conservan."
 		}
 	}
 }

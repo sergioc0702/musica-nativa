@@ -30,7 +30,7 @@ func nativeSidebarPage(page string, album bool) string {
 		return "Artistas"
 	case "Lista":
 		return "Playlists"
-	case "Editar tema", "Temas", "Carpetas", "Diagnóstico", "Atajos", "Ecualizador":
+	case "Editar tema", "Temas", "Carpetas", "Diagnóstico", "Atajos", "Ecualizador", "Actualizaciones":
 		return "Ajustes"
 	default:
 		return page

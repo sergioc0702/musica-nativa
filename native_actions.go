@@ -3,7 +3,6 @@
 package main
 
 import (
-	"gioui.org/widget/material"
 	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
 	"strings"
@@ -83,79 +82,6 @@ func (u *ui) trackActions(g ctx, x, y, w int, t song) {
 }
 func imagePoint(x, y int) (p image.Point) { p.X = x; p.Y = y; return }
 
-// Stable action identities matter: the update action appears only after
-// checking, and must never inherit focus or a pending click from another row.
-func (u *ui) settingsPanel(g ctx, x, y, w, h int, p PlaybackState) {
-	type entry struct {
-		id, label string
-		action    func()
-	}
-	var rows []entry
-	add := func(id, label string, action func()) { rows = append(rows, entry{id, label, action}) }
-	add("heading-library", "Biblioteca", nil)
-	add("library-folders", "Gestionar carpetas", func() { u.navigate("Carpetas") })
-	add("library-refresh", "Actualizar biblioteca", func() { u.send(func(s *LibraryService) error { s.RefreshLibrary(); return nil }) })
-	add("lyrics", "Letras: búsquedas y lotes", u.openNativeLyricSettings)
-	add("heading-theme", "Apariencia", nil)
-	add("theme-edit", "Personalizar temas e imágenes", func() { u.navigate("Temas") })
-
-	for _, t := range u.library.Themes {
-		label := "Tema: " + t.Name
-		if t.ID == u.library.ActiveTheme {
-			label += " (activo)"
-		}
-		id := t.ID
-		add("theme:"+id, label, func() { u.changeLibrary(func(s *LibraryService) error { return s.ApplyTheme(id) }) })
-	}
-	add("heading-audio", "Audio", nil)
-	add("eq", "Ecualizador y preajustes", func() { u.navigate("Ecualizador") })
-	for _, m := range []string{"shared", "exclusive"} {
-		label := "Salida: compartida"
-		if m == "exclusive" {
-			label = "Salida: exclusiva"
-		}
-		if p.OutputMode == m {
-			label += " (activa)"
-		}
-		mode, dev := m, p.DeviceID
-		add("mode:"+mode, label, func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, dev); return nil }) })
-	}
-	add("default-output", "Dispositivo: predeterminado de Windows", func() {
-		mode := p.OutputMode
-		if mode == "" {
-			mode = "shared"
-		}
-		u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, ""); return nil })
-	})
-	for _, d := range u.library.OutputDevices {
-		label := "Dispositivo: " + d.Name
-		if d.ID == p.DeviceID {
-			label += " (activo)"
-		}
-		mode, id := p.OutputMode, d.ID
-		add("device:"+id, label, func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, id); return nil }) })
-	}
-	add("heading-system", "Sistema", nil)
-	add("diagnostics", "Diagnóstico y escaneo", func() { u.navigate("Diagnóstico") })
-	add("shortcuts", "Atajos de teclado", func() { u.navigate("Atajos") })
-	add("native-update-check", nativeUpdateStatus(), u.checkNativeUpdates)
-	if nativeUpdateAvailable() {
-		add("native-update-apply", "Descargar, instalar y reiniciar Gio", u.applyNativeUpdate)
-	}
-	area(g, x, y, w, h, func(g ctx) {
-		material.List(u.th, &u.settingsList).Layout(g, len(rows), func(g ctx, i int) dim {
-			row := rows[i]
-			if row.action == nil {
-				u.sectionTitle(g, 0, 10, w-14, 35, row.label)
-				return dim{Size: imagePoint(px(g, w-14), px(g, 49))}
-			}
-			if u.buttonLeading(g, "settings:"+row.id, 0, 2, w-15, 46, icons.NavigationChevronRight, row.label, line) {
-				row.action()
-			}
-			return dim{Size: imagePoint(px(g, w-14), px(g, 52))}
-		})
-	})
-}
 func (u *ui) toggleNativeFavorite(id string) {
 	if id != "" {
 		u.changeLibrary(func(s *LibraryService) error { return s.ToggleFavorite(id) })

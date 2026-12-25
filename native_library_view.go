@@ -53,7 +53,12 @@ func (u *ui) libraryHeading(g ctx, x, w int, title, info string, mark []byte) {
 		info = fmt.Sprintf("Escaneando: %d pistas", u.scanProgress.Discovered)
 	}
 	if u.msg != "" {
-		info = u.msg
+		box(g, x, 108, w, 26, radiusMD, blendTheme(panel, coral, 8))
+		u.caption(g, x+8, 108, w-42, 26, u.msg, fg)
+		if u.button(g, "notice-dismiss", x+w-28, 108, 26, 26, icons.NavigationClose, "", ink{}, "Cerrar aviso") {
+			u.msg = ""
+		}
+		return
 	}
 	u.caption(g, x, 108, w, 24, info, muted)
 }
