@@ -2,7 +2,7 @@
 
 Reproductor de música local para Windows 10/11 x64, escrito en Go. La interfaz nativa Gio permite escuchar y organizar tu biblioteca sin un navegador integrado ni conexión obligatoria.
 
-> **Estado:** la versión 1.1.0 incorpora la interfaz Gio y mantiene los activos Wails de compatibilidad. Son ediciones separadas y no comparten una base de datos activa. Consulta las releases para comprobar los paquetes publicados.
+> **Estado:** la versión 1.2.0 incorpora el rediseño Aurora y las optimizaciones de Gio y mantiene los activos Wails de compatibilidad. Son ediciones separadas y no comparten una base de datos activa. Consulta las releases para comprobar los paquetes publicados.
 
 ## Funciones
 
@@ -11,7 +11,7 @@ Reproductor de música local para Windows 10/11 x64, escrito en Go. La interfaz 
 - Salida WASAPI compartida y modo exclusivo opcional, selección de dispositivo, ecualizador de diez bandas con preajustes y controles multimedia SMTC (compatible con Frame-Rust).
 - Temas personalizados, colores, imagen de fondo, navegación por teclado y diagnóstico.
 - Letras locales y sincronizadas, editor por línea y palabra, exportación LRC sin sobrescribir, búsqueda explícita y por lotes cancelable mediante [LRCLIB](https://lrclib.net).
-- Instalación por usuario y actualizador nativo voluntario con verificación SHA-256 y recuperación del ejecutable anterior si no inicia.
+- Instalación por usuario y aviso automático de versiones al iniciar la edición instalada y actualización nativa voluntaria con verificación SHA-256 y recuperación del ejecutable anterior si no inicia.
 
 ## Descargar e instalar
 
@@ -31,7 +31,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1
 El script ejecuta las pruebas y go vet, genera los recursos Windows y compila el ejecutable nativo. Para preparar un paquete local sin publicarlo:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-native-release.ps1 -Version 1.1.0 -SkipBuild
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-native-release.ps1 -Version 1.2.0 -SkipBuild
 ```
 
 Cambia el número de versión solo cuando coincida con `internal/core/version.go`. Los archivos quedan en `bin/native-releases/v<version>/`. Para revisar únicamente las pruebas:

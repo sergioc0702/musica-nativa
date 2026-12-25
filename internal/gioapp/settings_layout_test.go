@@ -159,3 +159,28 @@ func TestNativeSettingsSectionsPreserveActions(t *testing.T) {
 		t.Fatal("incorrect audio selection")
 	}
 }
+
+// Startup checks must never replace a manual check or prompt an installation.
+func TestNativeStartupUpdateCheckRunsOnce(t *testing.T) {
+	var s nativeUpdateSession
+	if s.beginStartupCheck(false) {
+		t.Fatal("portable application checked automatically")
+	}
+	if !s.beginStartupCheck(true) {
+		t.Fatal("installed application did not check")
+	}
+	if s.beginStartupCheck(true) || s.beginCheck() {
+		t.Fatal("concurrent checks")
+	}
+	offer := nativeTestOffer("abc", "hash")
+	s.finishCheck(&offer, nil)
+	if s.beginStartupCheck(true) {
+		t.Fatal("startup replaced existing offer")
+	}
+	if v := s.snapshot(); v.Phase != "available" || v.Busy || v.Version != offer.Version {
+		t.Fatal(v)
+	}
+	if !s.beginCheck() {
+		t.Fatal("manual check should still work")
+	}
+}

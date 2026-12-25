@@ -183,6 +183,9 @@ func Run() {
 				if u.nativeUpdateReady && !u.nativeUpdateReported {
 					u.nativeUpdateReported = true
 					nativeReportHealth(os.Args[1:])
+					if !probeEnabled {
+						u.checkNativeUpdatesAtStartup()
+					}
 				}
 				frames++
 				if cmd != "" {

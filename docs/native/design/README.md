@@ -1,24 +1,13 @@
-# Registro del rediseño de Gio
+# Diseño de Música Nativa Gio
 
-Decisiones, pruebas y ajustes visuales históricos. Los resultados cuantitativos se mantienen en [rendimiento](../../performance/).
+Este documento describe la interfaz vigente desde 1.2.0. Las 24 notas y planes intermedios del rediseño del 25 de diciembre de 2026 se conservan en el [historial del proyecto](https://github.com/sergioc0702/musica-nativa/tree/4498c02/docs); no son instrucciones para la interfaz actual.
 
-- [gio-ajustes-redisenados-2026-12-25](gio-ajustes-redisenados-2026-12-25.md)
-- [gio-aurora-escritorio](gio-aurora-escritorio.md)
-- [gio-barra-reproductor](gio-barra-reproductor.md)
-- [gio-bloque1-estructura](gio-bloque1-estructura.md)
-- [gio-bloque2-biblioteca](gio-bloque2-biblioteca.md)
-- [gio-bloque3-reproduccion-letras](gio-bloque3-reproduccion-letras.md)
-- [gio-bloque4-sistema-actualizaciones](gio-bloque4-sistema-actualizaciones.md)
-- [gio-detalles-sin-duplicados-2026-12-25](gio-detalles-sin-duplicados-2026-12-25.md)
-- [gio-estantes-pulidos-2026-12-25](gio-estantes-pulidos-2026-12-25.md)
-- [gio-inicio-responsivo-2026-12-25](gio-inicio-responsivo-2026-12-25.md)
-- [gio-panel-contextual-2026-12-25](gio-panel-contextual-2026-12-25.md)
-- [gio-panel-minimal-2026-12-25](gio-panel-minimal-2026-12-25.md)
-- [gio-ranking-2026-12-25](gio-ranking-2026-12-25.md)
-- [gio-rediseno-etapa1](gio-rediseno-etapa1.md)
-- [gio-rediseno-etapa2](gio-rediseno-etapa2.md)
-- [gio-rediseno-etapa3](gio-rediseno-etapa3.md)
-- [gio-rediseno-etapa4](gio-rediseno-etapa4.md)
-- [gio-rediseno-etapa5](gio-rediseno-etapa5.md)
-- [gio-tabla-jerarquia-2026-12-25](gio-tabla-jerarquia-2026-12-25.md)
-- [gio-ventanas-flotantes-2026-12-25](gio-ventanas-flotantes-2026-12-25.md)
+- **Aurora escritorio:** paleta de referencia, degradados estáticos nativos, contornos suaves y colores del marco de Windows sincronizados con el tema. [Identidad visual y tokens](gio-aurora-escritorio.md).
+- **Estructura:** barra lateral plegable, buscador superior, panel contextual y reproductor inferior fijo. Disposición adaptada a ventanas compactas sin duplicar los controles.
+- **Inicio:** cabecera contextual con portada y título adaptable, accesos a biblioteca y mezcla, ranking, estantes de álbumes/artistas. La jerarquía visual y la distribución priorizan información útil.
+- **Biblioteca:** tabla común de canciones con columnas alineadas; portadas, listas, artistas, favoritos y búsqueda reutilizan componentes. El panel contextual muestra metadatos de la pista, enlaces al artista y álbum, detalles del archivo y recomendaciones locales del artista.
+- **Reproducción:** transporte, progreso, volumen y herramientas en la barra inferior. Letras, cola y ecualizador disponen de paneles flotantes y vistas completas; el panel contextual no repite sus controles.
+- **Ajustes:** secciones responsivas, temas y fondos editables, biblioteca, salida WASAPI, diagnóstico, atajos y actualizador. Un aviso de actualización en la instalación remite a la vista de mantenimiento; nunca inicia la instalación sin confirmación.
+- **Rendimiento:** carga de tres fuentes, caché acotada de carátulas, decodificación agrupada fuera de la interfaz, audio suspendido en reposo y repintados por eventos; sin animaciones permanentes ni WebView en Gio.
+
+Los nombres y fronteras actuales de los módulos están en [arquitectura](../../architecture.md). Las mediciones, fixtures y límites se documentan en [rendimiento](../../performance/).

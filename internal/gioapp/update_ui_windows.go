@@ -45,6 +45,21 @@ func (s *nativeUpdateSession) snapshot() nativeUpdateViewState {
 func (s *nativeUpdateSession) beginCheck() bool {
 	s.Lock()
 	defer s.Unlock()
+	return s.beginCheckLocked()
+}
+
+// Only the official installed copy checks at startup. A manual check that
+// already completed wins over an automatic check arriving late.
+func (s *nativeUpdateSession) beginStartupCheck(installed bool) bool {
+	s.Lock()
+	defer s.Unlock()
+	if !installed || !s.checked.IsZero() {
+		return false
+	}
+	return s.beginCheckLocked()
+}
+
+func (s *nativeUpdateSession) beginCheckLocked() bool {
 	if s.busy {
 		return false
 	}
@@ -106,14 +121,30 @@ func (u *ui) checkNativeUpdates() {
 	if !nativeUpdateUI.beginCheck() {
 		return
 	}
+	go u.runNativeUpdateCheck()
+}
+
+// Triggered once after the first healthy frame, never by a polling timer.
+// The executable/marker checks and network request are off the UI thread.
+func (u *ui) checkNativeUpdatesAtStartup() {
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
-		defer cancel()
-		o, e := nativeCheck(ctx, nativeHTTPClient(), appVersion)
-		nativeUpdateUI.finishCheck(o, e)
+		_, err := nativeInstalledExecutable()
+		if !nativeUpdateUI.beginStartupCheck(err == nil) {
+			return
+		}
 		u.Invalidate()
+		u.runNativeUpdateCheck()
 	}()
 }
+
+func (u *ui) runNativeUpdateCheck() {
+	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	defer cancel()
+	o, e := nativeCheck(ctx, nativeHTTPClient(), appVersion)
+	nativeUpdateUI.finishCheck(o, e)
+	u.Invalidate()
+}
+
 func (u *ui) applyNativeUpdate(version string) {
 	o, ok := nativeUpdateUI.beginApply(version)
 	if !ok {

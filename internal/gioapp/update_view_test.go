@@ -57,3 +57,36 @@ func TestNativeUpdateScreenFirstClickOnlyPrepares(t *testing.T) {
 		t.Fatal("cancel did not clear confirmation")
 	}
 }
+
+func TestNativeUpdateNoticeOpensPageWithoutInstalling(t *testing.T) {
+	nativeUpdateUI.Lock()
+	oldOffer, oldStatus, oldPhase, oldBusy, oldTime := nativeUpdateUI.offer, nativeUpdateUI.status, nativeUpdateUI.phase, nativeUpdateUI.busy, nativeUpdateUI.checked
+	o := nativeTestOffer("abc", "hash")
+	nativeUpdateUI.offer, nativeUpdateUI.phase, nativeUpdateUI.busy = &o, "available", false
+	nativeUpdateUI.Unlock()
+	t.Cleanup(func() {
+		nativeUpdateUI.Lock()
+		nativeUpdateUI.offer, nativeUpdateUI.status, nativeUpdateUI.phase, nativeUpdateUI.busy, nativeUpdateUI.checked = oldOffer, oldStatus, oldPhase, oldBusy, oldTime
+		nativeUpdateUI.Unlock()
+	})
+	for _, size := range []image.Point{image.Pt(1600, 900), image.Pt(900, 560)} {
+		var router input.Router
+		var ops op.Ops
+		u := &ui{th: material.NewTheme(), page: "Inicio"}
+		side := nativeChromeGeometry(size.X, size.Y, false, 1).Sidebar
+		frame := func() {
+			ops.Reset()
+			u.drawNativeSidebar(layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(size), Now: time.Now()}, side, size.X)
+			router.Frame(&ops)
+		}
+		frame()
+		pos := f32.Pt(float32(side.Min.X+side.Dx()/2), float32(side.Max.Y-79))
+		router.Queue(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})
+		frame()
+		router.Queue(pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})
+		frame()
+		if u.page != "Actualizaciones" || nativeUpdateUI.snapshot().Busy || u.updateConfirmVersion != "" {
+			t.Fatalf("%v: aviso no navego de forma segura; pagina=%q", size, u.page)
+		}
+	}
+}

@@ -79,6 +79,23 @@ func (u *ui) drawNativeSidebar(g ctx, r image.Rectangle, windowWidth int) {
 	}
 	divider(g, r.Min.X+10, r.Max.Y-55, r.Dx()-20)
 	u.drawNativeNavRow(g, r, r.Max.Y-48, nativeNavItem{"Ajustes", icons.Settings}, chosen, compact)
+	// Keep the notice in the sidebar until the offer is resolved. Playback
+	// and the current page are never interrupted by a network check.
+	v := nativeUpdateUI.snapshot()
+	if !v.Busy && v.Version != "" {
+		if y <= r.Max.Y-98 {
+			label := "Actualizar"
+			if compact {
+				label = ""
+			}
+			if u.button(g, "update-notice", r.Min.X+6, r.Max.Y-98, r.Dx()-12, 38, icons.RefreshCw, label, coral, "Actualización disponible "+v.Version) {
+				u.navigate("Actualizaciones")
+			}
+		} else {
+			// Short windows retain access to Settings and show a visible badge.
+			box(g, r.Max.X-16, r.Max.Y-42, 8, 8, radiusPill, coral)
+		}
+	}
 }
 func (u *ui) drawNativeNavRow(g ctx, r image.Rectangle, y int, item nativeNavItem, chosen string, compact bool) {
 	x, w := r.Min.X+6, r.Dx()-12

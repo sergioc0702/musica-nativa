@@ -14,7 +14,7 @@ El motor se mantiene en Go. La edición principal usa Gio; Wails conserva su pro
 | `internal/core/testdata/audio/`, `internal/testsupport/` | Archivos de prueba con sus avisos y generador de WAV silencioso; sin dependencia en ejecución normal. |
 | `frontend/` | Interfaz web de compatibilidad Wails, con bindings generados para `internal/core`. |
 | `cmd/`, `build/`, `scripts/` | Generadores, recursos de compilación, empaquetado e instalación. Los comandos existentes se ejecutan desde la raíz. |
-| `docs/native/design/`, `docs/performance/`, `docs/releases/` | Historial de diseño, resultados cuantitativos y notas de versión respectivamente. |
+| `docs/native/design/`, `docs/performance/`, `docs/releases/` | Diseño vigente, resultados cuantitativos y notas de versión respectivamente. |
 | `third_party/malgo/`, `.github/workflows/` | Dependencia de audio parcheada con licencia; CI de ambas ediciones y publicación explícita. |
 
 ## Dependencias y flujo de datos
@@ -24,7 +24,7 @@ main_gio.go → internal/gioapp → internal/core → internal/library
 main.go     → internal/core (host Wails) → frontend/dist (embebido desde main)
 ```
 
-Gio usa el servicio mediante un contrato explícito (`core/host_gio.go` y `core/queue_gio.go`). La interfaz no modifica directamente los locks, el dispositivo WASAPI, la cola interna ni el cliente de red: envía comandos al worker (`bridge.go`). Los cambios en el motor devuelven modelos compartidos; no existen copias distintas del modelo en Gio y Wails. Las cargas de carátulas siguen en dos workers y se conserva la caché acotada. Los repintados permanecen ligados a eventos, no a un temporizador continuo.
+Gio usa el servicio mediante un contrato explícito (`core/host_gio.go` y `core/queue_gio.go`). La interfaz no modifica directamente los locks, el dispositivo WASAPI, la cola interna ni el cliente de red: envía comandos al worker (`bridge.go`). Los cambios en el motor devuelven modelos compartidos; no existen copias distintas del modelo en Gio y Wails. Las carátulas se decodifican en un trabajador asíncrono por lotes de identificador, con caché acotada; la interfaz carga únicamente tres variantes tipográficas. Los repintados permanecen ligados a eventos, no a un temporizador continuo.
 
 Las funciones de orden y rollback de cola están en el motor. Los renderizados, la disposición responsiva y las interacciones están en Gio. Las pruebas gráficas usan estados sintéticos a través del mismo contrato, sin acceder a campos privados del reproductor ni abrir un dispositivo de audio real. Las pruebas de integración usan bibliotecas temporales y audio silencioso.
 
