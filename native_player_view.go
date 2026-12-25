@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"gioui.org/text"
 	"gioui.org/widget/material"
 	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
@@ -17,13 +18,6 @@ func nativeNowPlayingBucket(pixels int) int {
 	return 640
 }
 
-type playerRegions struct{ left, center, right int }
-
-func nativePlayerGeometry(w int) playerRegions {
-	left := min(330, max(245, w/4))
-	right := min(338, max(220, w/4))
-	return playerRegions{left, w - left - right, right}
-}
 func nativeSeekTarget(v float32, d int64) int {
 	if d <= 0 || math.IsNaN(float64(v)) {
 		return 0
@@ -66,56 +60,37 @@ func (u *ui) playerTint(t song) ink {
 	return panel
 }
 
-type nativePlayerLayout struct {
-	Track, Transport, Seek, Tools, Volume image.Rectangle
-	Controls                              [5]image.Rectangle
-}
-
-func nativePlayerControlLayout(w, y int) nativePlayerLayout {
-	regions := nativePlayerGeometry(w)
-	centerLeft := regions.left
-	centerRight := w - regions.right
-	center := centerLeft + regions.center/2
-	c := nativePlayerLayout{
-		Track:     image.Rect(18, y+9, centerLeft-10, y+85),
-		Transport: image.Rect(center-122, y+6, center+122, y+56),
-		Seek:      image.Rect(centerLeft+54, y+57, centerRight-54, y+91),
-		Tools:     image.Rect(centerRight+12, y+8, w-18, y+47),
-		Volume:    image.Rect(centerRight+12, y+53, w-18, y+90),
-	}
-	sizes := [5]int{34, 36, 48, 36, 34}
-	x := center - 110
-	for i, size := range sizes {
-		cy := c.Transport.Min.Y + c.Transport.Dy()/2
-		c.Controls[i] = image.Rect(x, cy-size/2, x+size, cy-size/2+size)
-		x += size + 8
-	}
-	return c
-}
-
 func (u *ui) drawPlayerBar(g ctx, w, y int, p PlaybackState, cur song) {
 	if w <= 0 {
 		return
 	}
 	c := nativePlayerControlLayout(w, y)
-	u.drawThemeChrome(g, image.Rect(8, y+3, w-8, y+3+nativePlayerHeight-10), u.playerTint(cur), true)
+	u.drawThemeChrome(g, c.Bar, u.playerTint(cur), true)
 	if p.Path == "" {
 		cur = song{Title: "Nada en reproducción", Artist: "Elige una canción"}
 	}
-	u.drawPlayerTrack(g, c.Track, p, cur)
+	u.drawPlayerTrack(g, c, p, cur)
 	u.drawPlayerTransport(g, c, p)
-	u.drawPlayerTimeline(g, c.Seek, p)
-	u.drawPlayerTools(g, c.Tools, c.Volume, p)
+	u.drawPlayerTimeline(g, c, p)
+	u.drawPlayerTools(g, c, p)
 }
 
-func (u *ui) drawPlayerTrack(g ctx, r image.Rectangle, p PlaybackState, cur song) {
-	size := 56
-	u.artRounded(g, r.Min.X, r.Min.Y+(r.Dy()-size)/2, size, cur, 96, radiusLG)
-	x := r.Min.X + size + 12
-	end := r.Max.X - 36
-	u.text(g, x, r.Min.Y+10, end-x, 28, cur.Title, nativeTextStyle{Size: typeTitle, Bold: true})
-	u.caption(g, x, r.Min.Y+39, end-x, 22, cur.Artist, muted)
-	if cur.ID == "" || p.Path == "" {
+func (u *ui) drawPlayerTrack(g ctx, c nativePlayerLayout, p PlaybackState, cur song) {
+	a := c.Artwork
+	u.artRounded(g, a.Min.X, a.Min.Y, a.Dx(), cur, 96, radiusLG)
+	r := c.TrackCopy
+	empty := cur.ID == "" || p.Path == ""
+	if empty {
+		r.Max.X = c.Track.Max.X
+	}
+	center := (r.Min.Y + r.Max.Y) / 2
+	titleSize := typeTitle
+	if !c.Wide && r.Dx() < 160 {
+		titleSize = typeUI
+	}
+	u.text(g, r.Min.X, center-21, r.Dx(), 26, cur.Title, nativeTextStyle{Size: titleSize, Bold: true})
+	u.caption(g, r.Min.X, center+5, r.Dx(), 22, cur.Artist, muted)
+	if empty {
 		return
 	}
 	fav := icons.ActionFavoriteBorder
@@ -124,11 +99,11 @@ func (u *ui) drawPlayerTrack(g ctx, r image.Rectangle, p PlaybackState, cur song
 		fav = icons.ActionFavorite
 		fill = active
 	}
-	if u.button(g, "player-favorite", r.Max.X-32, r.Min.Y+(r.Dy()-32)/2, 32, 32, fav, "", fill, "Favorito") {
+	r = c.Favorite
+	if u.button(g, "player-favorite", r.Min.X, r.Min.Y, r.Dx(), r.Dy(), fav, "", fill, "Favorito") {
 		u.toggleNativeFavorite(cur.ID)
 	}
 }
-
 func (u *ui) drawPlayerTransport(g ctx, c nativePlayerLayout, p PlaybackState) {
 	r := c.Transport
 	box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusPill, surfaceSunken())
@@ -177,20 +152,29 @@ func nativeTimelineState(p PlaybackState) PlaybackState {
 	}
 	return p
 }
-func (u *ui) drawPlayerTimeline(g ctx, r image.Rectangle, p PlaybackState) {
+func (u *ui) drawPlayerTimeline(g ctx, c nativePlayerLayout, p PlaybackState) {
 	p = nativeTimelineState(p)
 	shown := p.PositionMs
-	if u.seek.Dragging() {
+	if p.DurationMs > 0 && u.seek.Dragging() {
 		shown = int64(nativeSeekTarget(u.seek.Value, p.DurationMs))
 	}
-	u.caption(g, r.Min.X-46, r.Min.Y, 44, 30, clock(int(shown/1000)), muted)
-	u.caption(g, r.Max.X+6, r.Min.Y, 46, 30, clock(int(p.DurationMs/1000)), muted)
+	r := c.Elapsed
+	u.playbackAlignedText(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), clock(int(shown/1000)), nativeTextStyle{Size: typeCaption, Color: muted, Align: text.End})
+	r = c.Duration
+	u.playbackAlignedText(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), clock(int(p.DurationMs/1000)), nativeTextStyle{Size: typeCaption, Color: muted, Align: text.Start})
+	r = c.Seek
+	if p.DurationMs <= 0 {
+		u.seekPending = false
+		u.seek.Value = 0
+		cy := (r.Min.Y + r.Max.Y) / 2
+		box(g, r.Min.X+6, cy-1, r.Dx()-12, 2, radiusPill, lineStrong())
+		box(g, r.Min.X+4, cy-4, 8, 8, radiusPill, muted)
+		return
+	}
 	u.playerSeek(g, r.Min.X, r.Min.Y, r.Dx(), p)
 }
 
-func (u *ui) drawPlayerTools(g ctx, tools, volume image.Rectangle, p PlaybackState) {
-	x := tools.Min.X
-	y := tools.Min.Y + 3
+func (u *ui) drawPlayerTools(g ctx, c nativePlayerLayout, p PlaybackState) {
 	eqFill := ink{}
 	if p.EqualizerOn || u.shell.panels[floatEQ].open {
 		eqFill = active
@@ -205,28 +189,33 @@ func (u *ui) drawPlayerTools(g ctx, tools, volume image.Rectangle, p PlaybackSta
 		{"player-queue", "Cola", icons.AVQueueMusic, u.floatTone(floatQueue), floatQueue},
 		{"player-eq", "Ecualizador", icons.AVEqualizer, eqFill, floatEQ},
 	} {
-		if u.button(g, t.id, x+37*i, y, 32, 32, t.ic, "", t.fill, t.label) {
+		r := c.ToolButtons[i]
+		if u.button(g, t.id, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), t.ic, "", t.fill, t.label) {
 			u.shell.toggle(t.panel)
 		}
-	}
-	if tools.Dx() >= 170 {
-		u.caption(g, x+116, y, tools.Dx()-116, 32, fmt.Sprintf("%d%%", p.Volume), muted)
 	}
 	if p.Volume > 0 {
 		u.lastNonzeroVolume = p.Volume
 	}
-	vol := icons.AVVolumeUp
+	// The mute control, slider and actual value read as a single control.
+	vol := c.Volume
+	box(g, vol.Min.X, vol.Min.Y, vol.Dx(), vol.Dy(), radiusPill, surfaceSunken())
+	ic := icons.AVVolumeUp
 	if p.Volume == 0 {
-		vol = icons.AVVolumeOff
+		ic = icons.AVVolumeOff
 	}
-	if u.button(g, "player-mute", volume.Min.X, volume.Min.Y+3, 32, 30, vol, "", ink{}, "Silenciar o activar sonido") {
+	r := c.VolumeMute
+	if u.button(g, "player-mute", r.Min.X, r.Min.Y, r.Dx(), r.Dy(), ic, "", ink{}, "Silenciar o activar sonido") {
 		if p.Volume > 0 {
 			u.control("volume", 0)
 		} else {
 			u.control("volume", max(1, u.lastNonzeroVolume))
 		}
 	}
-	u.slider(g, volume.Min.X+38, volume.Min.Y, max(1, volume.Dx()-38), &u.volume, "volume", p.Volume, 100)
+	r = c.VolumeSlider
+	u.slider(g, r.Min.X, r.Min.Y, r.Dx(), &u.volume, "volume", p.Volume, 100)
+	r = c.VolumeValue
+	u.playbackAlignedText(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), fmt.Sprintf("%d%%", p.Volume), nativeTextStyle{Size: typeCaption, Color: muted, Align: text.Middle})
 }
 func (u *ui) playerSeek(g ctx, x, y, w int, p PlaybackState) {
 	if w <= 0 {

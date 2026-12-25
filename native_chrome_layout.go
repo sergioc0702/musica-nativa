@@ -15,7 +15,7 @@ type nativeChromeLayout struct {
 
 func nativeChromeGeometry(w, h int, collapsed bool, rightMode int) nativeChromeLayout {
 	left, right := nativeShellGeometry(w, collapsed, rightMode)
-	bottom := h - nativePlayerHeight
+	bottom := h - nativePlayerHeightForWidth(w)
 	x, end := left+22, w-right-22
 	c := nativeChromeLayout{
 		Sidebar:   image.Rect(8, 8, left-8, bottom-8),
