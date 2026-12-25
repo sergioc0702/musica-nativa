@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"gioui.org/app"
-	"gioui.org/font/gofont"
 	"gioui.org/io/key"
 	"gioui.org/io/system"
 	"gioui.org/layout"
@@ -115,7 +114,7 @@ func Run() {
 		w.Option(app.Title("Música Nativa · Gio"), app.Size(1280, 760), app.MinSize(900, 560), app.Maximized.Option())
 		b := &bridge{Window: w, jobs: make(chan command, 64), images: make(chan coverKey, 32), results: make(chan cover, 32), refresh: make(chan bool, 1), states: make(chan AppState, 2), historyUpdates: make(chan ListeningHistory, 1), scanUpdates: make(chan ScanProgress, 1), errors: make(chan error, 4), stop: make(chan struct{}), done: make(chan struct{})}
 		u := &ui{bridge: b, th: material.NewTheme(), page: "Inicio", buttons: map[string]*widget.Clickable{}, cache: map[coverKey]paint.ImageOp{}, pending: map[coverKey]bool{}, bench: make(chan string, 4)}
-		u.th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(gofont.Collection()))
+		u.th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(nativeFontFaces()))
 		u.list.Axis = layout.Vertical
 		u.playlistList.Axis = layout.Vertical
 		u.settingsList.Axis = layout.Vertical
@@ -188,7 +187,8 @@ func Run() {
 				frames++
 				if cmd != "" {
 					uv := nativeUpdateUI.snapshot()
-					json.NewEncoder(os.Stdout).Encode([]any{cmd, len(u.rows), u.list.Position.First, u.list.Position.Count, u.selected, p.Path, p.IsPlaying, p.PositionMs, p.Volume, u.msg, len(u.queue), e.Size, frames, u.page, u.query, len(u.library.Tracks), p.EqualizerOn, p.Equalizer, nativeTrackIDs(u.queue), u.scanProgress.Phase, u.shell.order(), u.shell.collapsed, u.shell.rightMode, u.shell.panels[floatLyrics].lyricLoaded, uv.Phase, uv.Version, uv.Status, uv.Busy, u.library.ActiveTheme, u.auroraChrome})
+					mem := u.nativeMemoryProbe(cmd, frames)
+					json.NewEncoder(os.Stdout).Encode([]any{cmd, len(u.rows), u.list.Position.First, u.list.Position.Count, u.selected, p.Path, p.IsPlaying, p.PositionMs, p.Volume, u.msg, len(u.queue), e.Size, frames, u.page, u.query, len(u.library.Tracks), p.EqualizerOn, p.Equalizer, nativeTrackIDs(u.queue), u.scanProgress.Phase, u.shell.order(), u.shell.collapsed, u.shell.rightMode, u.shell.panels[floatLyrics].lyricLoaded, uv.Phase, uv.Version, uv.Status, uv.Busy, u.library.ActiveTheme, u.auroraChrome, mem})
 				}
 			}
 		}
@@ -526,7 +526,7 @@ func (u *ui) probe(line string) {
 	a, v, _ := strings.Cut(line, " ")
 	n, _ := strconv.Atoi(v)
 	switch a {
-	case "status":
+	case "status", "memory", "heap":
 	case "update-check":
 		if u.page == "Actualizaciones" {
 			u.checkNativeUpdates()

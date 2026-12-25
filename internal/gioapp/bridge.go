@@ -3,13 +3,10 @@
 package gioapp
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"gioui.org/app"
 	"gioui.org/op/paint"
-	"github.com/nfnt/resize"
-	"image"
 	"musica-nativa/internal/core"
 	"musica-nativa/internal/library"
 	"os"
@@ -149,41 +146,44 @@ func (b *bridge) run() {
 		b.publishHistory(h)
 	}
 	var wg sync.WaitGroup
-	// At most two decoders, keeping image loading off the UI thread.
-	for range 2 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for {
-				select {
-				case <-b.stop:
-					return
-				case k := <-b.images:
-					var img paint.ImageOp
-					var tint ink
-					if a, e := db.Artwork(ctx, k.id); e == nil {
-						if cfg, _, e := image.DecodeConfig(bytes.NewReader(a.Data)); e == nil && cfg.Height > 0 && cfg.Width <= maxArtworkThumbnailPixels/cfg.Height {
-							if im, _, e := image.Decode(bytes.NewReader(a.Data)); e == nil {
-								if max(cfg.Width, cfg.Height) > k.size {
-									im = resize.Thumbnail(uint(k.size), uint(k.size), im, resize.Bilinear)
-								}
-								if k.size == 96 {
-									tint = nativeCoverTint(im)
-								}
-								img = paint.NewImageOp(im)
-							}
-						}
-					}
+	// A single worker bounds full-resolution image memory; the resizer
+	// already parallelizes its work across available cores.
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		for {
+			select {
+			case <-b.stop:
+				return
+			case k := <-b.images:
+				keys := make([]coverKey, 0, 32)
+				keys = append(keys, k)
+			gather:
+				for len(keys) < cap(keys) {
 					select {
-					case b.results <- cover{key: k, img: img, tint: tint}:
-						b.Invalidate()
+					case next := <-b.images:
+						keys = append(keys, next)
 					case <-b.stop:
 						return
+					default:
+						break gather
 					}
 				}
+				if !decodeNativeCovers(ctx, db.Artwork, keys, func(c cover) bool {
+					select {
+					case b.results <- c:
+						b.Invalidate()
+						return true
+					case <-b.stop:
+						return false
+					}
+				}) {
+					return
+				}
+
 			}
-		}()
-	}
+		}
+	}()
 	b.reload()
 	for {
 		select {

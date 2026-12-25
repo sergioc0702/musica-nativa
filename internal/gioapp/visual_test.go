@@ -4,7 +4,6 @@ package gioapp
 
 import (
 	"fmt"
-	"gioui.org/font/gofont"
 	"gioui.org/gpu/headless"
 	"gioui.org/io/input"
 	"gioui.org/layout"
@@ -43,7 +42,7 @@ func TestNativeVisualFixture(t *testing.T) {
 			var batch LyricsBatchProgress
 			svc := core.NewLibraryService(nil, nil)
 			u := &ui{bridge: &bridge{service: svc, playbackSource: func() PlaybackState { return playback }, batchSource: func() LyricsBatchProgress { return batch }, jobs: make(chan command, 64), images: make(chan coverKey, 32), stop: make(chan struct{})}, th: material.NewTheme(), libraryLoaded: true, byID: map[string]song{}, buttons: map[string]*widget.Clickable{}, cache: map[coverKey]paint.ImageOp{}, pending: map[coverKey]bool{}, coverTints: map[coverKey]ink{}}
-			u.th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(gofont.Collection()))
+			u.th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(nativeFontFaces()))
 			u.library.Themes = core.NativeBuiltInThemes()
 			custom := duplicateNativeTheme(u.library.Themes[0])
 			custom.ID = "preview-aurora-violeta"
