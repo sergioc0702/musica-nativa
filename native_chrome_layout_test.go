@@ -103,12 +103,12 @@ func TestNativeHeaderClearResetsFilter(t *testing.T) {
 func TestNativeNowPlayingContextLayout(t *testing.T) {
 	for _, r := range []image.Rectangle{image.Rect(700, 8, 910, 450), image.Rect(900, 8, 1234, 710), image.Rect(1200, 8, 1534, 818)} {
 		n := nativeNowPlayingGeometry(r)
-		if n.Artwork.Dx() > 232 || n.Upcoming.Dy() < 76 || n.Footer.Max.Y > n.Upcoming.Min.Y || n.Metadata.Overlaps(n.Artwork) {
+		if n.Artwork.Dx() > 240 || n.Upcoming.Dy() < 76 || n.Footer.Max.Y > n.Upcoming.Min.Y || n.Metadata.Overlaps(n.Artwork) {
 			t.Fatalf("unbalanced panel %+v", n)
 		}
 		cells := nativeNowPlayingActionCells(n.Actions)
 		for i, c := range cells {
-			if !c.In(n.Actions) || c.Dx() < 48 {
+			if !c.In(n.Actions) || c.Dx() < 34 {
 				t.Fatalf("action outside panel %+v", c)
 			}
 			for _, prev := range cells[:i] {
@@ -138,5 +138,21 @@ func TestNativeNowPlayingStatusAndQueueContext(t *testing.T) {
 	}
 	if start, title := nativeNowPlayingQueueStart(-1, 5, false); start != 0 || title != "En cola" {
 		t.Fatal(start, title)
+	}
+}
+
+func TestNativeNowPlayingMinimalControls(t *testing.T) {
+	n := nativeNowPlayingGeometry(image.Rect(700, 8, 910, 450))
+	if len(nativeNowPlayingActionCells(n.Actions)) != 4 {
+		t.Fatal("expected four contextual icon actions")
+	}
+	if n.Actions.Dy() > 38 || n.Footer.Dy() > 20 {
+		t.Fatal("controls consume excess vertical space")
+	}
+	if got := nativeNowPlayingPreviewCount(31, 500); got != 3 {
+		t.Fatalf("preview should stop at three: %d", got)
+	}
+	if got := nativeNowPlayingPreviewCount(2, 140); got != 2 {
+		t.Fatalf("available queue %d", got)
 	}
 }

@@ -50,13 +50,10 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 	badge := image.Rect(h.Max.X-badgeW, h.Min.Y+4, h.Max.X, h.Max.Y-4)
 	u.text(g, h.Min.X, h.Min.Y, h.Dx()-badgeW-8, h.Dy(), label, nativeTextStyle{Size: typeBody, Bold: true})
 	tint := muted
-	badgeFill := surfaceRaised()
 	if p.IsPlaying {
 		tint = coral
-		badgeFill = blendTheme(panel, coral, 12)
 	}
-	box(g, badge.Min.X, badge.Min.Y, badge.Dx(), badge.Dy(), radiusPill, badgeFill)
-	u.playbackAlignedText(g, badge.Min.X+4, badge.Min.Y, badge.Dx()-8, badge.Dy(), nativeNowPlayingStatus(p, cur), nativeTextStyle{Size: typeMicro, Color: tint, Bold: true, Align: text.Middle})
+	u.playbackAlignedText(g, badge.Min.X+4, badge.Min.Y, badge.Dx()-8, badge.Dy(), nativeNowPlayingStatus(p, cur), nativeTextStyle{Size: typeMicro, Color: tint, Bold: true, Align: text.End})
 
 	a := n.Artwork
 	if cur.ID != "" {
@@ -85,24 +82,14 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 	if cur.ID != "" {
 		u.nowPlayingGroupLink(g, image.Rect(m.Min.X, m.Min.Y+titleHeight+1, m.Max.X, m.Min.Y+titleHeight+22), cur, false)
 		u.nowPlayingGroupLink(g, image.Rect(m.Min.X, m.Min.Y+titleHeight+23, m.Max.X, m.Max.Y-compact), cur, true)
-		u.nowPlayingContextActions(g, n.Actions, cur)
+		hint := u.nowPlayingContextActions(g, n.Actions, cur)
+		if hint != "" {
+			u.playbackAlignedText(g, n.Footer.Min.X, n.Footer.Min.Y, n.Footer.Dx(), n.Footer.Dy(), hint, nativeTextStyle{Size: typeMicro, Color: muted, Align: text.Middle})
+		}
 	} else {
 		u.caption(g, m.Min.X, m.Min.Y+titleHeight+1, m.Dx(), 25, "Elige música de tu biblioteca", muted)
 	}
 
-	f := n.Footer
-	half := (f.Dx() - 8) / 2
-	if cur.ID != "" {
-		if u.button(g, "lyrics", f.Min.X, f.Min.Y, half, f.Dy(), icons.Captions, "Letras", surfaceRaised(), "Letras de "+cur.Title) {
-			u.openLyrics(cur.ID)
-		}
-	} else {
-		box(g, f.Min.X, f.Min.Y, half, f.Dy(), radiusMD, surfaceRaised())
-		u.playbackAlignedText(g, f.Min.X, f.Min.Y, half, f.Dy(), "Letras", nativeTextStyle{Size: typeCaption, Color: muted, Align: text.Middle})
-	}
-	if u.button(g, "queue", f.Min.X+half+8, f.Min.Y, f.Dx()-half-8, f.Dy(), icons.ListMusic, "Cola", surfaceRaised(), "Ver cola") {
-		u.navigate("Cola")
-	}
 	u.nowPlayingUpcoming(g, n.Upcoming, p, at)
 }
 
@@ -153,41 +140,48 @@ func (u *ui) nowPlayingGroupLink(g ctx, r image.Rectangle, cur song, album bool)
 	icon(g, r.Max.X-15, r.Min.Y+(r.Dy()-13)/2, 13, icons.ChevronRight, tone)
 }
 
-func (u *ui) nowPlayingContextActions(g ctx, r image.Rectangle, t song) {
+func (u *ui) nowPlayingContextActions(g ctx, r image.Rectangle, t song) string {
 	cells := nativeNowPlayingActionCells(r)
 	favoriteIcon := icons.Heart
-	favoriteFill := surfaceRaised()
 	if t.Favorite {
 		favoriteIcon = icons.HeartFilled
-		favoriteFill = active
 	}
 	actions := []struct {
-		id, label, semantic string
-		glyph               []byte
-		fill                ink
-		run                 func()
+		id, label string
+		glyph     []byte
+		run       func()
 	}{
-		{"heart", "Favorito", "Marcar o quitar favorito", favoriteIcon, favoriteFill, func() { u.toggleNativeFavorite(t.ID) }},
-		{"addqueue", "Encolar", "Añadir a la cola", icons.ListMusic, surfaceRaised(), func() {
+		{"heart", "Favorito", favoriteIcon, func() { u.toggleNativeFavorite(t.ID) }},
+		{"addqueue", "Añadir a cola", icons.ListMusic, func() {
 			id := t.ID
 			u.send(func(s *LibraryService) error { return s.AddToQueue(id) })
 			u.queueDirty = true
 		}},
-		{"addtoplaylist", "Playlist", "Añadir a una playlist", icons.ListPlus, surfaceRaised(), func() { u.playlistPendingTrack = t.ID; u.navigate("Playlists") }},
+		{"addtoplaylist", "Añadir a playlist", icons.ListPlus, func() { u.playlistPendingTrack = t.ID; u.navigate("Playlists") }},
+		{"lyrics", "Ver letras", icons.Captions, func() { u.openLyrics(t.ID) }},
 	}
+	hint := ""
 	for i, action := range actions {
 		c := cells[i]
-		hit := u.button(g, action.id, c.Min.X, c.Min.Y, c.Dx(), c.Dy(), nil, "", action.fill, action.semantic)
-		color := fg
+		hit := u.button(g, action.id, c.Min.X, c.Min.Y, c.Dx(), c.Dy(), nil, "", ink{}, action.label)
+		color := muted
 		if i == 0 && t.Favorite {
 			color = coral
 		}
-		icon(g, c.Min.X+(c.Dx()-18)/2, c.Min.Y+5, 18, action.glyph, color)
-		u.playbackAlignedText(g, c.Min.X, c.Min.Y+25, c.Dx(), 18, action.label, nativeTextStyle{Size: typeMicro, Color: color, Align: text.Middle})
+		if b := u.buttons[action.id]; b != nil && (b.Hovered() || g.Focused(b)) {
+			hint = action.label
+			color = coral
+		}
+		icon(g, c.Min.X+(c.Dx()-20)/2, c.Min.Y+(c.Dy()-20)/2, 20, action.glyph, color)
 		if hit {
 			action.run()
 		}
 	}
+	return hint
+}
+
+func nativeNowPlayingPreviewCount(count, height int) int {
+	return min(3, max(0, count), max(0, (height-8)/44))
 }
 
 func (u *ui) nowPlayingUpcoming(g ctx, r image.Rectangle, p PlaybackState, at int) {
@@ -196,32 +190,35 @@ func (u *ui) nowPlayingUpcoming(g ctx, r image.Rectangle, p PlaybackState, at in
 	}
 	start, title := nativeNowPlayingQueueStart(at, len(u.queue), p.Path != "")
 	count := len(u.queue) - start
-	u.cardTitle(g, r.Min.X, r.Min.Y, r.Dx()-38, 30, title)
-	if count > 0 {
-		u.playbackAlignedText(g, r.Max.X-36, r.Min.Y, 36, 30, fmt.Sprint(count), nativeTextStyle{Size: typeCaption, Color: muted, Align: text.End})
+	header := title
+	if count > 0 && r.Dx() >= 260 {
+		header += fmt.Sprintf(" · %d", count)
 	}
+	const linkW = 64
+	u.text(g, r.Min.X, r.Min.Y, r.Dx()-linkW-6, 30, header, nativeTextStyle{Size: typeBody, Bold: true})
+	link := image.Rect(r.Max.X-linkW, r.Min.Y, r.Max.X, r.Min.Y+30)
+	if u.button(g, "queue", link.Min.X, link.Min.Y, link.Dx(), link.Dy(), nil, "", ink{}, "Ver cola completa") {
+		u.navigate("Cola")
+	}
+	u.playbackAlignedText(g, link.Min.X, link.Min.Y, link.Dx(), link.Dy(), "Ver cola", nativeTextStyle{Size: typeCaption, Color: muted, Align: text.End})
+
 	if r.Dy() < 76 {
 		return
 	}
 	top := r.Min.Y + 34
 	if count == 0 {
-		height := min(92, r.Max.Y-top)
-		card(g, r.Min.X, top, r.Dx(), height, radiusLG, surfaceSunken())
 		message := "No hay canciones siguientes"
 		if len(u.queue) == 0 {
 			message = "Tu cola está vacía"
 		}
-		u.text(g, r.Min.X+10, top+6, r.Dx()-20, 25, message, nativeTextStyle{Size: typeCaption, Bold: true})
-		if height >= 59 {
-			u.text(g, r.Min.X+10, top+31, r.Dx()-20, 26, "Añade música desde tu biblioteca.", nativeTextStyle{Size: typeMicro, Color: muted, Lines: 2})
-		}
+		u.caption(g, r.Min.X, top, r.Dx(), 22, message, muted)
+
 		return
 	}
-	n := min(count, 6, max(0, (r.Max.Y-top-8)/44))
+	n := nativeNowPlayingPreviewCount(count, r.Max.Y-top)
 	if n == 0 {
 		return
 	}
-	card(g, r.Min.X, top, r.Dx(), n*44+8, radiusLG, surfaceSunken())
 	for i := 0; i < n; i++ {
 		index := start + i
 		t := u.queue[index]
@@ -231,7 +228,9 @@ func (u *ui) nowPlayingUpcoming(g ctx, r image.Rectangle, p PlaybackState, at in
 		u.art(g, r.Min.X+9, y+5, 34, t)
 		u.text(g, r.Min.X+51, y+2, r.Dx()-75, 22, t.Title, nativeTextStyle{Size: typeUI, Bold: true})
 		u.caption(g, r.Min.X+51, y+24, r.Dx()-75, 18, t.Artist, muted)
-		icon(g, r.Max.X-20, y+15, 14, icons.ChevronRight, muted)
+		if b := u.buttons[id]; b != nil && (b.Hovered() || g.Focused(b)) {
+			icon(g, r.Max.X-20, y+15, 14, icons.PlayFilled, coral)
+		}
 		if i+1 < n {
 			divider(g, r.Min.X+51, y+43, r.Dx()-62)
 		}
