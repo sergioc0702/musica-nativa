@@ -71,13 +71,13 @@ func (u *ui) homeExtras(g ctx, x, y, w, h int) {
 	y += 53
 	h -= 53
 	half := w/2 - 10
-	u.label(g, x, y, half, 30, 18, "Escuchadas recientemente", fg, true)
-	u.label(g, x+half+20, y, half, 30, 18, "Más escuchadas", fg, true)
+	u.cardTitle(g, x, y, half, 30, "Escuchadas recientemente")
+	u.cardTitle(g, x+half+20, y, half, 30, "Más escuchadas")
 	n := min(3, max(0, (h-30)/40))
 	for i := 0; i < n; i++ {
 		if i < len(u.history.Recent) {
 			if t, ok := u.byID[u.history.Recent[i]]; ok {
-				if u.button(g, fmt.Sprint("recent", i), x, y+32+i*40, half, 36, icons.AVPlayArrow, t.Title, line) {
+				if u.buttonLeading(g, fmt.Sprint("recent", i), x, y+32+i*40, half, 36, icons.AVPlayArrow, t.Title, line) {
 					id := t.ID
 					u.send(func(s *LibraryService) error { return s.PlayTrack(id) })
 				}
@@ -86,7 +86,7 @@ func (u *ui) homeExtras(g ctx, x, y, w, h int) {
 		if i < len(u.history.Top) {
 			p := u.history.Top[i]
 			if t, ok := u.byID[p.TrackID]; ok {
-				if u.button(g, fmt.Sprint("top", i), x+half+20, y+32+i*40, half, 36, icons.AVPlayArrow, t.Title, line) {
+				if u.buttonLeading(g, fmt.Sprint("top", i), x+half+20, y+32+i*40, half, 36, icons.AVPlayArrow, t.Title, line) {
 					id := t.ID
 					u.send(func(s *LibraryService) error { return s.PlayTrack(id) })
 				}

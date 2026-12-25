@@ -24,7 +24,17 @@ type ink = color.NRGBA
 
 func rgb(v int) ink { return ink{R: byte(v >> 16), G: byte(v >> 8), B: byte(v), A: 255} }
 
-var bg, panel, fg, muted, coral, line, active = rgb(0x100e10), rgb(0x1b1719), rgb(0xfbf8f7), rgb(0xbcb5b8), rgb(0xff704b), rgb(0x302a2d), rgb(0x593024)
+// Default palette matches the built-in "Nocturno" theme. The active theme
+// replaces these variables in refreshNativeThemePalette.
+var (
+	bg     = rgb(0x121214)
+	panel  = rgb(0x1d1d21)
+	fg     = rgb(0xf4f4f6)
+	muted  = rgb(0xa1a1aa)
+	coral  = rgb(0xff7a59)
+	line   = rgb(0x323236)
+	active = rgb(0x603831)
+)
 
 func px(g ctx, v int) int { return g.Dp(unit.Dp(v)) }
 func area(g ctx, x, y, w, h int, f func(ctx)) {
@@ -36,28 +46,23 @@ func area(g ctx, x, y, w, h int, f func(ctx)) {
 	defer clip.Rect(image.Rectangle{Max: g.Constraints.Max}).Push(g.Ops).Pop()
 	f(g)
 }
+func nativeCornerRadius(w, h, r int) int {
+	return max(0, min(r, w/2, h/2))
+}
 func box(g ctx, x, y, w, h, r int, c ink) {
-	if w < 1 || h < 1 {
+	if w < 1 || h < 1 || c.A == 0 {
 		return
 	}
-	paint.FillShape(g.Ops, c, clip.UniformRRect(image.Rect(px(g, x), px(g, y), px(g, x+w), px(g, y+h)), px(g, r)).Op(g.Ops))
+	paint.FillShape(g.Ops, c, clip.UniformRRect(image.Rect(px(g, x), px(g, y), px(g, x+w), px(g, y+h)), px(g, nativeCornerRadius(w, h, r))).Op(g.Ops))
 }
 func (u *ui) label(g ctx, x, y, w, h, size int, s string, c ink, bold bool) {
-	area(g, x, y, w, h, func(g ctx) {
-		l := material.Label(u.th, unit.Sp(size), s)
-		l.MaxLines = 1
-		l.Color = c
-		if bold {
-			l.Font.Weight = font.Bold
-		}
-		layout.W.Layout(g, func(g ctx) dim { g.Constraints.Min.Y = 0; return l.Layout(g) })
-	})
+	u.text(g, x, y, w, h, s, nativeTextStyle{Size: size, Color: c, Bold: bold, Lines: 1})
 }
 
 var symbols = map[*byte]*widget.Icon{}
 
 func icon(g ctx, x, y, size int, data []byte, c ink) {
-	if len(data) == 0 {
+	if len(data) == 0 || size <= 0 || c.A == 0 {
 		return
 	}
 	ic := symbols[&data[0]]
@@ -65,13 +70,45 @@ func icon(g ctx, x, y, size int, data []byte, c ink) {
 		ic, _ = widget.NewIcon(data)
 		symbols[&data[0]] = ic
 	}
+	if ic == nil {
+		return
+	}
 	area(g, x, y, size, size, func(g ctx) { ic.Layout(g, c) })
 }
+
 func (u *ui) button(g ctx, id string, x, y, w, h int, data []byte, title string, fill ink, names ...string) bool {
+	return u.buttonLayout(g, id, x, y, w, h, data, title, fill, false, names...)
+}
+
+// buttonLeading is the row-style variant: icon and label start at the left
+// edge. It is used by navigation, lists and table headers; ordinary action
+// buttons center their contents.
+func (u *ui) buttonLeading(g ctx, id string, x, y, w, h int, data []byte, title string, fill ink, names ...string) bool {
+	return u.buttonLayout(g, id, x, y, w, h, data, title, fill, true, names...)
+}
+
+func (u *ui) buttonLabel(g ctx, title string, c ink, bold bool) dim {
+	l := material.Label(u.th, unit.Sp(typeUI), title)
+	l.Color = c
+	l.MaxLines = 1
+	l.Truncator = "…"
+	if bold {
+		l.Font.Weight = font.Bold
+	}
+	return layout.W.Layout(g, func(g ctx) dim {
+		g.Constraints.Min.Y = 0
+		return l.Layout(g)
+	})
+}
+
+func (u *ui) buttonLayout(g ctx, id string, x, y, w, h int, data []byte, title string, fill ink, leading bool, names ...string) bool {
 	if u.usedButtons == nil {
 		u.usedButtons = make(map[string]struct{})
 	}
 	u.usedButtons[id] = struct{}{}
+	if u.buttons == nil {
+		u.buttons = make(map[string]*widget.Clickable)
+	}
 	b := u.buttons[id]
 	if b == nil {
 		b = new(widget.Clickable)
@@ -90,37 +127,61 @@ func (u *ui) button(g ctx, id string, x, y, w, h int, data []byte, title string,
 			}
 			semantic.LabelOp(label).Add(g.Ops)
 			semantic.ClassOp(semantic.Button).Add(g.Ops)
-			c := fg
-			r := 8
-			if fill == coral {
-				c = bg
-				if w == h {
-					r = w / 2
+
+			tone := buttonTone(fill, w, h)
+			// Invisible hit areas (album tiles, unselected table rows) paint no
+			// rest state. Square ones are artwork tiles and do not get a hover
+			// veil either; rows still highlight under the pointer.
+			invisible := title == "" && len(data) == 0 && fill.A == 0
+			squareTile := invisible && w == h
+			if !squareTile {
+				switch {
+				case b.Pressed():
+					framedBox(g, 0, 0, w, h, tone.radius, tone.borderW, tone.pressed, tone.border)
+				case b.Hovered():
+					framedBox(g, 0, 0, w, h, tone.radius, tone.borderW, tone.hover, tone.border)
+				case !invisible:
+					framedBox(g, 0, 0, w, h, tone.radius, tone.borderW, tone.rest, tone.border)
 				}
-			}
-			if b.Hovered() && fill != coral && !(title == "" && data == nil && w == h) {
-				fill = line
 			}
 			if g.Focused(b) {
-				box(g, 0, 0, w, h, r, coral)
-				if fill.A == 0 {
-					fill = panel
+				strokeBox(g, 1, 1, w-2, h-2, max(0, tone.radius-1), 2, tone.focusRing())
+			}
+			c := tone.fg
+			bold := tone.primary || tone.active
+			if title == "" {
+				if len(data) > 0 {
+					icon(g, max(0, (w-iconMD)/2), max(0, (h-iconMD)/2), iconMD, data, c)
 				}
-				box(g, 2, 2, w-4, h-4, r, fill)
-			} else if fill.A != 0 {
-				box(g, 0, 0, w, h, r, fill)
+				return dim{Size: g.Constraints.Max}
 			}
-			start := 12
-			if len(data) > 0 {
-				if title == "" {
-					start = (w - 20) / 2
+			if leading {
+				start := 12
+				if len(data) > 0 {
+					icon(g, start, max(0, (h-iconMD)/2), iconMD, data, c)
+					start += iconMD + 8
 				}
-				icon(g, start, (h-20)/2, 20, data, c)
-				start += 29
+				u.label(g, start, 0, w-start-12, h, typeUI, title, c, bold)
+				return dim{Size: g.Constraints.Max}
 			}
-			if title != "" {
-				u.label(g, start, 0, w-start-4, h, 15, title, c, fill == coral)
+			padX := 12
+			if w < 96 {
+				padX = 8
 			}
+			pad := layout.Inset{Left: unit.Dp(padX), Right: unit.Dp(padX)}
+			pad.Layout(g, func(g ctx) dim {
+				f := layout.Flex{Axis: layout.Horizontal, Alignment: layout.Middle, Spacing: layout.SpaceSides, Gap: px(g, 8)}
+				labelWidget := func(g ctx) dim { return u.buttonLabel(g, title, c, bold) }
+				if len(data) > 0 {
+					return f.Layout(g,
+						layout.Rigid(func(g ctx) dim {
+							icon(g, 0, 0, iconMD, data, c)
+							return dim{Size: image.Pt(px(g, iconMD), px(g, iconMD))}
+						}),
+						layout.Rigid(labelWidget))
+				}
+				return f.Layout(g, layout.Rigid(labelWidget))
+			})
 			return dim{Size: g.Constraints.Max}
 		})
 	})
@@ -130,8 +191,11 @@ func (u *ui) art(g ctx, x, y, n int, t song) {
 	u.artSize(g, x, y, n, t, 96)
 }
 func (u *ui) artSize(g ctx, x, y, n int, t song, size int) {
+	if n <= 0 {
+		return
+	}
 	k := coverKey{t.CoverID, size}
-	box(g, x, y, n, n, 6, line)
+	box(g, x, y, n, n, radiusSM, surfaceRaised())
 	if k.id == "" {
 		return
 	}
@@ -140,7 +204,7 @@ func (u *ui) artSize(g ctx, x, y, n int, t song, size int) {
 			return
 		}
 		area(g, x, y, n, n, func(g ctx) {
-			defer clip.UniformRRect(image.Rectangle{Max: g.Constraints.Max}, px(g, 6)).Push(g.Ops).Pop()
+			defer clip.UniformRRect(image.Rectangle{Max: g.Constraints.Max}, px(g, radiusSM)).Push(g.Ops).Pop()
 			widget.Image{Src: im, Fit: widget.Cover, Position: layout.Center}.Layout(g)
 		})
 	} else if !u.pending[k] {
@@ -187,6 +251,20 @@ func nativeButtonLabel(id string) string {
 		return "Siguiente canción"
 	case "toggle":
 		return "Reproducir o pausar"
+	case "shuffle":
+		return "Aleatorio"
+	case "seek":
+		return "Posición de la canción"
+	case "volume":
+		return "Volumen"
+	case "lyrics":
+		return "Letras"
+	case "queue":
+		return "Cola"
+	case "eq":
+		return "Ecualizador"
+	case "playall":
+		return "Reproducir todo"
 	default:
 		return id
 	}

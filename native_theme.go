@@ -410,7 +410,11 @@ func (u *ui) themeListPanel(g ctx, x, y, w, h int) {
 		material.List(u.th, &u.themeUI.list).Layout(g, len(u.library.Themes), func(g ctx, i int) dim {
 			t := u.library.Themes[i]
 			width := w - 14
-			box(g, 0, 2, width, 72, 8, panel)
+			border := line
+			if t.ID == u.library.ActiveTheme {
+				border = accentBorder()
+			}
+			framedBox(g, 0, 2, width, 72, radiusMD, 1, panel, border)
 			tbg, ts, tf, _, ta := nativeThemePalette(t)
 			box(g, 9, 10, 74, 53, 6, tbg)
 			if t.ID == u.library.ActiveTheme {
@@ -430,10 +434,10 @@ func (u *ui) themeListPanel(g ctx, x, y, w, h int) {
 			if !t.BuiltIn {
 				actions = 4
 			}
-			buttonW := min(82, (width-175)/actions)
+			buttonW := min(96, (width-175)/actions)
 			nameW := width - 102 - actions*(buttonW+5) - 5
-			u.label(g, 95, 7, nameW, 30, 15, t.Name, fg, true)
-			u.label(g, 95, 34, nameW, 25, 12, status, muted, false)
+			u.text(g, 95, 7, nameW, 30, t.Name, nativeTextStyle{Size: typeBody, Color: fg, Bold: true})
+			u.text(g, 95, 34, nameW, 25, status, nativeTextStyle{Size: typeCaption, Color: muted})
 			bx := width - actions*(buttonW+5) - 4
 			applyLabel := "Usar"
 			fill := line
@@ -502,8 +506,8 @@ func (u *ui) themeEditorPanel(g ctx, x, y, w, h int) {
 				}
 				box(g, 12, 12, 54, 72, 6, ts)
 				box(g, 22, 25, 34, 8, 4, ta)
-				u.label(g, 82, 10, width-98, 32, 18, "Vista previa · "+t.Name, tf, true)
-				u.label(g, 82, 43, width-98, 28, 14, "Tu música, a tu manera", tm, false)
+				u.text(g, 82, 10, width-98, 32, "Vista previa · "+t.Name, nativeTextStyle{Size: typeSubheading, Color: tf, Bold: true})
+				u.text(g, 82, 43, width-98, 28, "Tu música, a tu manera", nativeTextStyle{Size: typeUI, Color: tm})
 				box(g, 82, 76, max(22, width-115), 5, 2, ta)
 				return dim{Size: image.Pt(px(g, width), px(g, 104))}
 			}
@@ -511,13 +515,8 @@ func (u *ui) themeEditorPanel(g ctx, x, y, w, h int) {
 				f := i - 1
 				label := []string{"Nombre", "Fondo", "Acento", "Superficie", "Texto", "Texto secundario", "Ruta imagen local"}[f]
 				labelW := min(151, width/3)
-				u.label(g, 2, 2, labelW-6, 44, 14, label, fg, true)
-				box(g, labelW, 6, width-labelW, 38, 6, line)
-				area(g, labelW+9, 8, width-labelW-18, 34, func(g ctx) {
-					ed := material.Editor(u.th, &n.fields[f], "")
-					ed.Color, ed.HintColor = fg, muted
-					layout.W.Layout(g, func(g ctx) dim { g.Constraints.Min.Y = 0; return ed.Layout(g) })
-				})
+				u.text(g, 2, 2, labelW-6, 44, label, nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
+				u.inputField(g, labelW, 6, width-labelW, 38, 9, &n.fields[f], "", typeUI)
 				if f >= 1 && f <= 5 {
 					box(g, width-24, 14, 14, 20, 3, parseInk(n.fields[f].Text(), panel))
 				}
@@ -529,7 +528,7 @@ func (u *ui) themeEditorPanel(g ctx, x, y, w, h int) {
 			if u.button(g, "theme:clear", width/2+5, 4, width/2-5, 39, nil, "Quitar fondo", line) && !n.busy {
 				u.clearNativeThemeBackground()
 			}
-			u.label(g, 0, 47, width, 25, 12, "Pega ruta completa (JPG, PNG, WebP · máx. 8 MB / 16 Mpx).", muted, false)
+			u.text(g, 0, 47, width, 25, "Pega ruta completa (JPG, PNG, WebP · máx. 8 MB / 16 Mpx).", nativeTextStyle{Size: typeMicro, Color: muted})
 			return dim{Size: image.Pt(px(g, width), px(g, 77))}
 		})
 	})

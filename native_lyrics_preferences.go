@@ -108,7 +108,7 @@ func (u *ui) nativeLyricToolResult(r nativeLyricToolResult) {
 }
 func (u *ui) nativeLyricSettingsPanel(g ctx, x, y, w, h int) {
 	t := &u.lyricTools
-	u.label(g, x, y, w, 32, 20, "Letras: búsquedas y lotes", fg, true)
+	u.sectionTitle(g, x, y, w, 32, "Letras: búsquedas y lotes")
 	if u.button(g, "lyrics_prefs_back", x, y+38, w/3, 36, nil, "Volver", line) {
 		t.settings = false
 		back := t.back
@@ -119,25 +119,25 @@ func (u *ui) nativeLyricSettingsPanel(g ctx, x, y, w, h int) {
 		return
 	}
 	if !t.loaded {
-		u.label(g, x, y+84, w, 32, 15, "Cargando preferencias…", muted, false)
+		u.text(g, x, y+84, w, 32, "Cargando preferencias…", nativeTextStyle{Size: typeBody, Color: muted})
 		return
 	}
 	status := "Búsqueda en línea: desactivada"
 	if t.online {
 		status = "Búsqueda en línea: activada"
 	}
-	if u.button(g, "lyrics_online_toggle", x, y+82, w-5, 37, nil, status, line) && !t.busy {
+	if u.buttonLeading(g, "lyrics_online_toggle", x, y+82, w-5, 37, nil, status, line) && !t.busy {
 		u.changeNativeLyricPrefs("toggle")
 	}
-	u.label(g, x, y+122, w, 28, 13, "Solo se consultan metadatos de pistas cuando solicitas una búsqueda.", muted, false)
+	u.text(g, x, y+122, w, 28, "Solo se consultan metadatos de pistas cuando solicitas una búsqueda.", nativeTextStyle{Size: typeCaption, Color: muted})
 	progress := u.service.LyricsBatchStatus()
 	phase := map[string]string{"idle": "Sin iniciar", "running": "Buscando", "cancelling": "Cancelando", "cancelled": "Cancelado", "complete": "Finalizado", "error": "Error"}[progress.Phase]
-	u.label(g, x, y+158, w, 28, 16, fmt.Sprintf("%s · %d/%d procesadas", phase, progress.Processed, progress.Total), fg, true)
-	box(g, x, y+193, w-5, 8, 4, line)
+	u.text(g, x, y+158, w, 28, fmt.Sprintf("%s · %d/%d procesadas", phase, progress.Processed, progress.Total), nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
+	box(g, x, y+193, w-5, 8, 4, surfaceSunken())
 	if progress.Total > 0 {
 		box(g, x, y+193, (w-5)*progress.Processed/progress.Total, 8, 4, coral)
 	}
-	u.label(g, x, y+208, w, 28, 13, fmt.Sprintf("Sincronizadas: %d · conservadas: %d · pendientes: %d · errores: %d", progress.Synced, progress.Kept, progress.Pending, progress.Errors), muted, false)
+	u.text(g, x, y+208, w, 28, fmt.Sprintf("Sincronizadas: %d · conservadas: %d · pendientes: %d · errores: %d", progress.Synced, progress.Kept, progress.Pending, progress.Errors), nativeTextStyle{Size: typeCaption, Color: muted})
 	if progress.Phase == "running" || progress.Phase == "cancelling" {
 		if u.button(g, "lyrics_batch_cancel", x, y+243, w-5, 36, nil, "Cancelar búsqueda por lotes", line) && !t.busy {
 			u.changeNativeLyricPrefs("cancel")

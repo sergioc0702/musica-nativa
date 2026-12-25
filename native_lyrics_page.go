@@ -91,7 +91,7 @@ func (u *ui) lyricsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 			}
 		}
 	}
-	u.label(g, x, y, w, 38, 20, t.Title, fg, true)
+	u.sectionTitle(g, x, y, w, 38, t.Title)
 	if !u.lyricEditing {
 		q := w / 4
 		if u.lyricLoaded && u.button(g, "editlyrics", x, y+43, q-5, 37, nil, "Editar texto", line) {
@@ -117,18 +117,12 @@ func (u *ui) lyricsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 			u.lyricEditing = false
 			u.lyricEditor.SetText(u.lyricData.Text)
 		}
-		u.label(g, x, y+86, w, 30, 13, "Pega texto o LRC (por ejemplo [00:01.000] …)", muted, false)
-		box(g, x, y+121, w, h-121, 9, panel)
-		area(g, x+12, y+131, w-24, h-141, func(g ctx) {
-			e := material.Editor(u.th, &u.lyricEditor, "Letra local")
-			e.Color = fg
-			e.HintColor = muted
-			e.Layout(g)
-		})
+		u.text(g, x, y+86, w, 30, "Pega texto o LRC (por ejemplo [00:01.000] …)", nativeTextStyle{Size: typeCaption, Color: muted})
+		u.inputField(g, x, y+121, w, h-121, 12, &u.lyricEditor, "Letra local", typeBody)
 		return
 	}
 	if !u.lyricLoaded {
-		u.label(g, x, y+92, w, 32, 15, "Cargando letra local…", muted, false)
+		u.text(g, x, y+92, w, 32, "Cargando letra local…", nativeTextStyle{Size: typeBody, Color: muted})
 		return
 	}
 	l := u.lyricData
@@ -137,18 +131,18 @@ func (u *ui) lyricsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		if message == "" {
 			message = "Sin letra local. Puedes añadir texto o LRC."
 		}
-		u.label(g, x, y+92, w, 42, 15, message, muted, false)
+		u.text(g, x, y+92, w, 42, message, nativeTextStyle{Size: typeBody, Color: muted})
 		return
 	}
 	if l.Instrumental {
-		u.label(g, x, y+92, w, 42, 15, "Pista instrumental", muted, false)
+		u.text(g, x, y+92, w, 42, "Pista instrumental", nativeTextStyle{Size: typeBody, Color: muted})
 		return
 	}
 	mode := "Texto"
 	if l.Synced {
 		mode = "LRC sincronizado"
 	}
-	u.label(g, x, y+86, w, 30, 14, mode+" · "+l.Source, muted, false)
+	u.text(g, x, y+86, w, 30, mode+" · "+l.Source, nativeTextStyle{Size: typeUI, Color: muted})
 	active := -1
 	if l.Synced && p.Path == t.Path {
 		active = lyricActiveLine(l.Lines, p.PositionMs)
@@ -168,17 +162,14 @@ func (u *ui) lyricsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 			}
 			c := muted
 			if i == active {
-				c = fg
-				box(g, 0, 2, w-14, 42, 7, coral)
+				c = onAccent(coral)
+				box(g, 0, 2, w-14, 42, radiusMD, coral)
 			}
 			text := line.Text
 			if l.Synced {
 				text = fmt.Sprintf("%s    %s", clock(int(line.TimeMs/1000)), text)
 			}
-			if i == active {
-				c = bg
-			}
-			u.label(g, 10, 0, w-34, 44, 17, text, c, i == active)
+			u.text(g, 10, 0, w-34, 44, text, nativeTextStyle{Size: typeTitle, Color: c, Bold: i == active})
 			return dim{Size: image.Pt(px(g, w-14), px(g, 48))}
 		})
 	})
@@ -187,7 +178,7 @@ func (u *ui) lyricsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 // The enhanced LRC viewer colors completed words separately from pending
 // words without changing the stored text or adding timing data.
 func (u *ui) nativeKaraokeLine(g ctx, w int, l LyricLine, position int64) {
-	box(g, 0, 2, w-14, 42, 7, active)
+	box(g, 0, 2, w-14, 42, radiusMD, active)
 	var sung, pending strings.Builder
 	for _, word := range l.Words {
 		if word.TimeMs <= position {
@@ -201,7 +192,7 @@ func (u *ui) nativeKaraokeLine(g ctx, w int, l LyricLine, position int64) {
 		g.Constraints.Min = image.Point{}
 		render := func(text string, c ink) layout.Widget {
 			return func(g ctx) dim {
-				label := material.Label(u.th, unit.Sp(17), text)
+				label := material.Label(u.th, unit.Sp(typeTitle), text)
 				label.Color = c
 				label.MaxLines = 1
 				return label.Layout(g)

@@ -4,8 +4,8 @@ package main
 
 import (
 	"fmt"
-	"gioui.org/layout"
 	"gioui.org/op/paint"
+	"gioui.org/text"
 	"gioui.org/widget/material"
 	"golang.org/x/exp/shiny/materialdesign/icons"
 )
@@ -27,7 +27,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 	box(g, 0, 0, left, H, 0, panel)
 	box(g, W-right, 0, right, H, 0, panel)
 	if !u.libraryLoaded {
-		u.label(g, x, 40, cw, 50, 22, "Abriendo biblioteca…", fg, true)
+		u.sectionTitle(g, x, 40, cw, 50, "Abriendo biblioteca…")
 		return PlaybackState{}
 	}
 	p := u.service.player.State()
@@ -72,10 +72,10 @@ func (u *ui) draw(g ctx) PlaybackState {
 	if cur.ID == "" && len(u.rows) > 0 {
 		cur = u.rows[min(u.selected, len(u.rows)-1)]
 	}
-	box(g, 13, 23, 36, 36, 10, coral)
-	icon(g, 18, 28, 26, icons.AVEqualizer, bg)
-	u.label(g, 56, 18, left-63, 46, 19, "música", fg, true)
-	u.label(g, 119, 18, left-119, 46, 19, "nativa", coral, true)
+	box(g, 13, 23, 36, 36, radiusLG, coral)
+	icon(g, 18, 28, iconLG+2, icons.AVEqualizer, accentOn())
+	u.text(g, 56, 18, left-63, 46, "música", nativeTextStyle{Size: typeSubheading, Color: fg, Bold: true})
+	u.text(g, 119, 18, left-119, 46, "nativa", nativeTextStyle{Size: typeSubheading, Color: coral, Bold: true})
 	for i, name := range []string{"Inicio", "Canciones", "Álbumes", "Artistas", "Favoritos", "Playlists", "Ajustes"} {
 		ic := [][]byte{icons.ActionHome, icons.AVMusicVideo, icons.AVAlbum, icons.AVMic, icons.ActionFavoriteBorder, icons.AVQueueMusic, icons.ActionSettings}[i]
 		title := name
@@ -90,21 +90,16 @@ func (u *ui) draw(g ctx) PlaybackState {
 		if name == u.page {
 			fill = active
 		}
-		if u.button(g, name, 9, y, left-18, 40, ic, title, fill) {
+		if u.buttonLeading(g, name, 9, y, left-18, 40, ic, title, fill) {
 			u.navigate(name)
 		}
 	}
-	box(g, x, 15, cw-166, 40, 9, line)
-	icon(g, x+10, 25, 20, icons.ActionSearch, muted)
+	searchIcon := muted
 	if g.Focused(&u.search) {
-		box(g, x+8, 53, cw-182, 2, 0, coral)
+		searchIcon = coral
 	}
-	area(g, x+38, 15, cw-215, 40, func(g ctx) {
-		ed := material.Editor(u.th, &u.search, "Busca canciones, artistas, álbumes…")
-		ed.Color = fg
-		ed.HintColor = muted
-		layout.W.Layout(g, func(g ctx) dim { g.Constraints.Min.Y = 0; return ed.Layout(g) })
-	})
+	u.inputField(g, x, 15, cw-166, 40, 38, &u.search, "Busca canciones, artistas, álbumes…", typeBody)
+	icon(g, x+12, 25, iconMD, icons.ActionSearch, searchIcon)
 	if u.search.Text() != u.query {
 		if u.page == "Inicio" {
 			u.page = "Canciones"
@@ -126,7 +121,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 			}
 		}
 	}
-	u.label(g, x, 67, cw, 43, 31, heading, fg, true)
+	u.pageTitle(g, x, 67, cw, 43, heading)
 	info := fmt.Sprintf("%d canciones", len(u.rows))
 	if u.page == "Álbumes" || u.page == "Artistas" {
 		info = fmt.Sprintf("%d %s", len(u.groups), u.page)
@@ -140,7 +135,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 	if u.msg != "" {
 		info = u.msg
 	}
-	u.label(g, x, 108, cw, 24, 14, info, muted, false)
+	u.text(g, x, 108, cw, 24, info, nativeTextStyle{Size: typeUI, Color: muted})
 	if len(u.rows) > 0 && u.page != "Cola" {
 		if u.button(g, "playall", x, 143, 180, 38, icons.AVPlayArrow, "Reproducir todo", coral) {
 			u.play(0)
@@ -201,7 +196,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 			u.table(g, x, 228, cw, bottom-228, p)
 		}
 	} else if u.page == "Inicio" && len(u.rows) > 0 {
-		u.label(g, x, 200, cw, 35, 20, "En tu biblioteca", fg, true)
+		u.sectionTitle(g, x, 200, cw, 35, "En tu biblioteca")
 		n := min(16, max(3, cw/155))
 		size := min((cw-14*(n-1))/n, bottom-297)
 		seen := map[string]bool{}
@@ -213,7 +208,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 			seen[t.Album] = true
 			xx := x + i*(size+14)
 			u.artSize(g, xx, 248, size, t, 256)
-			u.label(g, xx, 250+size, size, 29, 14, t.Album, fg, true)
+			u.text(g, xx, 250+size, size, 29, t.Album, nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
 			if u.button(g, fmt.Sprint("album", i), xx, 248, size, size, nil, "", ink{}, t.Album) {
 				u.play(j)
 			}
@@ -226,23 +221,22 @@ func (u *ui) draw(g ctx) PlaybackState {
 	} else if len(u.rows) > 0 {
 		u.table(g, x, 195, cw, bottom-195, p)
 	} else if (u.page == "Inicio" || u.page == "Canciones") && len(u.library.Tracks) == 0 {
-		u.label(g, x, 195, cw, 42, 22, "Tu biblioteca está vacía", fg, true)
-		u.label(g, x, 242, cw, 32, 15, "Añade una carpeta local para comenzar.", muted, false)
+		u.emptyState(g, x, 195, cw, "Tu biblioteca está vacía", "Añade una carpeta local para comenzar.")
 		if u.button(g, "empty-add", x, 286, min(cw, 210), 40, icons.ContentAdd, "Añadir música", coral) {
 			u.chooseFolder()
 		}
 	}
-	u.label(g, rx, 13, rw, 40, 21, "Reproduciendo", fg, true)
+	u.sectionTitle(g, rx, 11, rw, 40, "Reproduciendo")
 	size := min(rw-20, max(105, bottom-340))
 	u.artSize(g, rx+(rw-size)/2, 61, size, cur, 640)
 	yy := size + 72
-	u.label(g, rx, yy, rw, 30, 18, cur.Title, fg, true)
-	u.label(g, rx, yy+30, rw, 23, 14, cur.Artist, muted, false)
+	u.text(g, rx, yy, rw, 30, cur.Title, nativeTextStyle{Size: typeSubheading, Color: fg, Bold: true})
+	u.text(g, rx, yy+30, rw, 23, cur.Artist, nativeTextStyle{Size: typeUI, Color: muted})
 	if cur.ID != "" {
 		u.trackActions(g, rx, yy+57, rw, cur)
 	}
-	box(g, rx, yy+101, rw, 1, 0, line)
-	u.label(g, rx, yy+105, rw, 30, 16, "A continuación", fg, true)
+	divider(g, rx, yy+101, rw)
+	u.cardTitle(g, rx, yy+105, rw, 30, "A continuación")
 	for i := 0; i < 3 && at+1+i < len(u.queue); i++ {
 		t := u.queue[at+1+i]
 		y := yy + 141 + i*50
@@ -250,8 +244,8 @@ func (u *ui) draw(g ctx) PlaybackState {
 			break
 		}
 		u.art(g, rx, y, 39, t)
-		u.label(g, rx+48, y, rw-49, 21, 14, t.Title, fg, true)
-		u.label(g, rx+48, y+21, rw-49, 18, 12, t.Artist, muted, false)
+		u.text(g, rx+48, y, rw-49, 21, t.Title, nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
+		u.text(g, rx+48, y+21, rw-49, 18, t.Artist, nativeTextStyle{Size: typeMicro, Color: muted})
 	}
 	if cur.ID != "" && u.button(g, "lyrics", rx, bottom-48, rw/2-4, 36, icons.AVSubtitles, "Letras", line) {
 		u.openLyrics(cur.ID)
@@ -260,10 +254,10 @@ func (u *ui) draw(g ctx) PlaybackState {
 		u.navigate("Cola")
 	}
 	box(g, 0, bottom, W, 86, 0, panel)
-	box(g, 0, bottom, W, 1, 0, line)
+	divider(g, 0, bottom, W)
 	u.art(g, 16, bottom+12, 62, cur)
-	u.label(g, 92, bottom+16, W/4-92, 29, 15, cur.Title, fg, true)
-	u.label(g, 92, bottom+45, W/4-92, 22, 13, cur.Artist, muted, false)
+	u.text(g, 92, bottom+16, W/4-92, 29, cur.Title, nativeTextStyle{Size: typeBody, Color: fg, Bold: true})
+	u.text(g, 92, bottom+45, W/4-92, 22, cur.Artist, nativeTextStyle{Size: typeCaption, Color: muted})
 	play := icons.AVPlayArrow
 	if p.IsPlaying {
 		play = icons.AVPause
@@ -278,10 +272,10 @@ func (u *ui) draw(g ctx) PlaybackState {
 		}
 	}
 	a := W/4 + 158
-	u.label(g, a, bottom+24, 50, 36, 13, clock(int(p.PositionMs/1000)), muted, false)
+	u.text(g, a, bottom+24, 50, 36, clock(int(p.PositionMs/1000)), nativeTextStyle{Size: typeCaption, Color: muted})
 	u.slider(g, a+44, bottom+24, W-a-280, &u.seek, "seek", int(p.PositionMs), int(p.DurationMs))
-	u.label(g, W-225, bottom+24, 50, 36, 13, clock(int(p.DurationMs/1000)), muted, false)
-	icon(g, W-164, bottom+32, 22, icons.AVVolumeUp, fg)
+	u.text(g, W-225, bottom+24, 50, 36, clock(int(p.DurationMs/1000)), nativeTextStyle{Size: typeCaption, Color: muted})
+	icon(g, W-166, bottom+31, iconLG, icons.AVVolumeUp, fg)
 	u.slider(g, W-135, bottom+24, 117, &u.volume, "volume", p.Volume, 100)
 	return p
 }
@@ -291,7 +285,7 @@ func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
 		offsets[1] = w * 47 / 100
 		offsets[2] = offsets[3]
 	}
-	u.label(g, x+8, y, 28, 33, 13, "#", muted, false)
+	u.caption(g, x+8, y, 28, 33, "#", muted)
 	for i, s := range []string{"Título", "Artista", "Álbum", "Tiempo"} {
 		if offsets[i+1] <= offsets[i] {
 			continue
@@ -303,7 +297,7 @@ func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
 				s += " ↑"
 			}
 		}
-		if u.button(g, s, x+offsets[i]-12, y, offsets[i+1]-offsets[i], 33, nil, s, ink{}) {
+		if u.buttonLeading(g, s, x+offsets[i]-12, y, offsets[i+1]-offsets[i], 33, nil, s, ink{}) {
 			u.desc = u.col == i && !u.desc
 			u.col = i
 			u.filter()
@@ -325,11 +319,11 @@ func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
 					u.play(i)
 				}
 			}
-			box(g, 0, 49, w-14, 1, 0, line)
+			divider(g, 0, 49, w-14)
 			if t.Path == p.Path {
-				icon(g, 6, 15, 20, icons.AVEqualizer, coral)
+				icon(g, 6, 15, iconMD, icons.AVEqualizer, coral)
 			} else {
-				u.label(g, 5, 0, 32, 49, 12, fmt.Sprint(i+1), muted, false)
+				u.text(g, 5, 0, 32, 49, fmt.Sprint(i+1), nativeTextStyle{Size: typeMicro, Color: muted, Align: text.Middle})
 			}
 			u.art(g, 36, 7, 35, t)
 			for j, v := range []string{t.Title, t.Artist, t.Album, clock(t.DurationSeconds)} {
@@ -337,7 +331,7 @@ func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
 				if j == 0 {
 					c = fg
 				}
-				u.label(g, offsets[j], 0, offsets[j+1]-offsets[j]-8, 49, 14, v, c, j == 0)
+				u.text(g, offsets[j], 0, offsets[j+1]-offsets[j]-8, 49, v, nativeTextStyle{Size: typeUI, Color: c, Bold: j == 0})
 			}
 			g.Constraints.Max.Y = px(g, 50)
 			return dim{Size: g.Constraints.Max}

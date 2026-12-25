@@ -76,7 +76,7 @@ func (u *ui) equalizerPanel(g ctx, x, y, w, h int, p PlaybackState) {
 			break
 		}
 	}
-	u.label(g, x, y, w, 28, 15, "Preajuste: "+current, fg, true)
+	u.text(g, x, y, w, 28, "Preajuste: "+current, nativeTextStyle{Size: typeBody, Color: fg, Bold: true})
 	y += 32
 	cols := 5
 	if w < 600 {
@@ -101,7 +101,7 @@ func (u *ui) equalizerPanel(g ctx, x, y, w, h int, p PlaybackState) {
 			if i < len(p.Equalizer) {
 				gain = p.Equalizer[i]
 			}
-			u.label(g, 6, 0, 80, 42, 14, f, fg, true)
+			u.text(g, 6, 0, 80, 42, f, nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
 			v := &u.eqSliders[i]
 			area(g, 94, 0, w-200, 42, func(g ctx) {
 				if v.Update(g) {
@@ -123,7 +123,7 @@ func (u *ui) equalizerPanel(g ctx, x, y, w, h int, p PlaybackState) {
 				style.Color = coral
 				style.Layout(g)
 			})
-			u.label(g, w-95, 0, 78, 42, 14, fmt.Sprintf("%+.1f dB", gain), muted, false)
+			u.text(g, w-95, 0, 78, 42, fmt.Sprintf("%+.1f dB", gain), nativeTextStyle{Size: typeUI, Color: muted})
 			return dim{Size: imagePoint(px(g, w-14), px(g, 48))}
 		})
 	})
@@ -138,15 +138,15 @@ func (u *ui) folderPanel(g ctx, x, y, w, h int) {
 	if u.button(g, "folders-refresh", x+276, y, 130, 36, icons.NavigationRefresh, "Actualizar", line) {
 		u.send(func(s *LibraryService) error { s.RefreshLibrary(); return nil })
 	}
-	u.label(g, x, y+43, w, 28, 14, "Quitar una carpeta solo retira sus pistas de la biblioteca; no borra archivos.", muted, false)
+	u.text(g, x, y+43, w, 28, "Quitar una carpeta solo retira sus pistas de la biblioteca; no borra archivos.", nativeTextStyle{Size: typeUI, Color: muted})
 	if len(u.library.Folders) == 0 {
-		u.label(g, x, y+80, w, 40, 18, "No hay carpetas. Añade una para empezar.", fg, true)
+		u.emptyState(g, x, y+78, w, "No hay carpetas", "Añade una para empezar.")
 		return
 	}
 	area(g, x, y+78, w, h-78, func(g ctx) {
 		material.List(u.th, &u.extraList).Layout(g, len(u.library.Folders), func(g ctx, i int) dim {
 			path := u.library.Folders[i]
-			u.label(g, 10, 3, w-150, 42, 14, path, fg, true)
+			u.text(g, 10, 3, w-150, 42, path, nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
 			confirm := u.folderRemove == path
 			label := "Quitar"
 			if confirm {
@@ -261,7 +261,7 @@ func (u *ui) queuePanel(g ctx, x, y, w, h int, p PlaybackState) {
 	if u.service.PlayMode().Shuffle {
 		note = "Desactiva aleatorio para reordenar la cola."
 	}
-	u.label(g, x, y, w, 28, 14, note, muted, false)
+	u.text(g, x, y, w, 28, note, nativeTextStyle{Size: typeUI, Color: muted})
 	labels := []string{"Reproducir", "Subir", "Bajar", "Quitar"}
 	ids := []string{"queue-play", "queue-up", "queue-down", "queue-remove"}
 	actions := []string{"play", "up", "down", "remove"}
@@ -293,8 +293,8 @@ func (u *ui) shortcutsPanel(g ctx, x, y, w, h int) {
 	area(g, x, y+45, w, h-45, func(g ctx) {
 		material.List(u.th, &u.extraList).Layout(g, len(nativeShortcutRows), func(g ctx, i int) dim {
 			r := nativeShortcutRows[i]
-			u.label(g, 5, 0, w/3, 44, 15, r[0], coral, true)
-			u.label(g, w/3+5, 0, w*2/3-15, 44, 14, r[1], fg, false)
+			u.text(g, 5, 0, w/3, 44, r[0], nativeTextStyle{Size: typeBody, Color: coral, Bold: true})
+			u.text(g, w/3+5, 0, w*2/3-15, 44, r[1], nativeTextStyle{Size: typeUI, Color: fg})
 			return dim{Size: imagePoint(px(g, w-14), px(g, 48))}
 		})
 	})
@@ -409,7 +409,7 @@ func (u *ui) diagnosticPanel(g ctx, x, y, w, h int, p PlaybackState) {
 	}
 	area(g, x, y+45, w, h-45, func(g ctx) {
 		material.List(u.th, &u.extraList).Layout(g, len(rows), func(g ctx, i int) dim {
-			u.label(g, 10, 0, w-25, 44, 14, rows[i], fg, false)
+			u.text(g, 10, 0, w-25, 44, rows[i], nativeTextStyle{Size: typeUI, Color: fg})
 			return dim{Size: imagePoint(px(g, w-14), px(g, 48))}
 		})
 	})

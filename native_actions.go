@@ -4,7 +4,6 @@ package main
 
 import (
 	"fmt"
-	"gioui.org/layout"
 	"gioui.org/widget/material"
 	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
@@ -83,13 +82,7 @@ func (u *ui) trackActions(g ctx, x, y, w int, t song) {
 	}
 }
 func (u *ui) playlistsPanel(g ctx, x, y, w, h int) {
-	box(g, x, y, w-122, 40, 9, line)
-	area(g, x+12, y, w-142, 40, func(g ctx) {
-		ed := material.Editor(u.th, &u.playlistName, "Nombre de la lista")
-		ed.Color = fg
-		ed.HintColor = muted
-		layout.W.Layout(g, func(g ctx) dim { g.Constraints.Min.Y = 0; return ed.Layout(g) })
-	})
+	u.inputField(g, x, y, w-122, 40, 12, &u.playlistName, "Nombre de la lista", typeBody)
 	if u.button(g, "createpl", x+w-110, y, 110, 40, icons.ContentAdd, "Crear", coral) {
 		name := strings.TrimSpace(u.playlistName.Text())
 		if name == "" {
@@ -103,8 +96,8 @@ func (u *ui) playlistsPanel(g ctx, x, y, w, h int) {
 	if t, ok := u.byID[u.playlistPendingTrack]; ok {
 		title = "Añadir: " + t.Title
 	}
-	u.label(g, x, y+51, w-110, 36, 16, title, fg, true)
-	if u.playlistPendingTrack != "" && u.button(g, "canceladd", x+w-102, y+51, 102, 34, nil, "Cancelar", line) {
+	u.cardTitle(g, x, y+51, w-110, 36, title)
+	if u.playlistPendingTrack != "" && u.button(g, "canceladd", x+w-102, y+51, 102, 36, nil, "Cancelar", line) {
 		u.playlistPendingTrack = ""
 	}
 	area(g, x, y+94, w, h-94, func(g ctx) {
@@ -112,7 +105,7 @@ func (u *ui) playlistsPanel(g ctx, x, y, w, h int) {
 			pl := u.library.Playlists[i]
 			tail := 110
 			label := pl.Name + " (" + fmt.Sprint(pl.TrackCount) + ")"
-			if u.button(g, "pl:"+pl.ID, 0, 2, w-tail-16, 42, icons.AVQueueMusic, label, line) {
+			if u.buttonLeading(g, "pl:"+pl.ID, 0, 2, w-tail-16, 42, icons.AVQueueMusic, label, line) {
 				if u.playlistPendingTrack != "" {
 					id, track := pl.ID, u.playlistPendingTrack
 					u.addNativePlaylistTrack(id, track)
@@ -200,7 +193,7 @@ func (u *ui) settingsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 	area(g, x, y, w, h, func(g ctx) {
 		material.List(u.th, &u.settingsList).Layout(g, len(rows), func(g ctx, i int) dim {
 			row := rows[i]
-			if u.button(g, "settings:"+row.id, 0, 2, w-15, 42, nil, row.label, line) {
+			if u.buttonLeading(g, "settings:"+row.id, 0, 2, w-15, 42, nil, row.label, line) {
 				row.action()
 			}
 			return dim{Size: imagePoint(px(g, w-14), px(g, 48))}

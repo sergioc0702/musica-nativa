@@ -217,13 +217,7 @@ func (u *ui) nativeLyricsKeyboard(g ctx) bool {
 }
 
 func (u *ui) timingInput(g ctx, intx, y, w, h int, e *widget.Editor, hint string) {
-	box(g, intx, y, w, h, 8, panel)
-	area(g, intx+7, y+4, w-14, h-8, func(g ctx) {
-		ed := material.Editor(u.th, e, hint)
-		ed.Color = fg
-		ed.HintColor = muted
-		ed.Layout(g)
-	})
+	u.inputField(g, intx, y, w, h, 8, e, hint, typeBody)
 }
 func (u *ui) timingPanel(g ctx, x, y, w, h int, p PlaybackState) {
 	d := &u.timing
@@ -231,7 +225,7 @@ func (u *ui) timingPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		return
 	}
 	if d.showText {
-		u.label(g, x, y, w, 34, 16, "Texto base — preparar reemplaza el borrador de tiempos", fg, true)
+		u.cardTitle(g, x, y, w, 34, "Texto base — preparar reemplaza el borrador de tiempos")
 		u.timingInput(g, x, y+42, w, h-92, &d.base, "Pega texto o LRC")
 		if u.button(g, "timing_prepare", x, y+h-40, w/2-3, 36, nil, "Preparar líneas", coral) {
 			u.prepareNativeTiming()
@@ -242,8 +236,8 @@ func (u *ui) timingPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		return
 	}
 	if d.exportOpen {
-		u.label(g, x, y, w, 32, 18, "Exportar LRC", fg, true)
-		u.label(g, x, y+32, w, 30, 13, "Escribe la ruta completa del archivo nuevo. Nunca se sobrescribe.", muted, false)
+		u.cardTitle(g, x, y, w, 32, "Exportar LRC")
+		u.text(g, x, y+32, w, 30, "Escribe la ruta completa del archivo nuevo. Nunca se sobrescribe.", nativeTextStyle{Size: typeCaption, Color: muted})
 		u.timingInput(g, x, y+72, w, 38, &d.exportPath, "C:\\Documentos\\letra.lrc")
 		if u.button(g, "timing_export_confirm", x, y+122, w/2-3, 36, nil, "Exportar archivo", coral) {
 			u.nativeTimingExport(p)
@@ -264,7 +258,7 @@ func (u *ui) timingPanel(g ctx, x, y, w, h int, p PlaybackState) {
 	if p.Path == t.Path {
 		position = p.PositionMs
 	}
-	u.label(g, x, y, w, 27, 14, fmt.Sprintf("%d/%d marcadas · %s / %s", marked, len(d.draft), nativeTimeLabel(position), nativeTimeLabel(u.timingDuration(p))), fg, true)
+	u.text(g, x, y, w, 27, fmt.Sprintf("%d/%d marcadas · %s / %s", marked, len(d.draft), nativeTimeLabel(position), nativeTimeLabel(u.timingDuration(p))), nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
 	type action struct {
 		id, title string
 		fill      ink
@@ -317,7 +311,7 @@ func (u *ui) timingPanel(g ctx, x, y, w, h int, p PlaybackState) {
 			selected = fmt.Sprintf("Palabra %d/%d: %s", d.wordIndex+1, len(words), words[d.wordIndex].text)
 		}
 	}
-	u.label(g, x, y+104, w, 25, 14, selected, fg, true)
+	u.text(g, x, y+104, w, 25, selected, nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
 	a := w / 5
 	u.timingInput(g, x, y+133, a-5, 32, &d.markInput, "Marca ms")
 	if u.button(g, "timing_set", x+a, y+133, a-5, 32, nil, "Aplicar ms", line) {
@@ -387,7 +381,7 @@ func (u *ui) timingPanel(g ctx, x, y, w, h int, p PlaybackState) {
 			}
 		}
 	}
-	u.label(g, x, y+204, w, 25, 14, preview, coral, true)
+	u.text(g, x, y+204, w, 25, preview, nativeTextStyle{Size: typeUI, Color: coral, Bold: true})
 	listHeight := h - 275
 	area(g, x, y+231, w, listHeight, func(g ctx) {
 		material.List(u.th, &d.list).Layout(g, len(d.draft), func(g ctx, i int) dim {
@@ -397,7 +391,7 @@ func (u *ui) timingPanel(g ctx, x, y, w, h int, p PlaybackState) {
 				fill = active
 			}
 			title := nativeTimeLabel(l.at) + "   " + l.text
-			if u.button(g, fmt.Sprintf("timing_line_%d", i%128), 0, 2, w-15, 34, nil, title, fill) {
+			if u.buttonLeading(g, fmt.Sprintf("timing_line_%d", i%128), 0, 2, w-15, 34, nil, title, fill) {
 				u.selectNativeTimingRow(i)
 			}
 			return dim{Size: image.Pt(px(g, w-14), px(g, 38))}

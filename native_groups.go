@@ -90,12 +90,12 @@ func (u *ui) groupPanel(g ctx, x, y, w, h int) {
 			if len(item.tracks) > 0 {
 				u.art(g, 8, 8, 54, item.tracks[0])
 			}
-			u.label(g, 74, 5, w-100, 34, 17, item.name, fg, true)
+			u.cardTitle(g, 74, 5, w-100, 34, item.name)
 			detail := fmt.Sprintf("%d canciones", len(item.tracks))
 			if u.page == "Álbumes" {
 				detail = item.artist + " · " + detail
 			}
-			u.label(g, 74, 36, w-100, 25, 13, detail, muted, false)
+			u.caption(g, 74, 36, w-100, 25, detail, muted)
 			return dim{Size: image.Pt(px(g, w-14), px(g, 72))}
 		})
 	})
