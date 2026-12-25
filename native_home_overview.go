@@ -192,8 +192,7 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 			case "hero":
 				height = u.drawNativeHomeFeature(g, ww, p, cur, m)
 			case "mix":
-				height = 132
-				u.homeMixes(g, ww, m)
+				height = u.homeMixes(g, ww, m)
 			case "recent":
 				height = u.homeShelf(g, ww, "recent", "Escuchado recientemente", m.recent, false, false)
 			case "new":
@@ -296,7 +295,7 @@ func (u *ui) drawNativeHomeStats(g ctx, r image.Rectangle, m *nativeHomeOverview
 		u.text(g, r.Max.X-88, y, 74, 30, v.value, nativeTextStyle{Size: typeUI, Bold: true})
 	}
 }
-func (u *ui) homeMixes(g ctx, w int, m *nativeHomeOverview) {
+func (u *ui) homeMixes(g ctx, w int, m *nativeHomeOverview) int {
 	entries := []struct {
 		id, title, sub string
 		ic             []byte
@@ -306,23 +305,23 @@ func (u *ui) homeMixes(g ctx, w int, m *nativeHomeOverview) {
 		{"favmix", "Tus favoritas", fmt.Sprintf("%d canciones", len(m.favorites)), icons.ActionFavorite, m.favorites},
 		{"dailymix", "Mezcla del día", "Una selección para ti", icons.AVPlayArrow, m.daily},
 	}
-	cw := max(1, (w-2*spaceMD)/3)
+	geo := nativeHomeMixGeometry(w)
 	u.sectionTitle(g, 0, 0, w, 30, "Elige tu momento")
 	for i, e := range entries {
-		xx := i * (cw + spaceMD)
-		r := image.Rect(xx, 36, xx+cw, 120)
+		r := geo.Cards[i]
+		c := nativeHomeMixCardGeometry(r, len(e.tracks) > 0)
 		fill := blendTheme(panel, coral, 8+i*4)
 		box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusLG, fill)
-		icon(g, xx+12, 48, 22, e.ic, coral)
-		tw := cw - 24
-		if cw >= 230 && len(e.tracks) > 0 {
-			n := 52
-			u.artRounded(g, r.Max.X-n-12, r.Min.Y+16, n, e.tracks[0], 96, radiusMD)
-			tw -= n + 8
+		if !c.Icon.Empty() {
+			box(g, c.Icon.Min.X, c.Icon.Min.Y, c.Icon.Dx(), c.Icon.Dy(), radiusMD, blendTheme(fill, coral, 12))
+			icon(g, c.Icon.Min.X+5, c.Icon.Min.Y+5, 22, e.ic, coral)
 		}
-		u.text(g, xx+12, 75, tw, 25, e.title, nativeTextStyle{Size: typeTitle, Bold: true})
-		u.caption(g, xx+12, 101, tw, 17, e.sub, muted)
-		if u.button(g, e.id, xx, 36, cw, 84, nil, "", ink{}, e.title) {
+		if !c.Art.Empty() {
+			u.artRounded(g, c.Art.Min.X, c.Art.Min.Y, c.Art.Dx(), e.tracks[0], 96, radiusMD)
+		}
+		u.text(g, c.Title.Min.X, c.Title.Min.Y, c.Title.Dx(), c.Title.Dy(), e.title, nativeTextStyle{Size: typeTitle, Bold: true})
+		u.caption(g, c.Subtitle.Min.X, c.Subtitle.Min.Y, c.Subtitle.Dx(), c.Subtitle.Dy(), e.sub, muted)
+		if u.button(g, e.id, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), nil, "", ink{}, e.title) {
 			if e.id == "allmix" {
 				// A shuffled deterministic view of the complete available library.
 				u.send(func(s *LibraryService) error {
@@ -346,6 +345,7 @@ func (u *ui) homeMixes(g ctx, w int, m *nativeHomeOverview) {
 			}
 		}
 	}
+	return geo.Height
 }
 
 func (u *ui) homeShelf(g ctx, w int, id, title string, items []nativeGroup, artist, refresh bool) int {

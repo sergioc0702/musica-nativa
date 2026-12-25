@@ -115,3 +115,50 @@ func nativeLibraryDuration(seconds int) string {
 	}
 	return fmt.Sprintf("%d s", max(0, seconds))
 }
+
+type nativeHomeMixLayout struct {
+	Cards  [3]image.Rectangle
+	Height int
+}
+
+// Keep the action cards on one row only while each has enough room for copy.
+func nativeHomeMixGeometry(w int) nativeHomeMixLayout {
+	w = max(1, w)
+	const top, height = 36, 78
+	out := nativeHomeMixLayout{}
+	for i := range out.Cards {
+		if w >= 760 {
+			usable := w - 2*spaceMD
+			x := i*usable/3 + i*spaceMD
+			end := (i+1)*usable/3 + i*spaceMD
+			out.Cards[i] = image.Rect(x, top, end, top+height)
+		} else {
+			y := top + i*(height+spaceSM)
+			out.Cards[i] = image.Rect(0, y, w, y+height)
+		}
+	}
+	out.Height = out.Cards[2].Max.Y + spaceMD
+	return out
+}
+
+type nativeHomeMixCardLayout struct {
+	Icon, Art, Title, Subtitle image.Rectangle
+}
+
+func nativeHomeMixCardGeometry(card image.Rectangle, cover bool) nativeHomeMixCardLayout {
+	out := nativeHomeMixCardLayout{}
+	x, end := card.Min.X+spaceMD, card.Max.X-spaceMD
+	center := (card.Min.Y + card.Max.Y) / 2
+	if card.Dx() >= 206 {
+		out.Icon = image.Rect(x, center-16, x+32, center+16)
+		x = out.Icon.Max.X + spaceMD
+	}
+	if cover && card.Dx() >= 290 {
+		out.Art = image.Rect(end-52, center-26, end, center+26)
+		end = out.Art.Min.X - spaceMD
+	}
+	end = max(x, end)
+	out.Title = image.Rect(x, center-21, end, center+3)
+	out.Subtitle = image.Rect(x, center+3, end, center+21)
+	return out
+}

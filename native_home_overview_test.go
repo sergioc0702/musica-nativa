@@ -3,6 +3,7 @@
 package main
 
 import (
+	"image"
 	"testing"
 	"time"
 )
@@ -38,6 +39,50 @@ func TestNativeHomeGridFitsNarrowWidth(t *testing.T) {
 		cols, tile := nativeHomeGrid(w, 6)
 		if cols < 1 || tile < 1 || cols > 6 || cols*tile+(cols-1)*spaceMD > w {
 			t.Fatalf("overflow width=%d, columns=%d tile=%d", w, cols, tile)
+		}
+	}
+}
+
+func TestNativeHomeMixGeometryKeepsCopyCentered(t *testing.T) {
+	for _, w := range []int{180, 300, 480, 759, 760, 850, 958, 1400} {
+		geo := nativeHomeMixGeometry(w)
+		if geo.Height <= 36 {
+			t.Fatal("missing mix section")
+		}
+		for i, card := range geo.Cards {
+			if card.Min.X < 0 || card.Max.X > w || card.Min.Y < 36 || card.Max.Y > geo.Height {
+				t.Fatalf("card outside section at width %d: %+v", w, card)
+			}
+			for _, prev := range geo.Cards[:i] {
+				if prev.Overlaps(card) {
+					t.Fatal("overlapping cards")
+				}
+			}
+			for _, cover := range []bool{true, false} {
+				c := nativeHomeMixCardGeometry(card, cover)
+				if !c.Title.In(card) || !c.Subtitle.In(card) || c.Title.Overlaps(c.Subtitle) ||
+					c.Title.Dx() < 100 || c.Title.Min.X != c.Subtitle.Min.X {
+					t.Fatalf("invalid text layout at width %d: %+v", w, c)
+				}
+				center := (c.Title.Min.Y + c.Subtitle.Max.Y) / 2
+				if center != (card.Min.Y+card.Max.Y)/2 {
+					t.Fatalf("copy not centered in card: %+v", c)
+				}
+				for _, r := range []image.Rectangle{c.Icon, c.Art} {
+					if !r.Empty() && (!r.In(card) || r.Overlaps(c.Title) || r.Overlaps(c.Subtitle)) {
+						t.Fatalf("art or icon overlap at %d: %+v", w, c)
+					}
+				}
+				if !cover && !c.Art.Empty() {
+					t.Fatal("phantom cover space")
+				}
+			}
+		}
+		if w < 760 && geo.Cards[0].Max.Y >= geo.Cards[1].Max.Y {
+			t.Fatalf("narrow geometry should stack: %+v", geo)
+		}
+		if w >= 760 && geo.Cards[0].Min.Y != geo.Cards[2].Min.Y {
+			t.Fatalf("wide geometry should use one row: %+v", geo)
 		}
 	}
 }
