@@ -102,3 +102,59 @@ func TestNativeUpdateFailedApplyCanRetryOnlySameVersion(t *testing.T) {
 		t.Fatal("explicit retry rejected")
 	}
 }
+
+func TestNativeSettingsBandsResponsive(t *testing.T) {
+	for _, width := range []int{320, 420, 700, 879, 880, 1024, 1400} {
+		bands := nativeSettingsBands(width)
+		if width < 880 && len(bands) != 6 || width >= 880 && len(bands) != 3 {
+			t.Fatalf("width %d: %v", width, bands)
+		}
+		seen := map[int]bool{}
+		for _, band := range bands {
+			for i, idx := range band {
+				if seen[idx] {
+					t.Fatal("duplicate section", idx)
+				}
+				seen[idx] = true
+				r := nativeSettingsSectionGeometry(width, len(band), i)
+				if !r.In(image.Rect(0, 0, width, 1)) || r.Dx() < 320 {
+					t.Fatalf("bad section width %d: %v", width, r)
+				}
+				if i > 0 && r.Overlaps(nativeSettingsSectionGeometry(width, len(band), i-1)) {
+					t.Fatal("overlap")
+				}
+			}
+		}
+		if len(seen) != 6 {
+			t.Fatal("section missing")
+		}
+	}
+}
+
+func TestNativeSettingsSectionsPreserveActions(t *testing.T) {
+	u := &ui{}
+	u.library.Themes = builtInThemes()
+	u.library.ActiveTheme = auroraDesktopThemeID
+	u.library.OutputDevices = []AudioDevice{{ID: "one", Name: "Headphones"}}
+	sections := u.nativeSettingsSections(PlaybackState{OutputMode: "exclusive", DeviceID: "one"})
+	if len(sections) != 6 {
+		t.Fatalf("sections %d", len(sections))
+	}
+	seen := map[string]nativeSettingEntry{}
+	for _, section := range sections {
+		for _, row := range section.entries {
+			if _, exists := seen[row.id]; exists || row.action == nil {
+				t.Fatalf("invalid row %s", row.id)
+			}
+			seen[row.id] = row
+		}
+	}
+	for _, id := range []string{"native-update", "theme-edit", "library-folders", "library-refresh", "lyrics", "diagnostics", "shortcuts", "eq", "mode:shared", "mode:exclusive", "default-output", "device:one"} {
+		if _, ok := seen[id]; !ok {
+			t.Fatalf("action lost %s", id)
+		}
+	}
+	if !seen["mode:exclusive"].selected || !seen["device:one"].selected || seen["mode:shared"].selected || seen["default-output"].selected {
+		t.Fatal("incorrect audio selection")
+	}
+}

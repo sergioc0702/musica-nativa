@@ -14,40 +14,39 @@ import (
 type nativeSettingEntry struct {
 	id, title, detail, actionLabel string
 	glyph                          []byte
-	selected, heading              bool
+	selected                       bool
 	action                         func()
 }
 
-func (u *ui) nativeSettingsEntries(p PlaybackState) []nativeSettingEntry {
-	var entries []nativeSettingEntry
-	heading := func(title string) { entries = append(entries, nativeSettingEntry{title: title, heading: true}) }
+type nativeSettingSection struct {
+	title, detail string
+	entries       []nativeSettingEntry
+}
+
+func (u *ui) nativeSettingsSections(p PlaybackState) []nativeSettingSection {
+	var sections []nativeSettingSection
+	heading := func(title, detail string) {
+		sections = append(sections, nativeSettingSection{title: title, detail: detail})
+	}
 	add := func(id, title, detail, label string, glyph []byte, selected bool, action func()) {
-		entries = append(entries, nativeSettingEntry{id, title, detail, label, glyph, selected, false, action})
+		last := &sections[len(sections)-1]
+		last.entries = append(last.entries, nativeSettingEntry{id: id, title: title, detail: detail, actionLabel: label, glyph: glyph, selected: selected, action: action})
 	}
 	update := nativeUpdateUI.snapshot()
-	heading("Aplicación")
-	add("native-update", "Actualizaciones", "Gio "+appVersion+" · "+nativeUpdatePhaseLabel(update.Phase), "Abrir", icons.RefreshCw, update.Phase == "available", func() { u.navigate("Actualizaciones") })
-	heading("Biblioteca")
+	heading("Aplicación", "Versión y mantenimiento")
+	add("native-update", "Actualizaciones", "Gio "+appVersion+" · "+nativeUpdatePhaseLabel(update.Phase), "Abrir", icons.RefreshCw, false, func() { u.navigate("Actualizaciones") })
+	heading("Biblioteca", "Tu colección y contenido local")
 	add("library-folders", "Carpetas de música", fmt.Sprintf("%d carpetas configuradas", len(u.library.Folders)), "Gestionar", icons.FolderOpen, false, func() { u.navigate("Carpetas") })
 	add("library-refresh", "Actualizar biblioteca", "Detecta canciones nuevas y cambios.", "Escanear", icons.RefreshCw, false, func() { u.send(func(s *LibraryService) error { s.RefreshLibrary(); return nil }) })
 	add("lyrics", "Letras", "Búsquedas, sincronización y lotes.", "Configurar", icons.Library, false, u.openNativeLyricSettings)
-	heading("Apariencia")
+	heading("Apariencia", "Personaliza el reproductor")
 	add("theme-edit", "Temas y fondos", u.activeNativeTheme().Name+" · Tema actual", "Galería", icons.Palette, false, func() { u.navigate("Temas") })
-	for _, t := range u.library.Themes {
-		id := t.ID
-		selected := id == u.library.ActiveTheme
-		label := "Usar"
-		detail := "Tema personalizado"
-		if t.BuiltIn {
-			detail = "Tema incluido"
-		}
-		if selected {
-			label = "En uso"
-		}
-		add("theme:"+id, t.Name, detail, label, icons.Palette, selected, func() { u.applyNativeTheme(id) })
+	heading("Reproducción", "Calidad y modo de salida")
+	eqDetail := "10 bandas · Desactivado"
+	if p.EqualizerOn {
+		eqDetail = "10 bandas · Activado"
 	}
-	heading("Audio")
-	add("eq", "Ecualizador", "10 bandas y preajustes", "Configurar", icons.SlidersHorizontal, p.EqualizerOn, func() { u.navigate("Ecualizador") })
+	add("eq", "Ecualizador", eqDetail, "Configurar", icons.SlidersHorizontal, false, func() { u.navigate("Ecualizador") })
 	for _, m := range []string{"shared", "exclusive"} {
 		mode, dev := m, p.DeviceID
 		title, detail := "Salida compartida", "Convive con el sonido de Windows."
@@ -62,6 +61,7 @@ func (u *ui) nativeSettingsEntries(p PlaybackState) []nativeSettingEntry {
 		}
 		add("mode:"+mode, title, detail, label, icons.Volume2, selected, func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, dev); return nil }) })
 	}
+	heading("Dispositivo de salida", "Elige dónde escuchar")
 	mode := p.OutputMode
 	if mode == "" {
 		mode = "shared"
@@ -80,44 +80,84 @@ func (u *ui) nativeSettingsEntries(p PlaybackState) []nativeSettingEntry {
 		}
 		add("device:"+id, d.Name, "Dispositivo de audio", label, icons.Speaker, selected, func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, id); return nil }) })
 	}
-	heading("Sistema")
+	heading("Sistema", "Herramientas y ayuda")
 	add("diagnostics", "Diagnóstico", "Biblioteca, motor y avisos del escaneo.", "Abrir", icons.ChartNoAxesColumnIncreasing, false, func() { u.navigate("Diagnóstico") })
 	add("shortcuts", "Atajos de teclado", "Consulta los controles disponibles.", "Abrir", icons.Keyboard, false, func() { u.navigate("Atajos") })
-	return entries
+	// Pair short settings first; group audio and device rows together.
+	return []nativeSettingSection{sections[0], sections[2], sections[1], sections[5], sections[3], sections[4]}
 }
 func (u *ui) settingsPanel(g ctx, x, y, w, h int, p PlaybackState) {
-	rows := u.nativeSettingsEntries(p)
-	area(g, x, y, w, h, func(g ctx) {
-		material.List(u.th, &u.settingsList).Layout(g, len(rows), func(g ctx, i int) dim {
-			row := rows[i]
-			width := w - 14
-			if row.heading {
-				u.sectionTitle(g, 0, 5, width, 32, row.title)
-				return dim{Size: image.Pt(px(g, width), px(g, 39))}
+	if w < 1 || h < 1 {
+		return
+	}
+	sections := u.nativeSettingsSections(p)
+	// Use a centered maximum width, leaving breathing room on wide monitors.
+	contentWidth := min(w, 1240)
+	x += (w - contentWidth) / 2
+	area(g, x, y, contentWidth, h, func(g ctx) {
+		width := max(1, contentWidth-14)
+		bands := nativeSettingsBands(width)
+		material.List(u.th, &u.settingsList).Layout(g, len(bands), func(g ctx, i int) dim {
+			band := bands[i]
+			height := 0
+			for j, idx := range band {
+				section := sections[idx]
+				r := nativeSettingsSectionGeometry(width, len(band), j)
+				sectionHeight := nativeSettingsSectionHeight(len(section.entries))
+				area(g, r.Min.X, 0, r.Dx(), sectionHeight, func(g ctx) {
+					u.nativeSettingsGroup(g, r.Dx(), section)
+				})
+				height = max(height, sectionHeight)
 			}
-			q := nativeSettingsRowGeometry(width)
-			fill := panel
-			if row.selected {
-				fill = blendTheme(panel, coral, 6)
-			}
-			box(g, 0, 0, width, q.Card.Dy(), radiusLG, fill)
-			box(g, q.Icon.Min.X, q.Icon.Min.Y, q.Icon.Dx(), q.Icon.Dy(), radiusMD, blendTheme(panel, coral, 12))
-			icon(g, q.Icon.Min.X+7, q.Icon.Min.Y+7, 22, row.glyph, coral)
-			u.text(g, q.Copy.Min.X, q.Copy.Min.Y, q.Copy.Dx(), 27, row.title, nativeTextStyle{Size: typeTitle, Bold: true})
-			u.caption(g, q.Copy.Min.X, q.Copy.Min.Y+29, q.Copy.Dx(), 21, row.detail, muted)
-			tone := surfaceRaised()
-			if row.selected {
-				tone = active
-			}
-			if row.id == "native-update" {
-				tone = coral
-			}
-			if u.playbackAction(g, "settings:"+row.id, q.Action, nil, row.actionLabel, tone) && row.action != nil {
-				row.action()
-			}
-			return dim{Size: image.Pt(px(g, width), px(g, q.Card.Dy()+6))}
+			return dim{Size: image.Pt(px(g, width), px(g, height+12))}
 		})
 	})
+}
+
+func (u *ui) nativeSettingsGroup(g ctx, w int, section nativeSettingSection) {
+	h := nativeSettingsSectionHeight(len(section.entries))
+	framedBox(g, 0, 0, w, h, radiusXL, 1, panel, line)
+	u.text(g, 16, 7, w-32, 25, section.title, nativeTextStyle{Size: typeSubheading, Bold: true})
+	u.caption(g, 16, 32, w-32, 19, section.detail, muted)
+	divider(g, 14, 54, w-28)
+	for i, row := range section.entries {
+		y := nativeSettingsHeaderHeight + i*nativeSettingsRowHeight
+		area(g, 8, y, w-16, nativeSettingsRowHeight, func(g ctx) {
+			u.nativeSettingsRow(g, w-16, row)
+		})
+		if i+1 < len(section.entries) {
+			divider(g, 58, y+nativeSettingsRowHeight-1, w-74)
+		}
+	}
+}
+
+func (u *ui) nativeSettingsRow(g ctx, w int, row nativeSettingEntry) {
+	q := nativeSettingsRowGeometry(w)
+	if row.selected {
+		box(g, 0, 2, w, q.Card.Dy()-4, radiusMD, blendTheme(panel, coral, 7))
+	}
+	// An entire row is a keyboard-accessible clickable, with its original ID.
+	hit := u.button(g, "settings:"+row.id, 0, 0, w, q.Card.Dy(), nil, "", ink{}, row.title+" · "+row.actionLabel)
+	box(g, q.Icon.Min.X, q.Icon.Min.Y, q.Icon.Dx(), q.Icon.Dy(), radiusMD, blendTheme(panel, coral, 12))
+	icon(g, q.Icon.Min.X+8, q.Icon.Min.Y+8, 20, row.glyph, coral)
+	u.text(g, q.Copy.Min.X, q.Copy.Min.Y, q.Copy.Dx(), 25, row.title, nativeTextStyle{Size: typeBody, Bold: true})
+	u.caption(g, q.Copy.Min.X, q.Copy.Min.Y+25, q.Copy.Dx(), 22, row.detail, muted)
+	if row.selected {
+		box(g, q.Action.Max.X-72, q.Action.Min.Y+5, 70, 28, radiusPill, active)
+		u.playbackAlignedText(g, q.Action.Max.X-72, q.Action.Min.Y+5, 70, 28, row.actionLabel, nativeTextStyle{Size: typeMicro, Color: coral, Bold: true, Align: text.Middle})
+	} else {
+		color := muted
+		if row.id == "native-update" {
+			color = coral
+		}
+		if q.Action.Dx() >= 88 {
+			u.playbackAlignedText(g, q.Action.Min.X, q.Action.Min.Y, q.Action.Dx()-20, q.Action.Dy(), row.actionLabel, nativeTextStyle{Size: typeMicro, Color: color, Align: text.End})
+		}
+		icon(g, q.Action.Max.X-17, q.Action.Min.Y+(q.Action.Dy()-16)/2, 16, icons.ChevronRight, color)
+	}
+	if hit && row.action != nil {
+		row.action()
+	}
 }
 
 func nativeUpdatePhaseLabel(phase string) string {

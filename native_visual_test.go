@@ -153,9 +153,14 @@ func TestNativeVisualFixture(t *testing.T) {
 					nativeUpdateUI.checked = time.Time{}
 					nativeUpdateUI.Unlock()
 				case "Ajustes":
-					u.settingsList.ScrollTo(5)
-					render("Ajustes-apariencia")
-					u.settingsList.ScrollTo(12)
+					bands := nativeSettingsBands(nativeChromeGeometry(wh.X, wh.Y, u.shell.collapsed, u.shell.rightMode).Content.Dx() - 14)
+					libraryBand := 1
+					if len(bands) == 6 {
+						libraryBand = 2
+					}
+					u.settingsList.ScrollTo(libraryBand)
+					render("Ajustes-biblioteca")
+					u.settingsList.ScrollTo(len(bands) - 2)
 					render("Ajustes-audio")
 				case "Temas":
 					u.themeUI.deleteID = custom.ID

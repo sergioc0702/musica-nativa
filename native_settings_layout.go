@@ -6,14 +6,36 @@ import "image"
 
 type nativeSettingsRowLayout struct{ Card, Icon, Copy, Action image.Rectangle }
 
+const (
+	nativeSettingsHeaderHeight = 60
+	nativeSettingsRowHeight    = 60
+)
+
 func nativeSettingsRowGeometry(w int) nativeSettingsRowLayout {
-	actionW := min(138, max(92, w/4))
+	actionW := min(110, max(76, w/5))
 	return nativeSettingsRowLayout{
-		Card:   image.Rect(0, 0, w, 64),
-		Icon:   image.Rect(12, 14, 48, 50),
-		Copy:   image.Rect(60, 6, w-actionW-24, 58),
-		Action: image.Rect(w-actionW-12, 13, w-12, 51),
+		Card:   image.Rect(0, 0, w, nativeSettingsRowHeight),
+		Icon:   image.Rect(5, 12, 41, 48),
+		Copy:   image.Rect(53, 6, w-actionW-12, 54),
+		Action: image.Rect(w-actionW-6, 11, w-6, 49),
 	}
+}
+
+func nativeSettingsBands(w int) [][]int {
+	if w >= 880 {
+		return [][]int{{0, 1}, {2, 3}, {4, 5}}
+	}
+	return [][]int{{0}, {1}, {2}, {3}, {4}, {5}}
+}
+
+func nativeSettingsSectionGeometry(w, count, i int) image.Rectangle {
+	gap := 12
+	sectionW := (w - gap*(count-1)) / count
+	x := i * (sectionW + gap)
+	return image.Rect(x, 0, x+sectionW, 1)
+}
+func nativeSettingsSectionHeight(rows int) int {
+	return nativeSettingsHeaderHeight + rows*nativeSettingsRowHeight + 6
 }
 func nativeThemeGridGeometry(w int) (cols, width int) {
 	cols = 1
