@@ -11,51 +11,54 @@ import (
 )
 
 func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
+	if w <= 0 || h <= 40 {
+		return
+	}
 	rowW := max(1, w-14)
 	c := nativeLibraryTrackColumns(rowW, u.page != "Cola")
-	box(g, x, y, rowW, 36, radiusMD, surfaceRaised())
-	u.caption(g, x+c.Number.Min.X+4, y, c.Number.Dx(), 36, "#", muted)
-	for i, col := range []struct {
-		Name string
-		R    image.Rectangle
-	}{
-		{"Título", c.Title}, {"Artista", c.Artist}, {"Álbum", c.Album}, {"Tiempo", c.Duration},
-	} {
-		if col.R.Empty() {
+	framedBox(g, x, y, rowW, nativeTrackTableHeight(h, len(u.rows)), radiusXL, 1, panel, line)
+	box(g, x+1, y+1, rowW-2, 35, radiusMD, surfaceRaised())
+	divider(g, x+8, y+36, rowW-16)
+	u.playbackAlignedText(g, x+c.Number.Min.X, y, c.Number.Dx(), 36, "#", nativeTextStyle{Size: typeCaption, Color: muted, Align: text.Middle})
+	names := [4]string{"Título", "Artista", "Álbum", "Duración"}
+	for i, r := range nativeTrackHeaderCells(c) {
+		if r.Empty() {
 			continue
 		}
-		label := col.Name
-		if i == 3 && col.R.Dx() < 64 {
-			label = "Dur."
-		}
-		if !u.usesOriginalOrder() && u.col == i {
+		label := names[i]
+		sorted := !u.usesOriginalOrder() && u.col == i
+		color := muted
+		if sorted {
+			color = coral
 			if u.desc {
 				label += " ↓"
 			} else {
 				label += " ↑"
 			}
 		}
-		if u.page == "Cola" {
-			u.caption(g, x+col.R.Min.X, y, col.R.Dx(), 36, label, muted)
-			continue
-		}
-		clicked := false
-		if i == 3 {
-			tone := ink{}
-			if !u.usesOriginalOrder() && u.col == 3 {
-				tone = active
+		if u.page != "Cola" {
+			if u.button(g, fmt.Sprintf("track-sort-%d", i), x+r.Min.X, y, r.Dx(), r.Dy(), nil, "", ink{}, "Ordenar por "+names[i]) {
+				u.chooseNativeTrackSort(i)
 			}
-			clicked = u.button(g, "track-sort-3", x+col.R.Min.X, y, col.R.Dx(), 36, icons.Clock3, "", tone, "Ordenar por duración")
-		} else {
-			clicked = u.buttonLeading(g, fmt.Sprintf("track-sort-%d", i), x+col.R.Min.X, y, col.R.Dx(), 36, nil, label, ink{})
 		}
-		if clicked {
-			u.chooseNativeTrackSort(i)
+		if i == 3 {
+			// Right aligned with durations; the clock remains recognizable at narrow widths.
+			icon(g, x+r.Max.X-22, y+9, 18, icons.Clock3, color)
+			if sorted {
+				arrow := icons.ArrowUp
+				if u.desc {
+					arrow = icons.ArrowDown
+				}
+				icon(g, x+r.Max.X-42, y+10, 16, arrow, color)
+			}
+		} else {
+			u.text(g, x+r.Min.X, y, r.Dx(), r.Dy(), label, nativeTextStyle{Size: typeCaption, Color: color, Bold: sorted})
 		}
 	}
 	if !c.Favorite.Empty() {
-		icon(g, x+c.Favorite.Min.X+7, y+8, 19, icons.Heart, muted)
+		icon(g, x+c.Favorite.Min.X+(c.Favorite.Dx()-19)/2, y+8, 19, icons.Heart, muted)
 	}
+
 	area(g, x, y+40, w, h-40, func(g ctx) {
 		material.List(u.th, &u.list).Layout(g, len(u.rows), func(g ctx, i int) dim {
 			u.drawNativeTrackRow(g, c, rowW, i, p)
@@ -67,18 +70,18 @@ func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
 func (u *ui) drawNativeTrackRow(g ctx, c nativeTrackColumns, rowW, i int, p PlaybackState) {
 	t := u.rows[i]
 	now := p.Path != "" && t.Path == p.Path
-	fill := ink{}
 	if now {
-		fill = active
+		box(g, 4, 2, rowW-8, nativeLibraryRowHeight-4, radiusMD, blendTheme(panel, coral, 10))
 	} else if i == u.selected {
-		fill = line
+		box(g, 4, 2, rowW-8, nativeLibraryRowHeight-4, radiusMD, surfaceRaised())
 	}
+
 	hitW := rowW
 	if !c.Favorite.Empty() {
 		hitW = c.Favorite.Min.X - 4
 	}
 	rowID := fmt.Sprintf("row:%d:%s", i, t.ID)
-	if u.button(g, rowID, 0, 2, hitW, nativeLibraryRowHeight-4, nil, "", fill, t.Title+" - "+t.Artist) {
+	if u.button(g, rowID, 4, 2, hitW-4, nativeLibraryRowHeight-4, nil, "", ink{}, t.Title+" - "+t.Artist) {
 		if u.page == "Cola" {
 			u.selectRow(i)
 		} else {
@@ -86,14 +89,21 @@ func (u *ui) drawNativeTrackRow(g ctx, c nativeTrackColumns, rowW, i int, p Play
 		}
 	}
 	if now {
-		box(g, 1, 10, 3, nativeLibraryRowHeight-20, radiusPill, coral)
-		icon(g, c.Number.Min.X+3, 17, 18, icons.SlidersHorizontal, coral)
+		box(g, 4, 10, 3, nativeLibraryRowHeight-20, radiusPill, coral)
+		status := icons.PauseFilled
+		if p.IsPlaying {
+			status = icons.PlayFilled
+		}
+		icon(g, c.Number.Min.X+7, 18, 16, status, coral)
 	} else {
-		u.text(g, c.Number.Min.X, 0, c.Number.Dx(), nativeLibraryRowHeight, fmt.Sprint(i+1), nativeTextStyle{Size: typeMicro, Color: muted, Align: text.Middle})
+		u.playbackAlignedText(g, c.Number.Min.X, 0, c.Number.Dx(), nativeLibraryRowHeight, fmt.Sprint(i+1), nativeTextStyle{Size: typeMicro, Color: muted, Align: text.Middle})
 	}
 	a := c.Cover
 	u.artRounded(g, a.Min.X, a.Min.Y, a.Dx(), t, 96, radiusMD)
 	col := fg
+	if now {
+		col = coral
+	}
 	if !t.Available {
 		col = muted
 	}
@@ -110,10 +120,14 @@ func (u *ui) drawNativeTrackRow(g ctx, c nativeTrackColumns, rowW, i int, p Play
 	if !t.Available {
 		duration = "—"
 	}
-	u.text(g, c.Duration.Min.X, 0, c.Duration.Dx(), nativeLibraryRowHeight, duration, nativeTextStyle{Size: typeCaption, Color: muted})
+	u.playbackAlignedText(g, c.Duration.Min.X, 0, c.Duration.Dx()-4, nativeLibraryRowHeight, duration, nativeTextStyle{Size: typeCaption, Color: muted, Align: text.End})
 	if !c.Favorite.Empty() {
 		u.drawNativeTrackFavorite(g, c.Favorite, rowID, t, i == u.selected, now)
 	}
+	if i+1 < len(u.rows) {
+		box(g, c.Cover.Min.X, nativeLibraryRowHeight-1, rowW-c.Cover.Min.X-8, 1, 0, withAlpha(line, 145))
+	}
+
 }
 
 func nativeFavoriteIndicatorVisible(favorite, selected, playing, rowHover, actionHover, focused bool) bool {

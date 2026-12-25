@@ -41,7 +41,7 @@ func nativeLibraryTrackColumns(w int, favorite bool) nativeTrackColumns {
 		c.Favorite = image.Rect(w-36, 9, w-2, 45)
 		end = w - 44
 	}
-	c.Duration = image.Rect(end-48, 0, end, h)
+	c.Duration = image.Rect(end-60, 0, end, h)
 	textEnd := c.Duration.Min.X - 10
 	if w < 680 {
 		c.Title = image.Rect(84, 0, textEnd, h)
@@ -54,6 +54,24 @@ func nativeLibraryTrackColumns(w int, favorite bool) nativeTrackColumns {
 		c.Album = image.Rect(a, 0, textEnd, h)
 	}
 	return c
+}
+
+// Header labels share exact horizontal coordinates with their row cells.
+func nativeTrackHeaderCells(c nativeTrackColumns) [4]image.Rectangle {
+	var out [4]image.Rectangle
+	for i, r := range []image.Rectangle{c.Title, c.Artist, c.Album, c.Duration} {
+		if !r.Empty() {
+			out[i] = image.Rect(r.Min.X, 0, r.Max.X, 36)
+		}
+	}
+	return out
+}
+
+func nativeTrackTableHeight(available, rows int) int {
+	if available <= 0 {
+		return 0
+	}
+	return min(available, 40+max(0, rows)*nativeLibraryRowHeight+4)
 }
 
 type nativeHomeHeroLayout struct{ Feature, Stats image.Rectangle }

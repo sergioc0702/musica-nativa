@@ -133,6 +133,25 @@ func TestNativeVisualFixture(t *testing.T) {
 				}
 				render(page)
 				switch page {
+				case "Canciones":
+					savedCollapsed, savedRight := u.shell.collapsed, u.shell.rightMode
+					u.shell.collapsed = true
+					u.shell.rightMode = 1
+					u.list.ScrollTo(0)
+					render("Canciones-panel-derecho")
+					u.shell.collapsed = false
+					u.shell.rightMode = -1
+					u.list.ScrollTo(0)
+					render("Canciones-ancho")
+					u.shell.collapsed, u.shell.rightMode = savedCollapsed, savedRight
+					for i, tr := range u.rows {
+						if tr.Path == player.path {
+							u.selectRow(i)
+							render("Canciones-activa")
+							break
+						}
+					}
+					u.selectRow(0)
 				case "Actualizaciones":
 					nativeUpdateUI.beginCheck()
 					nativeUpdateUI.finishCheck(nil, nil)

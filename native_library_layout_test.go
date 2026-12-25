@@ -255,3 +255,64 @@ func TestNativeHomeShelfHoverEmphasis(t *testing.T) {
 		t.Fatal("hover started playback")
 	}
 }
+
+func TestNativeTrackHeaderAlignsWithRows(t *testing.T) {
+	for _, w := range []int{430, 550, 679, 680, 900, 1400} {
+		for _, favorite := range []bool{true, false} {
+			c := nativeLibraryTrackColumns(w, favorite)
+			header := nativeTrackHeaderCells(c)
+			want := []image.Rectangle{c.Title, c.Artist, c.Album, c.Duration}
+			for i, r := range header {
+				if want[i].Empty() {
+					if !r.Empty() {
+						t.Fatal("phantom header")
+					}
+					continue
+				}
+				if r.Min.X != want[i].Min.X || r.Max.X != want[i].Max.X || r.Dy() != 36 {
+					t.Fatalf("header mismatch %d: %v vs %v", w, r, want[i])
+				}
+			}
+		}
+	}
+	if h := nativeTrackTableHeight(700, 1); h != 40+nativeLibraryRowHeight+4 {
+		t.Fatalf("single track surface %d", h)
+	}
+	if h := nativeTrackTableHeight(300, 177); h != 300 {
+		t.Fatalf("scrolling table overflow %d", h)
+	}
+}
+
+func TestNativeTrackHeaderClickSort(t *testing.T) {
+	var router input.Router
+	var ops op.Ops
+	u := &ui{th: material.NewTheme(), page: "Canciones", all: []song{
+		{ID: "a", Title: "A", Artist: "Z", Available: true},
+		{ID: "b", Title: "B", Artist: "A", Available: true},
+	}}
+	u.filter()
+	u.list.Axis = layout.Vertical
+	const w = 900
+	frame := func() {
+		ops.Reset()
+		u.table(layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(w, 320))}, 0, 0, w, 320, PlaybackState{})
+		router.Frame(&ops)
+	}
+	frame()
+	c := nativeLibraryTrackColumns(w-14, true)
+	pos := f32.Pt(float32(c.Artist.Min.X+20), 18)
+	click := func() {
+		router.Queue(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})
+		frame()
+		router.Queue(pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Position: pos})
+		frame()
+	}
+	click()
+	if u.col != 1 || u.desc || u.rows[0].ID != "b" {
+		t.Fatalf("artist ordering not applied: %d %t", u.col, u.desc)
+	}
+	click()
+	if u.col != 1 || !u.desc || u.rows[0].ID != "a" {
+		t.Fatal("second click did not reverse order")
+	}
+}
