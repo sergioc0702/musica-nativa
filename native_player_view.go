@@ -9,6 +9,13 @@ import (
 	"math"
 )
 
+func nativeNowPlayingBucket(pixels int) int {
+	if pixels <= 320 {
+		return 320
+	}
+	return 640
+}
+
 type playerRegions struct{ left, center, right int }
 
 func nativePlayerGeometry(w int) playerRegions {

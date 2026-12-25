@@ -14,6 +14,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 	"gioui.org/widget/material"
+	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
 	"image/color"
 )
@@ -191,28 +192,31 @@ func (u *ui) art(g ctx, x, y, n int, t song) {
 	u.artSize(g, x, y, n, t, 96)
 }
 func (u *ui) artSize(g ctx, x, y, n int, t song, size int) {
+	u.artRounded(g, x, y, n, t, size, radiusSM)
+}
+func (u *ui) artRounded(g ctx, x, y, n int, t song, size, radius int) {
 	if n <= 0 {
 		return
 	}
 	k := coverKey{t.CoverID, size}
-	box(g, x, y, n, n, radiusSM, surfaceRaised())
-	if k.id == "" {
-		return
-	}
-	if im, ok := u.cache[k]; ok {
-		if im.Size().X == 0 {
+	if k.id != "" {
+		if im, ok := u.cache[k]; ok && im.Size().X > 0 {
+			area(g, x, y, n, n, func(g ctx) {
+				defer clip.UniformRRect(image.Rectangle{Max: g.Constraints.Max}, px(g, nativeCornerRadius(n, n, radius))).Push(g.Ops).Pop()
+				widget.Image{Src: im, Fit: widget.Cover, Position: layout.Center}.Layout(g)
+			})
 			return
+		} else if !ok && !u.pending[k] {
+			select {
+			case u.images <- k:
+				u.pending[k] = true
+			default:
+			}
 		}
-		area(g, x, y, n, n, func(g ctx) {
-			defer clip.UniformRRect(image.Rectangle{Max: g.Constraints.Max}, px(g, radiusSM)).Push(g.Ops).Pop()
-			widget.Image{Src: im, Fit: widget.Cover, Position: layout.Center}.Layout(g)
-		})
-	} else if !u.pending[k] {
-		select {
-		case u.images <- k:
-			u.pending[k] = true
-		default:
-		}
+	}
+	box(g, x, y, n, n, radius, surfaceRaised())
+	if n >= 48 {
+		icon(g, x+(n-24)/2, y+(n-24)/2, 24, icons.AVMusicVideo, muted)
 	}
 }
 func (u *ui) slider(g ctx, x, y, w int, v *widget.Float, name string, value, total int) {

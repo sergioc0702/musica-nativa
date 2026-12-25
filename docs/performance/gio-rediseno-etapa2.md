@@ -1,5 +1,5 @@
 # Rediseño Gio — etapa 2: Inicio
 
-Modelo de biblioteca e historial calculado y cacheado por cambios de datos, fecha y actualización de recomendaciones. Portada principal de sesión, saludo, estadísticas, accesos a toda la biblioteca, favoritos y mezcla diaria; estanterías recientes, populares, nuevos álbumes, artistas y redescubrimiento. Lista vertical virtualizada, tarjetas adaptativas y portadas con caché existente. No se modifica la base de datos ni el motor.
+Modelo de biblioteca e historial calculado y cacheado por cambios de datos, fecha y actualización de recomendaciones. Portada principal de sesión, saludo, estadísticas, accesos a toda la biblioteca, favoritos y mezcla diaria; estanterías recientes, populares, álbumes recientes por fecha de modificación del archivo, artistas y redescubrimiento. Lista vertical virtualizada, tarjetas adaptativas y portadas con caché existente. No se modifica la base de datos ni el motor.
 
 Verificación: pruebas unitarias del modelo (identidad de álbum por artista, orden, estadísticas, historial, disponibilidad) y rejilla; go test -tags gio ./... y go vet -tags gio ./... correctos; compilación nativa correcta. Probe Windows: 14 vistas, reproducción, EQ, letras y regreso a Inicio; SHA del perfil sintético de origen conservado. Falta comparar rendimiento conjunto al completar las etapas y revisión visual final.

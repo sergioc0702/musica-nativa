@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"gioui.org/io/key"
+	"gioui.org/layout"
 	"gioui.org/widget/material"
 	"golang.org/x/exp/shiny/materialdesign/icons"
 	"math"
@@ -50,9 +51,9 @@ func (u *ui) equalizerPanel(g ctx, x, y, w, h int, p PlaybackState) {
 	if u.button(g, "eq-return", x, y0, 112, 36, icons.NavigationArrowBack, "Ajustes", line) {
 		u.navigate("Ajustes")
 	}
-	label := "Activar EQ"
+	label := "Activar"
 	if p.EqualizerOn {
-		label = "Desactivar EQ"
+		label = "Desactivar"
 	}
 	if u.button(g, "eq-enable", x+118, y0, 140, 36, icons.AVEqualizer, label, coral) {
 		u.send(func(s *LibraryService) error {
@@ -93,6 +94,10 @@ func (u *ui) equalizerPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		}
 	}
 	y += (len(nativeEQPresets)+cols-1)/cols*38 + 10
+	if w >= 570 && y0+h-y >= 194 {
+		u.nativeEQGraph(g, x, y, w, y0+h-y, p)
+		return
+	}
 	// Direct ten-band controls, snap to the same half-decibel increments as the web entry.
 	area(g, x, y, w, max(0, y0+h-y), func(g ctx) {
 		material.List(u.th, &u.extraList).Layout(g, 10, func(g ctx, i int) dim {
@@ -420,4 +425,48 @@ func (u *ui) diagnosticPanel(g ctx, x, y, w, h int, p PlaybackState) {
 			return dim{Size: imagePoint(px(g, w-14), px(g, 48))}
 		})
 	})
+}
+
+func (u *ui) nativeEQGraph(g ctx, x, y, w, h int, p PlaybackState) {
+	card(g, x, y, w, h, radiusLG, surfaceSunken())
+	frequencies := [10]string{"31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"}
+	height := max(80, h-72)
+	start := x + 37
+	cell := max(1, (w-47)/10)
+	for j, label := range []string{"+12", "0", "−12"} {
+		yy := y + 29 + j*(height/2)
+		u.caption(g, x+4, yy-10, 33, 22, label, muted)
+		divider(g, start, yy, w-47)
+	}
+	for i, frequency := range frequencies {
+		xx := start + i*cell
+		gain := 0.0
+		if i < len(p.Equalizer) {
+			gain = p.Equalizer[i]
+		}
+		u.text(g, xx, y+4, cell, 24, fmt.Sprintf("%+.1f", gain), nativeTextStyle{Size: typeMicro, Color: fg})
+		area(g, xx+max(0, (cell-36)/2), y+29, min(36, cell), height, func(g ctx) {
+			v := &u.eqSliders[i]
+			if v.Update(g) {
+				next := math.Round((float64(v.Value)*24-12)*2) / 2
+				u.send(func(s *LibraryService) error {
+					st := s.player.State()
+					if len(st.Equalizer) != 10 {
+						return fmt.Errorf("Ecualizador no disponible")
+					}
+					bands := slices.Clone(st.Equalizer)
+					bands[i] = next
+					s.SetEqualizer(st.EqualizerOn, bands)
+					return nil
+				})
+			} else if !v.Dragging() {
+				v.Value = float32((gain + 12) / 24)
+			}
+			style := material.Slider(u.th, v)
+			style.Axis = layout.Vertical
+			style.Color = coral
+			style.Layout(g)
+		})
+		u.caption(g, xx, y+height+36, cell, 27, frequency+" Hz", muted)
+	}
 }

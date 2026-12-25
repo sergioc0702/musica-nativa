@@ -1,0 +1,154 @@
+//go:build gio
+
+package main
+
+import (
+	"fmt"
+	"gioui.org/font/gofont"
+	"gioui.org/gpu/headless"
+	"gioui.org/io/input"
+	"gioui.org/layout"
+	"gioui.org/op"
+	"gioui.org/op/paint"
+	"gioui.org/text"
+	"gioui.org/unit"
+	"gioui.org/widget"
+	"gioui.org/widget/material"
+	"image"
+	"image/color"
+	"image/png"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+func TestNativeVisualFixture(t *testing.T) {
+	dir := os.Getenv("MN_GIO_RENDER_DIR")
+	if dir == "" {
+		t.Skip("set MN_GIO_RENDER_DIR to render the synthetic visual fixture")
+	}
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	for _, wh := range []image.Point{image.Pt(1600, 900), image.Pt(900, 560)} {
+		t.Run(fmt.Sprintf("%dx%d", wh.X, wh.Y), func(t *testing.T) {
+			w, err := headless.NewWindow(wh.X, wh.Y)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer w.Release()
+			player := newTestPlayer(&fakeOutputs{})
+			svc := NewLibraryService(nil, player)
+			u := &ui{bridge: &bridge{service: svc, jobs: make(chan command, 64), images: make(chan coverKey, 32), stop: make(chan struct{})}, th: material.NewTheme(), libraryLoaded: true, byID: map[string]song{}, buttons: map[string]*widget.Clickable{}, cache: map[coverKey]paint.ImageOp{}, pending: map[coverKey]bool{}, coverTints: map[coverKey]ink{}}
+			u.th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(gofont.Collection()))
+			u.library.Themes = builtInThemes()
+			u.library.ActiveTheme = u.library.Themes[0].ID
+			u.refreshNativeThemePalette()
+			u.themeUI.init()
+			u.search.SingleLine = true
+			u.playlistName.SingleLine = true
+			for _, l := range []*widget.List{&u.list, &u.homeList, &u.groupList, &u.playlistList, &u.settingsList, &u.extraList, &u.lyricList} {
+				l.Axis = layout.Vertical
+			}
+			names := []string{"Horizonte", "Luz nocturna", "Lluvia digital", "Ruta al sur", "Órbita", "Ecos de invierno", "Atardecer", "Ciudad abierta"}
+			artists := []string{"Colectivo Azul", "Nora Sol", "Proyecto Cobre", "Niebla", "Estudio Norte", "Aural", "Atlas", "Estación Sur"}
+			for i := 0; i < 32; i++ {
+				id := fmt.Sprintf("p%d", i)
+				cover := fmt.Sprintf("art%d", i/3)
+				s := song{ID: id, Title: fmt.Sprintf("%s %02d", names[i%8], i+1), Artist: artists[(i/3)%8], Album: names[(i/3)%8], CoverID: cover, DurationSeconds: 210 + i*3, Available: true, Favorite: i%4 == 0, ModifiedUnix: int64(i) * 10000, Path: "synthetic:" + id}
+				u.library.Tracks = append(u.library.Tracks, s)
+				u.byID[id] = s
+				if i%3 == 0 {
+					for _, size := range []int{96, 256, 320, 640} {
+						im := image.NewNRGBA(image.Rect(0, 0, size, size))
+						for y := 0; y < size; y++ {
+							for x := 0; x < size; x++ {
+								c := color.NRGBA{R: uint8((x*170/size + i*29) % 256), G: uint8((y*180/size + i*11) % 256), B: uint8((x*y*100/(size*size) + i*19) % 256), A: 255}
+								if (x+y+i*7)%(max(3, size/3)) < size/10 {
+									c.R = uint8((int(c.R) + 80) % 256)
+								}
+								im.SetNRGBA(x, y, c)
+							}
+						}
+						k := coverKey{cover, size}
+						u.cache[k] = paint.NewImageOp(im)
+						if size == 96 {
+							u.coverTints[k] = nativeCoverTint(im)
+						}
+					}
+				}
+			}
+			for i, name := range []string{"Favoritas del día", "Estudio y concentración", "Paisajes", "Viaje nocturno"} {
+				u.library.Playlists = append(u.library.Playlists, Playlist{ID: fmt.Sprint(i), Name: name, TrackCount: 12 + i, Covers: []string{"art0", "art1", "art2", "art3"}})
+			}
+			u.library.Folders = []string{"C:/Biblioteca de prueba", "D:/Colección local"}
+			u.history = ListeningHistory{Recent: []string{"p0", "p3", "p6", "p9"}, Top: []TrackPlays{{TrackID: "p0", Plays: 12}, {TrackID: "p3", Plays: 7}, {TrackID: "p6", Plays: 5}}, LastPlayed: map[string]int64{"p0": time.Now().Unix()}}
+			player.path = u.library.Tracks[0].Path
+			player.playing = true
+			player.durationMs = 210000
+			player.positionFrames = outputSampleRate * 74
+			player.eqOn = true
+			svc.SetQueue(nativeTrackIDs(u.library.Tracks), 0)
+			u.queueDirty = true
+			render := func(name string) {
+				var ops op.Ops
+				var router input.Router
+				clear(u.usedButtons)
+				u.draw(layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(wh), Now: time.Now()})
+				router.Frame(&ops)
+				if err := w.Frame(&ops); err != nil {
+					t.Fatal(name, err)
+				}
+				img := image.NewRGBA(image.Rectangle{Max: wh})
+				if err := w.Screenshot(img); err != nil {
+					t.Fatal(err)
+				}
+				f, err := os.Create(filepath.Join(dir, fmt.Sprintf("%dx%d-%s.png", wh.X, wh.Y, name)))
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer f.Close()
+				if err = png.Encode(f, img); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for _, page := range []string{"Inicio", "Canciones", "Álbumes", "Artistas", "Favoritos", "Playlists", "Cola", "Ecualizador", "Ajustes", "Temas", "Carpetas", "Diagnóstico", "Atajos", "Letras"} {
+				u.navigate(page)
+				if page == "Letras" {
+					u.lyricTrackID = "p0"
+					u.lyricLoaded = true
+					u.lyricData = Lyrics{Found: true, Synced: true, Source: "manual", Lines: []LyricLine{{TimeMs: 0, Text: "Prueba de visualización del texto"}, {TimeMs: 70000, Text: "Línea activa de una letra sintética"}, {TimeMs: 90000, Text: "Tercera línea de muestra"}, {TimeMs: 100000, Text: "Cuarta línea de muestra"}}}
+				}
+				render(page)
+				if page == "Inicio" {
+					u.homeList.ScrollTo(3)
+					render("Inicio-estantes")
+				}
+				if page == "Álbumes" {
+					u.openNativeGroup(u.groups[0], true)
+					render("Grupo")
+				}
+			}
+			u.navigate("Inicio")
+			for _, i := range []int{floatLyrics, floatQueue, floatEQ} {
+				u.shell.toggle(i)
+				if i == floatLyrics {
+					f := &u.shell.panels[i]
+					f.lyricID = "p0"
+					f.lyricLoaded = true
+					f.lyrics = u.lyricData
+				}
+				render(fmt.Sprintf("flotante-%d", i))
+			}
+			u.shell.panels[floatEQ].open = false
+			u.shell.panels[floatQueue].open = false
+			u.shell.panels[floatLyrics].open = false
+			u.shell.collapsed = true
+			u.shell.rightMode = -1
+			render("compacto")
+			u.openNativeTheme(newNativeThemeDraft())
+			render("Editar-tema")
+		})
+	}
+}

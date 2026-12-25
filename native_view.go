@@ -160,8 +160,25 @@ func (u *ui) draw(g ctx) PlaybackState {
 	if u.page == "Álbumes" || u.page == "Artistas" {
 		info = fmt.Sprintf("%d %s", len(u.groups), u.page)
 	}
-	if u.page == "Ajustes" {
+	switch u.page {
+	case "Ajustes":
 		info = "Biblioteca, audio y apariencia"
+	case "Playlists":
+		info = fmt.Sprintf("%d listas de reproducción", len(u.library.Playlists))
+	case "Ecualizador":
+		info = "Ajusta tu sonido · 10 bandas"
+	case "Letras":
+		info = "Letras locales y sincronización"
+	case "Temas":
+		info = fmt.Sprintf("%d temas disponibles", len(u.library.Themes))
+	case "Editar tema":
+		info = "Personaliza la apariencia"
+	case "Carpetas":
+		info = fmt.Sprintf("%d carpetas de música", len(u.library.Folders))
+	case "Diagnóstico":
+		info = "Estado de la biblioteca y del audio"
+	case "Atajos":
+		info = "Controla Música Nativa desde el teclado"
 	}
 	if u.scanProgress.Phase != "" && u.scanProgress.Phase != "done" && u.msg == "" {
 		info = fmt.Sprintf("Escaneando: %d pistas", u.scanProgress.Discovered)
@@ -240,9 +257,13 @@ func (u *ui) draw(g ctx) PlaybackState {
 		}
 	}
 	if right > 0 {
-		u.sectionTitle(g, rx, 11, rw, 40, "Reproduciendo")
+		sideTitle := "Reproduciendo"
+		if p.Path == "" {
+			sideTitle = "En espera"
+		}
+		u.sectionTitle(g, rx, 11, rw, 40, sideTitle)
 		size := min(rw-20, max(105, bottom-340))
-		u.artSize(g, rx+(rw-size)/2, 61, size, cur, 640)
+		u.artSize(g, rx+(rw-size)/2, 61, size, cur, nativeNowPlayingBucket(px(g, size)))
 		yy := size + 72
 		u.text(g, rx, yy, rw, 30, cur.Title, nativeTextStyle{Size: typeSubheading, Color: fg, Bold: true})
 		u.text(g, rx, yy+30, rw, 23, cur.Artist, nativeTextStyle{Size: typeUI, Color: muted})
@@ -278,6 +299,7 @@ func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
 		offsets[1] = w * 47 / 100
 		offsets[2] = offsets[3]
 	}
+	box(g, x, y, w-14, 33, radiusMD, surfaceRaised())
 	u.caption(g, x+8, y, 28, 33, "#", muted)
 	for i, s := range []string{"Título", "Artista", "Álbum", "Tiempo"} {
 		if offsets[i+1] <= offsets[i] {
@@ -312,7 +334,7 @@ func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
 					u.play(i)
 				}
 			}
-			divider(g, 0, 49, w-14)
+			// Whitespace separates rows without extra paint operations.
 			if t.Path == p.Path {
 				icon(g, 6, 15, iconMD, icons.AVEqualizer, coral)
 			} else {
@@ -324,7 +346,9 @@ func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
 				if j == 0 {
 					c = fg
 				}
-				u.text(g, offsets[j], 0, offsets[j+1]-offsets[j]-8, 49, v, nativeTextStyle{Size: typeUI, Color: c, Bold: j == 0})
+				if offsets[j+1] > offsets[j]+8 {
+					u.text(g, offsets[j], 0, offsets[j+1]-offsets[j]-8, 49, v, nativeTextStyle{Size: typeUI, Color: c, Bold: j == 0})
+				}
 			}
 			g.Constraints.Max.Y = px(g, 50)
 			return dim{Size: g.Constraints.Max}

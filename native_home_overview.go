@@ -6,7 +6,11 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"fmt"
+	"gioui.org/f32"
+	"gioui.org/op/clip"
+	"gioui.org/op/paint"
 	"image"
+	"math/rand/v2"
 	"sort"
 	"strings"
 	"time"
@@ -57,6 +61,7 @@ func buildNativeHomeOverview(songs []song, hist ListeningHistory, now time.Time,
 			}
 		}
 	}
+	// The catalog stores file modification time, not import time.
 	modified := func(a nativeGroup) int64 {
 		var d int64
 		for _, t := range a.tracks {
@@ -195,7 +200,7 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 			case "recent":
 				height = u.homeShelf(g, ww, "recent", "Escuchado recientemente", m.recent, false, false)
 			case "new":
-				height = u.homeShelf(g, ww, "new", "Añadido recientemente", m.newest, false, false)
+				height = u.homeShelf(g, ww, "new", "Álbumes recientes", m.newest, false, false)
 			case "artists":
 				height = u.homeShelf(g, ww, "artists", "Tus artistas", m.artists, true, false)
 			case "forgotten":
@@ -223,7 +228,12 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 func (u *ui) homeHero(g ctx, w, h int, p PlaybackState, cur song, m *nativeHomeOverview) {
 	fill := blendTheme(panel, coral, 14)
 	cardRaised(g, 0, 0, w, h, radiusXL, fill)
-	n := min(144, max(70, w/3))
+	func() {
+		defer clip.UniformRRect(image.Rect(px(g, 1), px(g, 1), px(g, w-1), px(g, h-1)), px(g, radiusXL-1)).Push(g.Ops).Pop()
+		paint.LinearGradientOp{Stop1: f32.Pt(0, 0), Stop2: f32.Pt(float32(px(g, w)), float32(px(g, h))), Color1: blendTheme(panel, coral, 24), Color2: panel}.Add(g.Ops)
+		paint.PaintOp{}.Add(g.Ops)
+	}()
+	n := min(156, max(70, w/3))
 	artX := w - n - spaceXL
 	heroTrack := cur
 	textW := max(1, artX-2*spaceXL)
@@ -299,9 +309,10 @@ func (u *ui) homeMixes(g ctx, w int, m *nativeHomeOverview) {
 					if len(ids) == 0 {
 						return nil
 					}
-					s.SetQueue(ids, 0)
+					at := rand.IntN(len(ids))
+					s.SetQueue(ids, at)
 					s.SetShuffle(true)
-					return s.PlayTrack(ids[0])
+					return s.PlayTrack(ids[at])
 				})
 				u.queueDirty = true
 			} else {
@@ -343,7 +354,11 @@ func (u *ui) homeShelf(g ctx, w int, id, title string, items []nativeGroup, arti
 			}
 			u.text(g, xx+16, 50, n-32, n-16, initials, nativeTextStyle{Size: typeDisplay, Bold: true})
 		} else {
-			u.artSize(g, xx+5, 47, n-10, art, 96)
+			r := radiusMD
+			if artist {
+				r = radiusPill
+			}
+			u.artRounded(g, xx+5, 47, n-10, art, 96, r)
 		}
 		u.text(g, xx+8, 42+n-1, n-16, 25, a.name, nativeTextStyle{Size: typeUI, Bold: true})
 		sub := a.artist

@@ -75,28 +75,43 @@ func (u *ui) openNativeGroup(g nativeGroup, album bool) {
 	u.groupAlbum = album
 	u.navigate("Grupo")
 }
+func nativeCardGrid(w, n, minWidth int) (cols, tile, rows int) {
+	w = max(1, w)
+	cols = max(1, min(7, max(1, n), (w+spaceMD)/(max(1, minWidth)+spaceMD)))
+	tile = min(240, max(1, (w-(cols-1)*spaceMD)/cols))
+	rows = (n + cols - 1) / cols
+	return
+}
 func (u *ui) groupPanel(g ctx, x, y, w, h int) {
+	if len(u.groups) == 0 {
+		u.emptyState(g, x, y, w, "Sin resultados", "Prueba con otra búsqueda.")
+		return
+	}
+	cols, tw, rows := nativeCardGrid(max(1, w-16), len(u.groups), 160)
+	album := u.page == "Álbumes"
+	items := u.groups
 	area(g, x, y, w, h, func(g ctx) {
-		material.List(u.th, &u.groupList).Layout(g, len(u.groups), func(g ctx, i int) dim {
-			item := u.groups[i]
-			display := item.name
-			if u.page == "Álbumes" {
-				display += " · " + item.artist
+		material.List(u.th, &u.groupList).Layout(g, rows, func(g ctx, row int) dim {
+			for i := row * cols; i < min(len(items), (row+1)*cols); i++ {
+				a := items[i]
+				xx := (i % cols) * (tw + spaceMD)
+				card(g, xx, 2, tw, tw+62, radiusLG, surfaceRaised())
+				r := radiusMD
+				if !album {
+					r = radiusPill
+				}
+				u.artRounded(g, xx+10, 12, tw-20, nativeHomeCover(a), 96, r)
+				u.cardTitle(g, xx+10, tw-1, tw-20, 30, a.name)
+				detail := fmt.Sprintf("%d canciones", len(a.tracks))
+				if album {
+					detail = a.artist + " · " + detail
+				}
+				u.caption(g, xx+10, tw+32, tw-20, 21, detail, muted)
+				if u.button(g, "group:"+a.key, xx, 2, tw, tw+62, nil, "", ink{}, a.name) {
+					u.openNativeGroup(a, album)
+				}
 			}
-			display += fmt.Sprintf(" · %d canciones", len(item.tracks))
-			if u.button(g, fmt.Sprint("group:", item.key), 0, 2, w-15, 66, nil, "", line, display) {
-				u.openNativeGroup(item, u.page == "Álbumes")
-			}
-			if len(item.tracks) > 0 {
-				u.art(g, 8, 8, 54, item.tracks[0])
-			}
-			u.cardTitle(g, 74, 5, w-100, 34, item.name)
-			detail := fmt.Sprintf("%d canciones", len(item.tracks))
-			if u.page == "Álbumes" {
-				detail = item.artist + " · " + detail
-			}
-			u.caption(g, 74, 36, w-100, 25, detail, muted)
-			return dim{Size: image.Pt(px(g, w-14), px(g, 72))}
+			return dim{Size: image.Pt(px(g, w-14), px(g, tw+74))}
 		})
 	})
 }

@@ -45,7 +45,7 @@ func (u *ui) drawFloating(g ctx, w, h int, p PlaybackState, cur song) {
 		strokeBox(g, x+1, y+1, ww-2, hh-2, radiusXL-1, 1, border)
 		nativeFloatHit(g, image.Rect(x+8, y+3, x+ww-152, y+46), &f.move, pointer.CursorGrab)
 		u.cardTitle(g, x+16, y+3, ww-155, 43, nativeFloatTitles[i])
-		if u.button(g, fmt.Sprintf("float-full-%d", i), x+ww-152, y+7, 104, 32, icons.ActionOpenInNew, "Abrir vista", line) {
+		if u.button(g, fmt.Sprintf("float-full-%d", i), x+ww-152, y+7, 104, 32, icons.ActionOpenInNew, "Vista", line) {
 			f.open = false
 			if i == floatLyrics {
 				if cur.ID != "" {
@@ -169,7 +169,7 @@ func (u *ui) floatEqualizer(g ctx, x, y, w, h int, p PlaybackState, f *nativeFlo
 		label = "Desactivar"
 		tone = active
 	}
-	if u.button(g, "float-eq-enable", x, y, 110, 32, icons.AVEqualizer, label, tone) {
+	if u.button(g, "float-eq-enable", x, y, 110, 32, nil, label, tone) {
 		u.send(func(s *LibraryService) error {
 			st := s.player.State()
 			s.SetEqualizer(!st.EqualizerOn, st.Equalizer)
@@ -185,8 +185,8 @@ func (u *ui) floatEqualizer(g ctx, x, y, w, h int, p PlaybackState, f *nativeFlo
 	}
 	area(g, x, y+42, w, max(1, h-42), func(g ctx) {
 		material.List(u.th, &f.list).Layout(g, len(nativeEQPresets)+10, func(g ctx, i int) dim {
-			if i < len(nativeEQPresets) {
-				preset := nativeEQPresets[i]
+			if i >= 10 {
+				preset := nativeEQPresets[i-10]
 				fill := line
 				if slices.Equal(preset.bands, p.Equalizer) {
 					fill = active
@@ -196,7 +196,7 @@ func (u *ui) floatEqualizer(g ctx, x, y, w, h int, p PlaybackState, f *nativeFlo
 				}
 				return dim{Size: image.Pt(px(g, w-14), px(g, 40))}
 			}
-			band := i - len(nativeEQPresets)
+			band := i
 			gain := 0.0
 			if band < len(p.Equalizer) {
 				gain = p.Equalizer[band]

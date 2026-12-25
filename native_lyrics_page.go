@@ -163,14 +163,14 @@ func (u *ui) lyricsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 			c := muted
 			if i == active {
 				c = onAccent(coral)
-				box(g, 0, 2, w-14, 42, radiusMD, coral)
+				box(g, 0, 2, w-14, 64, radiusMD, coral)
 			}
 			text := line.Text
 			if l.Synced {
 				text = fmt.Sprintf("%s    %s", clock(int(line.TimeMs/1000)), text)
 			}
-			u.text(g, 10, 0, w-34, 44, text, nativeTextStyle{Size: typeTitle, Color: c, Bold: i == active})
-			return dim{Size: image.Pt(px(g, w-14), px(g, 48))}
+			u.text(g, 16, 0, w-46, 64, text, nativeTextStyle{Size: typeSubheading, Color: c, Bold: i == active, Lines: 2})
+			return dim{Size: image.Pt(px(g, w-14), px(g, 72))}
 		})
 	})
 }

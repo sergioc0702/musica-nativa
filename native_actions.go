@@ -100,37 +100,57 @@ func (u *ui) playlistsPanel(g ctx, x, y, w, h int) {
 	if u.playlistPendingTrack != "" && u.button(g, "canceladd", x+w-102, y+51, 102, 36, nil, "Cancelar", line) {
 		u.playlistPendingTrack = ""
 	}
+	if len(u.library.Playlists) == 0 {
+		u.emptyState(g, x, y+98, w, "Crea tu primera lista", "Organiza canciones por estado de ánimo, artista o cualquier idea.")
+		return
+	}
+	cols, tw, rows := nativeCardGrid(max(1, w-16), len(u.library.Playlists), 210)
 	area(g, x, y+94, w, h-94, func(g ctx) {
-		material.List(u.th, &u.playlistList).Layout(g, len(u.library.Playlists), func(g ctx, i int) dim {
-			pl := u.library.Playlists[i]
-			tail := 110
-			label := pl.Name + " (" + fmt.Sprint(pl.TrackCount) + ")"
-			if u.buttonLeading(g, "pl:"+pl.ID, 0, 2, w-tail-16, 42, icons.AVQueueMusic, label, line) {
+		material.List(u.th, &u.playlistList).Layout(g, rows, func(g ctx, row int) dim {
+			for i := row * cols; i < min(len(u.library.Playlists), (row+1)*cols); i++ {
+				pl := u.library.Playlists[i]
+				xx := (i % cols) * (tw + spaceMD)
+				card(g, xx, 2, tw, 132, radiusLG, surfaceRaised())
+				box(g, xx+12, 14, 48, 48, radiusLG, blendTheme(panel, coral, 18))
+				if len(pl.Covers) == 0 {
+					icon(g, xx+24, 26, 24, icons.AVQueueMusic, coral)
+				} else {
+					for j, id := range pl.Covers[:min(4, len(pl.Covers))] {
+						u.artRounded(g, xx+12+(j%2)*24, 14+(j/2)*24, 24, song{CoverID: id}, 96, 3)
+					}
+				}
+				u.cardTitle(g, xx+69, 8, tw-80, 35, pl.Name)
+				u.caption(g, xx+69, 43, tw-82, 24, fmt.Sprintf("%d canciones", pl.TrackCount), muted)
+				action := "Abrir"
 				if u.playlistPendingTrack != "" {
-					id, track := pl.ID, u.playlistPendingTrack
-					u.addNativePlaylistTrack(id, track)
-					u.playlistPendingTrack = ""
-					u.msg = "Pista añadida a " + pl.Name
-				} else {
-					u.openPlaylist(pl.ID)
+					action = "Añadir"
 				}
-			}
-			deleting := u.confirmPlaylistDelete && u.playlistID == pl.ID
-			deleteLabel := "Eliminar"
-			if deleting {
-				deleteLabel = "Confirmar"
-			}
-			if u.button(g, "del:"+pl.ID, w-tail-10, 2, tail-8, 42, nil, deleteLabel, line) {
+				if u.button(g, "pl:"+pl.ID, xx+10, 85, tw-112, 36, icons.NavigationChevronRight, action, coral) {
+					if u.playlistPendingTrack != "" {
+						u.addNativePlaylistTrack(pl.ID, u.playlistPendingTrack)
+						u.playlistPendingTrack = ""
+						u.msg = "Pista añadida a " + pl.Name
+					} else {
+						u.openPlaylist(pl.ID)
+					}
+				}
+				deleting := u.confirmPlaylistDelete && u.playlistID == pl.ID
+				deleteLabel := "Eliminar"
 				if deleting {
-					id := pl.ID
-					u.changeLibrary(func(s *LibraryService) error { return s.DeletePlaylist(id) })
-					u.confirmPlaylistDelete = false
-				} else {
-					u.playlistID = pl.ID
-					u.confirmPlaylistDelete = true
+					deleteLabel = "Confirmar"
+				}
+				if u.button(g, "del:"+pl.ID, xx+tw-98, 85, 88, 36, nil, deleteLabel, line) {
+					if deleting {
+						id := pl.ID
+						u.changeLibrary(func(s *LibraryService) error { return s.DeletePlaylist(id) })
+						u.confirmPlaylistDelete = false
+					} else {
+						u.playlistID = pl.ID
+						u.confirmPlaylistDelete = true
+					}
 				}
 			}
-			return dim{Size: imagePoint(px(g, w-14), px(g, 48))}
+			return dim{Size: imagePoint(px(g, w-14), px(g, 144))}
 		})
 	})
 }
@@ -145,11 +165,13 @@ func (u *ui) settingsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 	}
 	var rows []entry
 	add := func(id, label string, action func()) { rows = append(rows, entry{id, label, action}) }
+	add("heading-library", "Biblioteca", nil)
 	add("library-folders", "Gestionar carpetas", func() { u.navigate("Carpetas") })
 	add("library-refresh", "Actualizar biblioteca", func() { u.send(func(s *LibraryService) error { s.RefreshLibrary(); return nil }) })
 	add("lyrics", "Letras: búsquedas y lotes", u.openNativeLyricSettings)
+	add("heading-theme", "Apariencia", nil)
 	add("theme-edit", "Personalizar temas e imágenes", func() { u.navigate("Temas") })
-	add("eq", "Ecualizador y preajustes", func() { u.navigate("Ecualizador") })
+
 	for _, t := range u.library.Themes {
 		label := "Tema: " + t.Name
 		if t.ID == u.library.ActiveTheme {
@@ -158,6 +180,8 @@ func (u *ui) settingsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		id := t.ID
 		add("theme:"+id, label, func() { u.changeLibrary(func(s *LibraryService) error { return s.ApplyTheme(id) }) })
 	}
+	add("heading-audio", "Audio", nil)
+	add("eq", "Ecualizador y preajustes", func() { u.navigate("Ecualizador") })
 	for _, m := range []string{"shared", "exclusive"} {
 		label := "Salida: compartida"
 		if m == "exclusive" {
@@ -184,6 +208,7 @@ func (u *ui) settingsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		mode, id := p.OutputMode, d.ID
 		add("device:"+id, label, func() { u.send(func(s *LibraryService) error { s.SetAudioOptions(mode, id); return nil }) })
 	}
+	add("heading-system", "Sistema", nil)
 	add("diagnostics", "Diagnóstico y escaneo", func() { u.navigate("Diagnóstico") })
 	add("shortcuts", "Atajos de teclado", func() { u.navigate("Atajos") })
 	add("native-update-check", nativeUpdateStatus(), u.checkNativeUpdates)
@@ -193,10 +218,14 @@ func (u *ui) settingsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 	area(g, x, y, w, h, func(g ctx) {
 		material.List(u.th, &u.settingsList).Layout(g, len(rows), func(g ctx, i int) dim {
 			row := rows[i]
-			if u.buttonLeading(g, "settings:"+row.id, 0, 2, w-15, 42, nil, row.label, line) {
+			if row.action == nil {
+				u.sectionTitle(g, 0, 10, w-14, 35, row.label)
+				return dim{Size: imagePoint(px(g, w-14), px(g, 49))}
+			}
+			if u.buttonLeading(g, "settings:"+row.id, 0, 2, w-15, 46, icons.NavigationChevronRight, row.label, line) {
 				row.action()
 			}
-			return dim{Size: imagePoint(px(g, w-14), px(g, 48))}
+			return dim{Size: imagePoint(px(g, w-14), px(g, 52))}
 		})
 	})
 }

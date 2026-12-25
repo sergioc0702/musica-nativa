@@ -630,13 +630,13 @@ func (u *ui) remember(c cover) {
 	if c.key.size == nativeThemeBackgroundSize && c.key.id != nativeThemeImageID(u.activeNativeTheme().BackgroundImage) {
 		return
 	}
-	limit := map[int]int{96: 64, 256: 16, 640: 1, nativeThemeBackgroundSize: 1, nativeThemePreviewSize: 2}[c.key.size]
+	limit := map[int]int{96: 64, 256: 16, 320: 1, 640: 1, nativeThemeBackgroundSize: 1, nativeThemePreviewSize: 2}[c.key.size]
 	if limit == 0 {
 		return
 	}
 	first, count := -1, 0
 	for i, k := range u.fifo {
-		if k.size == c.key.size {
+		if k.size == c.key.size || ((k.size == 320 || k.size == 640) && (c.key.size == 320 || c.key.size == 640)) {
 			if first < 0 {
 				first = i
 			}
