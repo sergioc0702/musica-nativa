@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"gioui.org/op"
+	"golang.org/x/exp/shiny/materialdesign/icons"
+	"image"
 	"time"
 )
 
@@ -108,8 +110,8 @@ func (u *ui) nativeLyricToolResult(r nativeLyricToolResult) {
 }
 func (u *ui) nativeLyricSettingsPanel(g ctx, x, y, w, h int) {
 	t := &u.lyricTools
-	u.sectionTitle(g, x, y, w, 32, "Letras: búsquedas y lotes")
-	if u.button(g, "lyrics_prefs_back", x, y+38, w/3, 36, nil, "Volver", line) {
+	u.cardTitle(g, x, y, w-114, 32, "Búsqueda de letras")
+	if u.button(g, "lyrics_prefs_back", x+w-110, y, 110, 34, icons.NavigationArrowBack, "Volver", line) {
 		t.settings = false
 		back := t.back
 		if back == "" {
@@ -119,27 +121,47 @@ func (u *ui) nativeLyricSettingsPanel(g ctx, x, y, w, h int) {
 		return
 	}
 	if !t.loaded {
-		u.text(g, x, y+84, w, 32, "Cargando preferencias…", nativeTextStyle{Size: typeBody, Color: muted})
+		u.playbackEmpty(g, x, y+46, w, "Cargando preferencias", "Espera un momento.", icons.ActionSettings)
 		return
 	}
-	status := "Búsqueda en línea: desactivada"
+	box(g, x, y+46, w, 78, radiusLG, panel)
+	icon(g, x+12, y+68, 24, icons.ActionLanguage, coral)
+	title := "Búsqueda en línea desactivada"
+	label := "Activar"
+	fill := line
 	if t.online {
-		status = "Búsqueda en línea: activada"
+		title = "Búsqueda en línea activada"
+		label = "Desactivar"
+		fill = active
 	}
-	if u.buttonLeading(g, "lyrics_online_toggle", x, y+82, w-5, 37, nil, status, line) && !t.busy {
+	u.text(g, x+48, y+52, w-182, 29, title, nativeTextStyle{Size: typeTitle, Bold: true})
+	u.text(g, x+48, y+81, w-182, 36, "Solo consulta metadatos al solicitar una búsqueda.", nativeTextStyle{Size: typeCaption, Color: muted, Lines: 2})
+	if u.button(g, "lyrics_online_toggle", x+w-122, y+66, 110, 38, nil, label, fill) && !t.busy {
 		u.changeNativeLyricPrefs("toggle")
 	}
-	u.text(g, x, y+122, w, 28, "Solo se consultan metadatos de pistas cuando solicitas una búsqueda.", nativeTextStyle{Size: typeCaption, Color: muted})
 	progress := u.service.LyricsBatchStatus()
 	phase := map[string]string{"idle": "Sin iniciar", "running": "Buscando", "cancelling": "Cancelando", "cancelled": "Cancelado", "complete": "Finalizado", "error": "Error"}[progress.Phase]
-	u.text(g, x, y+158, w, 28, fmt.Sprintf("%s · %d/%d procesadas", phase, progress.Processed, progress.Total), nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
-	box(g, x, y+193, w-5, 8, 4, surfaceSunken())
-	if progress.Total > 0 {
-		box(g, x, y+193, (w-5)*progress.Processed/progress.Total, 8, 4, coral)
+	if phase == "" {
+		phase = progress.Phase
 	}
-	u.text(g, x, y+208, w, 28, fmt.Sprintf("Sincronizadas: %d · conservadas: %d · pendientes: %d · errores: %d", progress.Synced, progress.Kept, progress.Pending, progress.Errors), nativeTextStyle{Size: typeCaption, Color: muted})
+	box(g, x, y+136, w, 168, radiusLG, panel)
+	u.cardTitle(g, x+12, y+142, w-24, 28, "Biblioteca completa")
+	u.caption(g, x+12, y+170, w-24, 22, fmt.Sprintf("%s · %d/%d procesadas", phase, progress.Processed, progress.Total), muted)
+	barW := w - 24
+	box(g, x+12, y+198, barW, 7, radiusPill, surfaceSunken())
+	if progress.Total > 0 {
+		box(g, x+12, y+198, barW*min(progress.Total, progress.Processed)/progress.Total, 7, radiusPill, coral)
+	}
+	cells := nativeActionCells(image.Rect(x+12, y+215, x+w-12, y+258), 4, 6)
+	values := []int{progress.Synced, progress.Kept, progress.Pending, progress.Errors}
+	labels := []string{"Sincronizadas", "Conservadas", "Pendientes", "Errores"}
+	for i, r := range cells {
+		box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusMD, surfaceRaised())
+		u.text(g, r.Min.X+8, r.Min.Y+2, r.Dx()-16, 22, fmt.Sprint(values[i]), nativeTextStyle{Size: typeTitle, Bold: true, Color: fg})
+		u.caption(g, r.Min.X+8, r.Min.Y+22, r.Dx()-16, 19, labels[i], muted)
+	}
 	if progress.Phase == "running" || progress.Phase == "cancelling" {
-		if u.button(g, "lyrics_batch_cancel", x, y+243, w-5, 36, nil, "Cancelar búsqueda por lotes", line) && !t.busy {
+		if u.button(g, "lyrics_batch_cancel", x+12, y+265, w-24, 32, nil, "Cancelar búsqueda por lotes", line) && !t.busy {
 			u.changeNativeLyricPrefs("cancel")
 		}
 		g.Execute(op.InvalidateCmd{At: g.Now.Add(300 * time.Millisecond)})
@@ -148,7 +170,7 @@ func (u *ui) nativeLyricSettingsPanel(g ctx, x, y, w, h int) {
 		if t.online {
 			fill = coral
 		}
-		if u.button(g, "lyrics_batch_start", x, y+243, w-5, 36, nil, "Buscar letras en toda la biblioteca", fill) && !t.busy {
+		if u.button(g, "lyrics_batch_start", x+12, y+265, w-24, 32, nil, "Buscar en toda la biblioteca", fill) && !t.busy {
 			u.changeNativeLyricPrefs("start")
 		}
 	}

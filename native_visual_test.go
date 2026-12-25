@@ -89,6 +89,7 @@ func TestNativeVisualFixture(t *testing.T) {
 			player.durationMs = 210000
 			player.positionFrames = outputSampleRate * 74
 			player.eqOn = true
+			copy(player.eqBands[:], nativeEQPreset("rock"))
 			svc.SetQueue(nativeTrackIDs(u.library.Tracks), 0)
 			u.queueDirty = true
 			render := func(name string) {
@@ -118,9 +119,33 @@ func TestNativeVisualFixture(t *testing.T) {
 				if page == "Letras" {
 					u.lyricTrackID = "p0"
 					u.lyricLoaded = true
-					u.lyricData = Lyrics{Found: true, Synced: true, Source: "manual", Lines: []LyricLine{{TimeMs: 0, Text: "Prueba de visualización del texto"}, {TimeMs: 70000, Text: "Línea activa de una letra sintética"}, {TimeMs: 90000, Text: "Tercera línea de muestra"}, {TimeMs: 100000, Text: "Cuarta línea de muestra"}}}
+					u.lyricData = lyricsFrom("manual", "[00:00.000]Texto de prueba para la vista de letras\n[01:10.000]<01:10.000>Brilla <01:12.000>la luz <01:15.000>de esta prueba\n[01:30.000]Segunda muestra de una línea sincronizada\n[01:40.000]Última línea de muestra", false)
+					u.lyricEditor.SetText(u.lyricData.Text)
 				}
 				render(page)
+				if page == "Letras" {
+					u.lyricEditing = true
+					render("Letras-editor")
+					u.lyricEditing = false
+					u.beginNativeTiming()
+					render("Letras-sincronizar-linea")
+					u.timing.word = true
+					u.selectNativeTimingRow(1)
+					render("Letras-sincronizar-palabra")
+					u.timing.exportOpen = true
+					render("Letras-exportar")
+					u.timing.exportOpen = false
+					u.timing.showText = true
+					render("Letras-texto-base")
+					u.timing.showText = false
+					u.timing.open = false
+					u.lyricTools.settings = true
+					u.lyricTools.loaded = true
+					u.lyricTools.online = true
+					svc.lyricsBatch = LyricsBatchProgress{Phase: "complete", Total: 32, Processed: 32, Synced: 18, Kept: 8, Pending: 5, Errors: 1}
+					render("Letras-ajustes")
+					u.lyricTools.settings = false
+				}
 				if page == "Inicio" {
 					u.homeList.ScrollTo(3)
 					render("Inicio-estantes")

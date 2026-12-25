@@ -236,6 +236,12 @@ func (u *ui) inputField(g ctx, x, y, w, h, padX int, e *widget.Editor, hint stri
 		ed.HintColor = muted
 		ed.SelectionColor = withAlpha(coral, 110)
 		ed.TextSize = unit.Sp(textSize)
+		if !e.SingleLine {
+			// Multiline editors occupy their full input surface, starting at the
+			// top rather than vertically centering a short draft.
+			ed.Layout(g)
+			return
+		}
 		layout.W.Layout(g, func(g ctx) dim {
 			g.Constraints.Min.Y = 0
 			return ed.Layout(g)

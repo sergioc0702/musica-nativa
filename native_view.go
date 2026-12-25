@@ -80,6 +80,7 @@ func (u *ui) drawNativeContent(g ctx, x, cw, bottom int, p PlaybackState, cur so
 		return
 	}
 	info := ""
+	title := u.page
 	switch u.page {
 	case "Ajustes":
 		info = "Biblioteca, audio y apariencia"
@@ -87,6 +88,17 @@ func (u *ui) drawNativeContent(g ctx, x, cw, bottom int, p PlaybackState, cur so
 		info = "Ajusta tu sonido · 10 bandas"
 	case "Letras":
 		info = "Letras locales y sincronización"
+		switch {
+		case u.lyricTools.settings:
+			title = "Ajustes de letras"
+			info = "Preferencias y búsquedas por lotes"
+		case u.timing.open:
+			title = "Sincronizar letras"
+			info = "Edición precisa de marcas de tiempo"
+		case u.lyricEditing:
+			title = "Editor de letras"
+			info = "Texto local y archivos LRC"
+		}
 	case "Temas":
 		info = fmt.Sprintf("%d temas disponibles", len(u.library.Themes))
 	case "Editar tema":
@@ -100,7 +112,7 @@ func (u *ui) drawNativeContent(g ctx, x, cw, bottom int, p PlaybackState, cur so
 	case "Cola":
 		info = fmt.Sprintf("%d canciones", len(u.rows))
 	}
-	u.libraryHeading(g, x, cw, u.page, info, nil)
+	u.libraryHeading(g, x, cw, title, info, nil)
 	switch u.page {
 	case "Letras":
 		u.lyricsPanel(g, x, 143, cw, bottom-143, p)

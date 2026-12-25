@@ -5,10 +5,10 @@ package main
 import (
 	"fmt"
 	"gioui.org/io/pointer"
+	"gioui.org/layout"
 	"gioui.org/widget/material"
 	"golang.org/x/exp/shiny/materialdesign/icons"
 	"image"
-	"math"
 	"slices"
 )
 
@@ -37,15 +37,17 @@ func (u *ui) drawFloating(g ctx, w, h int, p PlaybackState, cur song) {
 		r := f.rect
 		x, y, ww, hh := r.Min.X, r.Min.Y, r.Dx(), r.Dy()
 		nativeFloatBlock(g, r, &f.blocker)
-		cardRaised(g, x, y, ww, hh, radiusXL, surfaceRaised())
+		cardRaised(g, x, y, ww, hh, radiusXL, panel)
 		border := lineStrong()
 		if u.shell.top() == i {
 			border = accentBorder()
 		}
 		strokeBox(g, x+1, y+1, ww-2, hh-2, radiusXL-1, 1, border)
 		nativeFloatHit(g, image.Rect(x+8, y+3, x+ww-152, y+46), &f.move, pointer.CursorGrab)
-		u.cardTitle(g, x+16, y+3, ww-155, 43, nativeFloatTitles[i])
-		if u.button(g, fmt.Sprintf("float-full-%d", i), x+ww-152, y+7, 104, 32, icons.ActionOpenInNew, "Vista", line) {
+		glyphs := [3][]byte{icons.AVLibraryMusic, icons.AVPlaylistPlay, icons.AVEqualizer}
+		icon(g, x+15, y+15, 22, glyphs[i], coral)
+		u.cardTitle(g, x+45, y+3, ww-200, 43, nativeFloatTitles[i])
+		if u.button(g, fmt.Sprintf("float-full-%d", i), x+ww-152, y+7, 104, 32, icons.ActionOpenInNew, "Vista", surfaceRaised()) {
 			f.open = false
 			if i == floatLyrics {
 				if cur.ID != "" {
@@ -99,8 +101,7 @@ func (u *ui) floatLyrics(g ctx, x, y, w, h int, p PlaybackState, t song, f *nati
 		default:
 		}
 	}
-	u.cardTitle(g, x, y, w, 33, t.Title)
-	u.caption(g, x, y+32, w, 21, t.Artist, muted)
+	u.playbackTrackCard(g, x, y, w, 76, t, "LETRA ACTUAL", "")
 	if f.lyricID != t.ID || !f.lyricLoaded {
 		u.caption(g, x, y+68, w, 32, "Cargando letra local…", muted)
 		return
@@ -114,7 +115,7 @@ func (u *ui) floatLyrics(g ctx, x, y, w, h int, p PlaybackState, t song, f *nati
 		if msg == "" {
 			msg = "Sin letra local. Abre la vista para añadirla."
 		}
-		u.text(g, x, y+65, w, 56, msg, nativeTextStyle{Size: typeBody, Color: muted, Lines: 2})
+		u.text(g, x, y+84, w, 56, msg, nativeTextStyle{Size: typeBody, Color: muted, Lines: 2})
 		return
 	}
 	a := -1
@@ -124,23 +125,18 @@ func (u *ui) floatLyrics(g ctx, x, y, w, h int, p PlaybackState, t song, f *nati
 	if a != f.lyricActive {
 		f.lyricActive = a
 		if a >= 0 {
-			f.list.ScrollTo(a)
+			f.list.ScrollTo(max(0, a-1))
 		}
 	}
-	area(g, x, y+62, w, max(1, h-62), func(g ctx) {
+	area(g, x, y+82, w, max(1, h-82), func(g ctx) {
 		material.List(u.th, &f.list).Layout(g, len(l.Lines), func(g ctx, i int) dim {
-			c := muted
-			if i == a {
-				c = accentOn()
-				box(g, 0, 2, w-13, 44, radiusMD, coral)
-			}
-			u.text(g, 8, 0, w-30, 46, l.Lines[i].Text, nativeTextStyle{Size: typeTitle, Color: c, Bold: i == a, Lines: 2})
-			return dim{Size: image.Pt(px(g, w-13), px(g, 50))}
+			u.drawNativeLyricRow(g, w, 64, l.Lines[i], l.Synced, i == a, p.PositionMs)
+			return dim{Size: image.Pt(px(g, w-14), px(g, 64))}
 		})
 	})
 }
 func (u *ui) floatQueue(g ctx, x, y, w, h int, p PlaybackState, f *nativeFloat) {
-	u.caption(g, x, y, w, 28, fmt.Sprintf("%d pistas en cola", len(u.queue)), muted)
+	u.text(g, x, y, w, 28, fmt.Sprintf("%d pistas · orden de reproducción", len(u.queue)), nativeTextStyle{Size: typeCaption, Color: muted})
 	if len(u.queue) == 0 {
 		u.caption(g, x, y+38, w, 30, "No hay canciones en cola.", muted)
 		return
@@ -155,7 +151,10 @@ func (u *ui) floatQueue(g ctx, x, y, w, h int, p PlaybackState, f *nativeFloat) 
 			if u.button(g, fmt.Sprintf("float-queue-%d:%s", i, t.ID), 0, 2, w-14, 48, nil, "", fill, t.Title) {
 				u.playNativeQueueSnapshot(u.queue, i)
 			}
-			u.art(g, 8, 9, 34, t)
+			u.artRounded(g, 8, 9, 34, t, 96, radiusMD)
+			if t.Path == p.Path {
+				box(g, 1, 10, 3, 32, radiusPill, coral)
+			}
 			u.text(g, 52, 2, w-72, 24, t.Title, nativeTextStyle{Size: typeUI, Bold: true})
 			u.caption(g, 52, 26, w-72, 20, t.Artist, muted)
 			return dim{Size: image.Pt(px(g, w-14), px(g, 52))}
@@ -183,7 +182,8 @@ func (u *ui) floatEqualizer(g ctx, x, y, w, h int, p PlaybackState, f *nativeFlo
 			return nil
 		})
 	}
-	area(g, x, y+42, w, max(1, h-42), func(g ctx) {
+	u.caption(g, x, y+36, w, 24, "Preajuste: "+nativeEQPresetName(p.Equalizer), muted)
+	area(g, x, y+64, w, max(1, h-64), func(g ctx) {
 		material.List(u.th, &f.list).Layout(g, len(nativeEQPresets)+10, func(g ctx, i int) dim {
 			if i >= 10 {
 				preset := nativeEQPresets[i-10]
@@ -201,28 +201,11 @@ func (u *ui) floatEqualizer(g ctx, x, y, w, h int, p PlaybackState, f *nativeFlo
 			if band < len(p.Equalizer) {
 				gain = p.Equalizer[band]
 			}
-			frequency := [10]string{"31 Hz", "62 Hz", "125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz", "8 kHz", "16 kHz"}[band]
+			frequency := nativeEQFrequencies[band]
+			box(g, 0, 2, w-14, 36, radiusMD, surfaceRaised())
 			u.caption(g, 4, 0, 76, 38, frequency, fg)
 			area(g, 83, 0, w-160, 38, func(g ctx) {
-				v := &f.eq[band]
-				if v.Update(g) {
-					next := math.Round((float64(v.Value)*24-12)*2) / 2
-					u.send(func(s *LibraryService) error {
-						st := s.player.State()
-						if len(st.Equalizer) != 10 {
-							return fmt.Errorf("Ecualizador no disponible")
-						}
-						bands := slices.Clone(st.Equalizer)
-						bands[band] = next
-						s.SetEqualizer(st.EqualizerOn, bands)
-						return nil
-					})
-				} else if !v.Dragging() {
-					v.Value = float32((gain + 12) / 24)
-				}
-				slider := material.Slider(u.th, v)
-				slider.Color = coral
-				slider.Layout(g)
+				u.eqBandSlider(g, &f.eq[band], band, gain, layout.Horizontal)
 			})
 			u.caption(g, w-71, 0, 63, 38, fmt.Sprintf("%+.1f dB", gain), muted)
 			return dim{Size: image.Pt(px(g, w-14), px(g, 42))}

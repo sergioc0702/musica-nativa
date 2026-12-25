@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"gioui.org/io/key"
 	"gioui.org/layout"
+	"gioui.org/text"
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 	"image"
@@ -225,8 +226,9 @@ func (u *ui) timingPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		return
 	}
 	if d.showText {
-		u.cardTitle(g, x, y, w, 34, "Texto base — preparar reemplaza el borrador de tiempos")
-		u.timingInput(g, x, y+42, w, h-92, &d.base, "Pega texto o LRC")
+		u.sectionTitle(g, x, y, w, 34, "Texto base")
+		u.caption(g, x, y+34, w, 24, "Preparar reemplaza los tiempos del borrador, no la letra guardada.", muted)
+		u.timingInput(g, x, y+62, w, h-112, &d.base, "Pega texto o LRC")
 		if u.button(g, "timing_prepare", x, y+h-40, w/2-3, 36, nil, "Preparar líneas", coral) {
 			u.prepareNativeTiming()
 		}
@@ -236,9 +238,10 @@ func (u *ui) timingPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		return
 	}
 	if d.exportOpen {
-		u.cardTitle(g, x, y, w, 32, "Exportar LRC")
-		u.text(g, x, y+32, w, 30, "Escribe la ruta completa del archivo nuevo. Nunca se sobrescribe.", nativeTextStyle{Size: typeCaption, Color: muted})
-		u.timingInput(g, x, y+72, w, 38, &d.exportPath, "C:\\Documentos\\letra.lrc")
+		box(g, x, y, w, 174, radiusXL, panel)
+		u.sectionTitle(g, x+12, y+6, w-24, 32, "Exportar LRC")
+		u.text(g, x+12, y+38, w-24, 30, "Escribe la ruta completa del archivo nuevo. Nunca se sobrescribe.", nativeTextStyle{Size: typeCaption, Color: muted})
+		u.timingInput(g, x+12, y+72, w-24, 38, &d.exportPath, "C:\\Documentos\\letra.lrc")
 		if u.button(g, "timing_export_confirm", x, y+122, w/2-3, 36, nil, "Exportar archivo", coral) {
 			u.nativeTimingExport(p)
 		}
@@ -258,37 +261,61 @@ func (u *ui) timingPanel(g ctx, x, y, w, h int, p PlaybackState) {
 	if p.Path == t.Path {
 		position = p.PositionMs
 	}
-	u.text(g, x, y, w, 27, fmt.Sprintf("%d/%d marcadas · %s / %s", marked, len(d.draft), nativeTimeLabel(position), nativeTimeLabel(u.timingDuration(p))), nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
-	type action struct {
-		id, title string
-		fill      ink
-		fn        func()
+	box(g, x, y, w, 26, radiusMD, surfaceRaised())
+	u.text(g, x+10, y, w/2-10, 26, fmt.Sprintf("Marcadas %d/%d", marked, len(d.draft)), nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
+	u.playbackAlignedText(g, x+w/2, y, w/2-10, 26, nativeTimeLabel(position)+" / "+nativeTimeLabel(u.timingDuration(p)), nativeTextStyle{Size: typeUI, Color: coral, Bold: true, Align: text.End})
+	q := nativeTimingWorkspaceGeometry(w, h)
+	if q.Wide {
+		u.sectionTitle(g, x, y+36, q.Controls.Dx(), 30, "Marcas y ajustes")
+		u.sectionTitle(g, x+q.Lines.Min.X, y+36, q.Lines.Dx(), 30, "Líneas y vista previa")
+		u.nativeTimingControls(g, x, y+q.Controls.Min.Y-30, q.Controls.Dx(), p, t, true)
+		u.nativeTimingPreview(g, x+q.Lines.Min.X, y+q.Lines.Min.Y+36, q.Lines.Dx(), q.Lines.Dy()-36, p, t, position)
+	} else {
+		u.nativeTimingControls(g, x, y, q.Controls.Dx(), p, t, false)
+		u.nativeTimingPreview(g, x, y+q.Lines.Min.Y, q.Lines.Dx(), q.Lines.Dy(), p, t, position)
 	}
-	toolbar := func(top int, actions ...action) {
-		for i, a := range actions {
-			bx := x + i*w/len(actions)
-			width := (i+1)*w/len(actions) - i*w/len(actions) - 5
-			if u.button(g, "timing_"+a.id, bx, top, width, 32, nil, a.title, a.fill) {
-				a.fn()
-			}
+	u.timingToolbar(g, x, w, y+h-38, nativeTimingAction{"save", "Guardar tiempos", coral, func() { u.nativeTimingSave(p) }}, nativeTimingAction{"export", "Exportar LRC", line, func() {
+		if _, err := d.draft.serialize(u.timingDuration(p)); err != nil {
+			u.msg = err.Error()
+		} else {
+			d.exportOpen = true
+		}
+	}}, nativeTimingAction{"discard", "Descartar borrador", line, func() { d.open = false; d.draft = nil; d.id = "" }})
+}
+
+type nativeTimingAction struct {
+	id, title string
+	fill      ink
+	fn        func()
+}
+
+func (u *ui) timingToolbar(g ctx, x, w, top int, actions ...nativeTimingAction) {
+	cells := nativeActionCells(image.Rect(x, top, x+w, top+32), len(actions), 6)
+	for i, a := range actions {
+		if u.playbackAction(g, "timing_"+a.id, cells[i], nil, a.title, a.fill) {
+			a.fn()
 		}
 	}
+}
+
+func (u *ui) nativeTimingControls(g ctx, x, y, w int, p PlaybackState, t song, wide bool) {
+	d := &u.timing
 	lm, wm := line, line
 	if d.word {
 		wm = active
 	} else {
 		lm = active
 	}
-	toolbar(y+30, action{"line", "Línea", lm, func() { d.word = false; u.refreshNativeMarkInput() }}, action{"word", "Palabra", wm, func() { d.word = true; u.refreshNativeMarkInput() }}, action{"capture", "Marcar M/W", coral, func() { u.captureNativeMark(p) }}, action{"text", "Texto", line, func() { d.showText = true }}, action{"close", "Cerrar", line, func() { d.open = false }})
-	toolbar(y+68, action{"prev", "Anterior", line, func() { u.moveNativeTimingSelection(-1) }}, action{"next", "Siguiente", line, func() { u.moveNativeTimingSelection(1) }}, action{"minus", "−100 ms", line, func() {
+	u.timingToolbar(g, x, w, y+30, nativeTimingAction{"line", "Línea", lm, func() { d.word = false; u.refreshNativeMarkInput() }}, nativeTimingAction{"word", "Palabra", wm, func() { d.word = true; u.refreshNativeMarkInput() }}, nativeTimingAction{"capture", "Marcar M/W", coral, func() { u.captureNativeMark(p) }}, nativeTimingAction{"text", "Texto", line, func() { d.showText = true }}, nativeTimingAction{"close", "Cerrar", line, func() { d.open = false }})
+	u.timingToolbar(g, x, w, y+68, nativeTimingAction{"prev", "Anterior", line, func() { u.moveNativeTimingSelection(-1) }}, nativeTimingAction{"next", "Siguiente", line, func() { u.moveNativeTimingSelection(1) }}, nativeTimingAction{"minus", "−100 ms", line, func() {
 		if at := u.nativeSelectedTime(); at >= 0 {
 			u.applyNativeMark(max(0, at-100), p, false)
 		}
-	}}, action{"plus", "+100 ms", line, func() {
+	}}, nativeTimingAction{"plus", "+100 ms", line, func() {
 		if at := u.nativeSelectedTime(); at >= 0 {
 			u.applyNativeMark(min(nativeTimeLimit(u.timingDuration(p)), at+100), p, false)
 		}
-	}}, action{"seek", "Ir a marca", line, func() {
+	}}, nativeTimingAction{"seek", "Ir a marca", line, func() {
 		if at := u.nativeSelectedTime(); at >= 0 && p.Path == t.Path {
 			path := p.Path
 			u.send(func(s *LibraryService) error {
@@ -311,17 +338,24 @@ func (u *ui) timingPanel(g ctx, x, y, w, h int, p PlaybackState) {
 			selected = fmt.Sprintf("Palabra %d/%d: %s", d.wordIndex+1, len(words), words[d.wordIndex].text)
 		}
 	}
-	u.text(g, x, y+104, w, 25, selected, nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
+	box(g, x, y+104, w, 26, radiusMD, blendTheme(panel, coral, 8))
+	u.text(g, x+10, y+104, w-20, 26, selected, nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
 	a := w / 5
-	u.timingInput(g, x, y+133, a-5, 32, &d.markInput, "Marca ms")
-	if u.button(g, "timing_set", x+a, y+133, a-5, 32, nil, "Aplicar ms", line) {
+	fieldY := y + 133
+	if wide {
+		u.caption(g, x, fieldY, w/2, 20, "Marca exacta (ms)", muted)
+		u.caption(g, x+2*a, fieldY, w-2*a, 20, "Desfase global (ms)", muted)
+		fieldY += 20
+	}
+	u.timingInput(g, x, fieldY, a-5, 32, &d.markInput, "Marca ms")
+	if u.button(g, "timing_set", x+a, fieldY, a-5, 32, nil, "Aplicar ms", line) {
 		if n, e := strconv.ParseInt(strings.TrimSpace(d.markInput.Text()), 10, 64); e == nil {
 			u.applyNativeMark(n, p, false)
 		} else {
 			u.msg = "Escribe milisegundos válidos"
 		}
 	}
-	u.timingInput(g, x+2*a, y+133, a-5, 32, &d.offsetInput, "Global ms")
+	u.timingInput(g, x+2*a, fieldY, a-5, 32, &d.offsetInput, "Global ms")
 	adjustment := func(sign int64) {
 		n, e := strconv.ParseInt(strings.TrimSpace(d.offsetInput.Text()), 10, 64)
 		if e != nil || n < 1 || n > 60000 {
@@ -330,17 +364,17 @@ func (u *ui) timingPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		}
 		u.shiftNativeTiming(sign*n, p)
 	}
-	if u.button(g, "timing_earlier", x+3*a, y+133, a-5, 32, nil, "Adelantar", line) {
+	if u.button(g, "timing_earlier", x+3*a, fieldY, a-5, 32, nil, "Adelantar", line) {
 		adjustment(-1)
 	}
-	if u.button(g, "timing_later", x+4*a, y+133, w-4*a, 32, nil, "Retrasar", line) {
+	if u.button(g, "timing_later", x+4*a, fieldY, w-4*a, 32, nil, "Retrasar", line) {
 		adjustment(1)
 	}
 	playTitle := "Reproducir"
 	if p.Path == t.Path && p.IsPlaying {
 		playTitle = "Pausar"
 	}
-	if u.button(g, "timing_play", x, y+171, a-5, 31, nil, playTitle, line) {
+	if u.button(g, "timing_play", x, fieldY+38, a-5, 31, nil, playTitle, line) {
 		id := t.ID
 		path := t.Path
 		u.send(func(s *LibraryService) error {
@@ -351,12 +385,16 @@ func (u *ui) timingPanel(g ctx, x, y, w, h int, p PlaybackState) {
 			return s.PlayTrack(id)
 		})
 	}
-	if u.button(g, "timing_unword", x+a, y+171, a*2-5, 31, nil, "Quitar marcas palabra", line) {
+	if u.button(g, "timing_unword", x+a, fieldY+38, a*2-5, 31, nil, "Quitar marcas palabra", line) {
 		if d.row < len(d.draft) {
 			d.draft[d.row].words = nil
 			u.refreshNativeMarkInput()
 		}
 	}
+}
+
+func (u *ui) nativeTimingPreview(g ctx, x, y, w, h int, p PlaybackState, t song, position int64) {
+	d := &u.timing
 	preview := "Vista previa: —"
 	if p.Path == t.Path {
 		i := -1
@@ -377,31 +415,32 @@ func (u *ui) timingPanel(g ctx, x, y, w, h int, p PlaybackState) {
 						remaining.WriteString(word.text)
 					}
 				}
-				preview = "▶ " + sung.String() + " | " + remaining.String()
+				preview = "Vista: " + sung.String() + " | " + remaining.String()
 			}
 		}
 	}
-	u.text(g, x, y+204, w, 25, preview, nativeTextStyle{Size: typeUI, Color: coral, Bold: true})
-	listHeight := h - 275
-	area(g, x, y+231, w, listHeight, func(g ctx) {
+	box(g, x, y, w, 25, radiusMD, panel)
+	u.text(g, x+10, y, w-20, 25, preview, nativeTextStyle{Size: typeUI, Color: coral, Bold: true})
+	listHeight := h - 27
+	area(g, x, y+27, w, listHeight, func(g ctx) {
 		material.List(u.th, &d.list).Layout(g, len(d.draft), func(g ctx, i int) dim {
 			l := d.draft[i]
-			fill := line
+			rowW := w - 14
+			fill := panel
+			c := muted
 			if i == d.row {
 				fill = active
+				c = coral
 			}
-			title := nativeTimeLabel(l.at) + "   " + l.text
-			if u.buttonLeading(g, fmt.Sprintf("timing_line_%d", i%128), 0, 2, w-15, 34, nil, title, fill) {
+			if u.button(g, fmt.Sprintf("timing_line_%d", i%128), 0, 2, rowW, 40, nil, "", fill, l.text) {
 				u.selectNativeTimingRow(i)
 			}
-			return dim{Size: image.Pt(px(g, w-14), px(g, 38))}
+			if i == d.row {
+				box(g, 3, 10, 3, 24, radiusPill, coral)
+			}
+			u.text(g, 12, 2, 92, 40, nativeTimeLabel(l.at), nativeTextStyle{Size: typeCaption, Color: c, Bold: i == d.row})
+			u.text(g, 112, 2, rowW-124, 40, l.text, nativeTextStyle{Size: typeUI, Bold: i == d.row})
+			return dim{Size: image.Pt(px(g, rowW), px(g, 44))}
 		})
 	})
-	toolbar(y+h-38, action{"save", "Guardar tiempos", coral, func() { u.nativeTimingSave(p) }}, action{"export", "Exportar LRC", line, func() {
-		if _, err := d.draft.serialize(u.timingDuration(p)); err != nil {
-			u.msg = err.Error()
-		} else {
-			d.exportOpen = true
-		}
-	}}, action{"discard", "Descartar borrador", line, func() { d.open = false; d.draft = nil; d.id = "" }})
 }

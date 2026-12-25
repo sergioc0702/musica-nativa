@@ -5,134 +5,12 @@ package main
 import (
 	"fmt"
 	"gioui.org/io/key"
-	"gioui.org/layout"
 	"gioui.org/widget/material"
 	"golang.org/x/exp/shiny/materialdesign/icons"
-	"math"
 	"slices"
 	"strings"
 )
 
-type nativePreset struct {
-	id, name string
-	bands    []float64
-}
-
-var nativeEQPresets = []nativePreset{
-	{"flat", "Plano", []float64{0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
-	{"bass", "Graves", []float64{6, 5.5, 4.5, 3, 1, 0, 0, 0, 0, 0}},
-	{"treble", "Agudos", []float64{0, 0, 0, 0, 0, .5, 1.5, 3, 4.5, 5.5}},
-	{"vocal", "Voz", []float64{-2, -2, -1, 0, 1.5, 3, 3.5, 2.5, 1, 0}},
-	{"rock", "Rock", []float64{4.5, 3.5, 2, .5, -1, -1, .5, 2, 3.5, 4.5}},
-	{"pop", "Pop", []float64{-1, 0, 1.5, 3, 3.5, 2.5, 1, 0, -.5, -1}},
-	{"electronic", "Electrónica", []float64{5, 4.5, 2.5, 0, -1.5, -.5, 1, 2.5, 3.5, 4}},
-	{"jazz", "Jazz", []float64{3, 2, 1, 1.5, -1, -1, 0, 1, 2, 3}},
-	{"classical", "Clásica", []float64{3.5, 2.5, 1.5, 1, -.5, -.5, 0, 1.5, 2.5, 3}},
-	{"acoustic", "Acústico", []float64{3, 2.5, 2, 1, 1.5, 1.5, 2, 2.5, 2, 1.5}},
-}
-
-func nativeEQPreset(id string) []float64 {
-	for _, p := range nativeEQPresets {
-		if p.id == id {
-			return slices.Clone(p.bands)
-		}
-	}
-	return nil
-}
-func (u *ui) setNativePreset(id string) {
-	bands := nativeEQPreset(id)
-	if bands == nil {
-		return
-	}
-	u.send(func(s *LibraryService) error { s.SetEqualizer(true, bands); return nil })
-}
-func (u *ui) equalizerPanel(g ctx, x, y, w, h int, p PlaybackState) {
-	y0 := y
-	if u.button(g, "eq-return", x, y0, 112, 36, icons.NavigationArrowBack, "Ajustes", line) {
-		u.navigate("Ajustes")
-	}
-	label := "Activar"
-	if p.EqualizerOn {
-		label = "Desactivar"
-	}
-	if u.button(g, "eq-enable", x+118, y0, 140, 36, icons.AVEqualizer, label, coral) {
-		u.send(func(s *LibraryService) error {
-			st := s.player.State()
-			s.SetEqualizer(!st.EqualizerOn, st.Equalizer)
-			return nil
-		})
-	}
-	if u.button(g, "eq-reset", x+264, y0, 140, 36, icons.AVReplay, "Restablecer", line) {
-		u.send(func(s *LibraryService) error {
-			st := s.player.State()
-			s.SetEqualizer(st.EqualizerOn, make([]float64, 10))
-			return nil
-		})
-	}
-	y += 48
-	current := "Personalizado"
-	for _, a := range nativeEQPresets {
-		if slices.Equal(a.bands, p.Equalizer) {
-			current = a.name
-			break
-		}
-	}
-	u.text(g, x, y, w, 28, "Preajuste: "+current, nativeTextStyle{Size: typeBody, Color: fg, Bold: true})
-	y += 32
-	cols := 5
-	if w < 600 {
-		cols = 3
-	}
-	cell := (w - 6*(cols-1)) / cols
-	for i, preset := range nativeEQPresets {
-		fill := line
-		if preset.name == current {
-			fill = active
-		}
-		if u.button(g, "eq-preset-"+preset.id, x+(i%cols)*(cell+6), y+(i/cols)*38, cell, 32, nil, preset.name, fill) {
-			u.setNativePreset(preset.id)
-		}
-	}
-	y += (len(nativeEQPresets)+cols-1)/cols*38 + 10
-	if w >= 570 && y0+h-y >= 194 {
-		u.nativeEQGraph(g, x, y, w, y0+h-y, p)
-		return
-	}
-	// Direct ten-band controls, snap to the same half-decibel increments as the web entry.
-	area(g, x, y, w, max(0, y0+h-y), func(g ctx) {
-		material.List(u.th, &u.extraList).Layout(g, 10, func(g ctx, i int) dim {
-			f := []string{"31 Hz", "62 Hz", "125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz", "8 kHz", "16 kHz"}[i]
-			gain := 0.0
-			if i < len(p.Equalizer) {
-				gain = p.Equalizer[i]
-			}
-			u.text(g, 6, 0, 80, 42, f, nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
-			v := &u.eqSliders[i]
-			area(g, 94, 0, w-200, 42, func(g ctx) {
-				if v.Update(g) {
-					next := math.Round((float64(v.Value)*24-12)*2) / 2
-					u.send(func(s *LibraryService) error {
-						st := s.player.State()
-						if len(st.Equalizer) != 10 {
-							return fmt.Errorf("ecualizador no disponible")
-						}
-						bands := slices.Clone(st.Equalizer)
-						bands[i] = next
-						s.SetEqualizer(st.EqualizerOn, bands)
-						return nil
-					})
-				} else if !v.Dragging() {
-					v.Value = float32((gain + 12) / 24)
-				}
-				style := material.Slider(u.th, v)
-				style.Color = coral
-				style.Layout(g)
-			})
-			u.text(g, w-95, 0, 78, 42, fmt.Sprintf("%+.1f dB", gain), nativeTextStyle{Size: typeUI, Color: muted})
-			return dim{Size: imagePoint(px(g, w-14), px(g, 48))}
-		})
-	})
-}
 func (u *ui) folderPanel(g ctx, x, y, w, h int) {
 	if u.button(g, "folders-return", x, y, 112, 36, icons.NavigationArrowBack, "Ajustes", line) {
 		u.navigate("Ajustes")
@@ -264,32 +142,6 @@ func (u *ui) playNativeQueueSnapshot(rows []song, i int) {
 		return nil
 	})
 	u.queueDirty = true
-}
-func (u *ui) queuePanel(g ctx, x, y, w, h int, p PlaybackState) {
-	note := "Selecciona una pista y pulsa Reproducir. Edita con Subir/Bajar/Quitar."
-	if u.query != "" {
-		note = "Borra la búsqueda para editar el orden."
-	}
-	if u.service.PlayMode().Shuffle {
-		note = "Desactiva aleatorio para reordenar la cola."
-	}
-	u.text(g, x, y, w, 28, note, nativeTextStyle{Size: typeUI, Color: muted})
-	labels := []string{"Reproducir", "Subir", "Bajar", "Quitar"}
-	ids := []string{"queue-play", "queue-up", "queue-down", "queue-remove"}
-	actions := []string{"play", "up", "down", "remove"}
-	width := (w - 18) / 4
-	for i, label := range labels {
-		if u.button(g, ids[i], x+i*(width+6), y+32, width, 34, nil, label, line) {
-			if actions[i] == "play" {
-				u.playNativeQueueAt(u.selected)
-			} else {
-				u.queueEdit(actions[i])
-			}
-		}
-	}
-	if len(u.rows) > 0 {
-		u.table(g, x, y+74, w, h-74, p)
-	}
 }
 
 var nativeShortcutRows = [][2]string{
@@ -425,48 +277,4 @@ func (u *ui) diagnosticPanel(g ctx, x, y, w, h int, p PlaybackState) {
 			return dim{Size: imagePoint(px(g, w-14), px(g, 48))}
 		})
 	})
-}
-
-func (u *ui) nativeEQGraph(g ctx, x, y, w, h int, p PlaybackState) {
-	card(g, x, y, w, h, radiusLG, surfaceSunken())
-	frequencies := [10]string{"31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"}
-	height := max(80, h-72)
-	start := x + 37
-	cell := max(1, (w-47)/10)
-	for j, label := range []string{"+12", "0", "−12"} {
-		yy := y + 29 + j*(height/2)
-		u.caption(g, x+4, yy-10, 33, 22, label, muted)
-		divider(g, start, yy, w-47)
-	}
-	for i, frequency := range frequencies {
-		xx := start + i*cell
-		gain := 0.0
-		if i < len(p.Equalizer) {
-			gain = p.Equalizer[i]
-		}
-		u.text(g, xx, y+4, cell, 24, fmt.Sprintf("%+.1f", gain), nativeTextStyle{Size: typeMicro, Color: fg})
-		area(g, xx+max(0, (cell-36)/2), y+29, min(36, cell), height, func(g ctx) {
-			v := &u.eqSliders[i]
-			if v.Update(g) {
-				next := math.Round((float64(v.Value)*24-12)*2) / 2
-				u.send(func(s *LibraryService) error {
-					st := s.player.State()
-					if len(st.Equalizer) != 10 {
-						return fmt.Errorf("Ecualizador no disponible")
-					}
-					bands := slices.Clone(st.Equalizer)
-					bands[i] = next
-					s.SetEqualizer(st.EqualizerOn, bands)
-					return nil
-				})
-			} else if !v.Dragging() {
-				v.Value = float32((gain + 12) / 24)
-			}
-			style := material.Slider(u.th, v)
-			style.Axis = layout.Vertical
-			style.Color = coral
-			style.Layout(g)
-		})
-		u.caption(g, xx, y+height+36, cell, 27, frequency+" Hz", muted)
-	}
 }
