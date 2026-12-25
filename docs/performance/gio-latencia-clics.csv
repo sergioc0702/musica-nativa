@@ -1,0 +1,19 @@
+﻿modo,recorrido,antes_ms,antes_no_actualizo_en_1200ms,candidato_ms,candidato_no_actualizo_en_1200ms
+paused,Menú lateral a Ajustes,11.666,False,10.053,False
+paused,Ajustes a Actualizaciones,,True,9.008,False
+paused,Ajustes a Carpetas,,True,7.809,False
+paused,Ajustes a Temas,,True,13.808,False
+paused,Temas a Crear tema,,True,10.135,False
+paused,Temas a Ajustes,,True,7.348,False
+paused,Diagnóstico a Ajustes,,True,6.779,False
+paused,Menú lateral a Álbumes,10.869,False,11.465,False
+paused,Menú lateral a Inicio,10.517,False,10.764,False
+playing,Menú lateral a Ajustes,7.178,False,6.067,False
+playing,Ajustes a Actualizaciones,135.831,False,9.5,False
+playing,Ajustes a Carpetas,112.202,False,9.086,False
+playing,Ajustes a Temas,125.249,False,12.833,False
+playing,Temas a Crear tema,117.935,False,9.19,False
+playing,Temas a Ajustes,108.804,False,7.276,False
+playing,Diagnóstico a Ajustes,118.368,False,7.301,False
+playing,Menú lateral a Álbumes,11.84,False,9.697,False
+playing,Menú lateral a Inicio,18.644,False,11.606,False
