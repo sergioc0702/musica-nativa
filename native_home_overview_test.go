@@ -131,3 +131,23 @@ func TestNativeHomeShelfFullTextWidth(t *testing.T) {
 		}
 	}
 }
+
+func TestNativeHomeRankingGeometry(t *testing.T) {
+	for _, w := range []int{280, 320, 480, 760, 950, 1400} {
+		q := nativeHomeRankRowGeometry(w)
+		cells := []image.Rectangle{q.Rank, q.Art, q.Title, q.Artist, q.Duration}
+		for i, r := range cells {
+			if r.Empty() || !r.In(q.Row) {
+				t.Fatalf("outside %d: %+v", w, q)
+			}
+			for _, v := range cells[:i] {
+				if r.Overlaps(v) {
+					t.Fatalf("overlap %d: %+v", w, q)
+				}
+			}
+		}
+		if q.Title.Dx() < 100 || q.Artist.Dx() != q.Title.Dx() || q.Duration.Dx() < 48 {
+			t.Fatalf("unreadable %d: %+v", w, q)
+		}
+	}
+}

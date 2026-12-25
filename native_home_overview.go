@@ -205,23 +205,53 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 			case "forgotten":
 				height = u.homeShelf(g, ww, "forgotten", "Redescubre", m.forgotten, false, true)
 			case "top":
-				n := min(5, len(m.top))
-				height = 42 + n*46 + 14
-				u.sectionTitle(g, 0, 0, ww, 36, "Lo que más escuchas")
-				for i, t := range m.top[:n] {
-					yy := 38 + i*46
-					if u.buttonLeading(g, "top:"+t.ID, 0, yy, ww, 42, nil, "", line, t.Title) {
-						u.playNativeMix(append(append([]song(nil), m.top[i:]...), m.top[:i]...))
-					}
-					u.art(g, 10, yy+4, 34, t)
-					u.text(g, 54, yy, ww-106, 22, t.Title, nativeTextStyle{Size: typeUI, Bold: true})
-					u.caption(g, 54, yy+22, ww-106, 17, t.Artist, muted)
-					u.caption(g, ww-58, yy, 52, 42, clock(t.DurationSeconds), muted)
-				}
+				height = u.homeTopRanking(g, ww, p, m.top)
+
 			}
 			return dim{Size: image.Pt(px(g, ww), px(g, height))}
 		})
 	})
+}
+
+// One surface rather than a border around every track. Each row retains a
+// stable clickable ID and the ranked listening order.
+func (u *ui) homeTopRanking(g ctx, w int, p PlaybackState, tracks []song) int {
+	n := min(5, len(tracks))
+	const top, pad = 38, 6
+	height := 2*pad + n*nativeHomeRankRowHeight
+	u.sectionTitle(g, 0, 0, w, 34, "Lo que más escuchas")
+	framedBox(g, 0, top, w, height, radiusXL, 1, panel, line)
+	area(g, pad, top+pad, w-2*pad, n*nativeHomeRankRowHeight, func(g ctx) {
+		q := nativeHomeRankRowGeometry(w - 2*pad)
+		for i, t := range tracks[:n] {
+			y := i * nativeHomeRankRowHeight
+			area(g, 0, y, q.Row.Dx(), q.Row.Dy(), func(g ctx) {
+				selected := p.Path != "" && p.Path == t.Path
+				if selected {
+					box(g, 0, 2, q.Row.Dx(), q.Row.Dy()-4, radiusMD, blendTheme(panel, coral, 8))
+				}
+				hit := u.button(g, "top:"+t.ID, 0, 0, q.Row.Dx(), q.Row.Dy(), nil, "", ink{}, "Reproducir "+t.Title)
+				tone := muted
+				titleTone := fg
+				if selected {
+					tone = coral
+					titleTone = coral
+				}
+				u.playbackAlignedText(g, q.Rank.Min.X, q.Rank.Min.Y, q.Rank.Dx(), q.Rank.Dy(), fmt.Sprintf("%02d", i+1), nativeTextStyle{Size: typeUI, Color: tone, Align: text.Middle})
+				u.artRounded(g, q.Art.Min.X, q.Art.Min.Y, q.Art.Dx(), t, 96, radiusSM)
+				u.text(g, q.Title.Min.X, q.Title.Min.Y, q.Title.Dx(), q.Title.Dy(), t.Title, nativeTextStyle{Size: typeBody, Bold: true, Color: titleTone})
+				u.caption(g, q.Artist.Min.X, q.Artist.Min.Y, q.Artist.Dx(), q.Artist.Dy(), t.Artist, muted)
+				u.playbackAlignedText(g, q.Duration.Min.X, q.Duration.Min.Y, q.Duration.Dx(), q.Duration.Dy(), clock(t.DurationSeconds), nativeTextStyle{Size: typeCaption, Color: muted, Align: text.End})
+				if hit {
+					u.playNativeMix(append(append([]song(nil), tracks[i:]...), tracks[:i]...))
+				}
+			})
+			if i+1 < n {
+				divider(g, q.Title.Min.X, y+q.Row.Dy()-1, q.Row.Dx()-q.Title.Min.X-8)
+			}
+		}
+	})
+	return top + height + spaceMD
 }
 
 func (u *ui) drawNativeHomeFeature(g ctx, w int, p PlaybackState, cur song, m *nativeHomeOverview, duplicateCover bool) int {

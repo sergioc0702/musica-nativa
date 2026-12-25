@@ -106,6 +106,21 @@ func nativeHomeStatsRowGeometry(r image.Rectangle, i int) nativeHomeStatsRowLayo
 	}
 }
 
+const nativeHomeRankRowHeight = 50
+
+type nativeHomeRankRowLayout struct{ Row, Rank, Art, Title, Artist, Duration image.Rectangle }
+
+func nativeHomeRankRowGeometry(w int) nativeHomeRankRowLayout {
+	return nativeHomeRankRowLayout{
+		Row:      image.Rect(0, 0, w, nativeHomeRankRowHeight),
+		Rank:     image.Rect(2, 0, 34, nativeHomeRankRowHeight),
+		Art:      image.Rect(40, 6, 78, 44),
+		Title:    image.Rect(90, 3, w-72, 26),
+		Artist:   image.Rect(90, 26, w-72, 46),
+		Duration: image.Rect(w-64, 0, w-8, nativeHomeRankRowHeight),
+	}
+}
+
 type nativeLibraryDetailLayout struct{ Hero, Art, Copy, Back image.Rectangle }
 
 func nativeLibraryDetailGeometry(w int) nativeLibraryDetailLayout {

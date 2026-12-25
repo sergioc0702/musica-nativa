@@ -226,7 +226,13 @@ func TestNativeVisualFixture(t *testing.T) {
 					u.library.Tracks[0] = saved
 					u.byID[saved.ID] = saved
 					u.queueDirty, u.homeDirty = true, true
+					savedTop := u.history.Top
+					u.history.Top = []TrackPlays{{TrackID: "p0", Plays: 10}, {TrackID: "p1", Plays: 9}, {TrackID: "p2", Plays: 8}, {TrackID: "p3", Plays: 7}, {TrackID: "p4", Plays: 6}}
+					u.homeDirty = true
 					u.homeList.ScrollTo(3)
+					render("Inicio-ranking")
+					u.history.Top = savedTop
+					u.homeDirty = true
 					render("Inicio-estantes")
 				}
 				if page == "Álbumes" {
