@@ -15,7 +15,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 	w, h := g.Metric.PxToDp(g.Constraints.Max.X), g.Metric.PxToDp(g.Constraints.Max.Y)
 	W, H := int(w), int(h)
 	left, right := min(230, W/6), min(365, W/4)
-	bottom := H - 86
+	bottom := H - 94
 	if W < 1130 {
 		left = 62
 	}
@@ -240,30 +240,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 	if u.button(g, "queue", rx+rw/2+4, bottom-48, rw/2-4, 36, icons.AVQueueMusic, "Cola", line) {
 		u.navigate("Cola")
 	}
-	box(g, 0, bottom, W, 86, 0, panel)
-	divider(g, 0, bottom, W)
-	u.art(g, 16, bottom+12, 62, cur)
-	u.text(g, 92, bottom+16, W/4-92, 29, cur.Title, nativeTextStyle{Size: typeBody, Color: fg, Bold: true})
-	u.text(g, 92, bottom+45, W/4-92, 22, cur.Artist, nativeTextStyle{Size: typeCaption, Color: muted})
-	play := icons.AVPlayArrow
-	if p.IsPlaying {
-		play = icons.AVPause
-	}
-	for i, id := range []string{"prev", "toggle", "next"} {
-		fill := ink{}
-		if i == 1 {
-			fill = coral
-		}
-		if u.button(g, id, W/4+48*i, bottom+22, 42, 42, [][]byte{icons.AVSkipPrevious, play, icons.AVSkipNext}[i], "", fill) {
-			u.control(id, 0)
-		}
-	}
-	a := W/4 + 158
-	u.text(g, a, bottom+24, 50, 36, clock(int(p.PositionMs/1000)), nativeTextStyle{Size: typeCaption, Color: muted})
-	u.slider(g, a+44, bottom+24, W-a-280, &u.seek, "seek", int(p.PositionMs), int(p.DurationMs))
-	u.text(g, W-225, bottom+24, 50, 36, clock(int(p.DurationMs/1000)), nativeTextStyle{Size: typeCaption, Color: muted})
-	icon(g, W-166, bottom+31, iconLG, icons.AVVolumeUp, fg)
-	u.slider(g, W-135, bottom+24, 117, &u.volume, "volume", p.Volume, 100)
+	u.drawPlayerBar(g, W, bottom, p, cur)
 	return p
 }
 func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {

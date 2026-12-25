@@ -44,6 +44,9 @@ type ui struct {
 	buttons                          map[string]*widget.Clickable
 	usedButtons                      map[string]struct{}
 	cache                            map[coverKey]paint.ImageOp
+	coverTints                       map[coverKey]ink
+	lastNonzeroVolume                int
+	seekPending                      bool
 	pending                          map[coverKey]bool
 	fifo                             []coverKey
 	page, query, msg                 string
@@ -608,8 +611,15 @@ func (u *ui) remember(c cover) {
 	}
 	if count >= limit && first >= 0 {
 		delete(u.cache, u.fifo[first])
+		delete(u.coverTints, u.fifo[first])
 		u.fifo = append(u.fifo[:first], u.fifo[first+1:]...)
 	}
 	u.fifo = append(u.fifo, c.key)
 	u.cache[c.key] = c.img
+	if c.tint.A != 0 {
+		if u.coverTints == nil {
+			u.coverTints = make(map[coverKey]ink)
+		}
+		u.coverTints[c.key] = c.tint
+	}
 }
