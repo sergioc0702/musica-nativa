@@ -144,6 +144,7 @@ type nativeTextStyle struct {
 	Align      text.Alignment
 	LineHeight unit.Sp
 	Truncator  string
+	Top        bool
 }
 
 func (u *ui) text(g ctx, x, y, w, h int, s string, st nativeTextStyle) {
@@ -171,7 +172,11 @@ func (u *ui) text(g ctx, x, y, w, h int, s string, st nativeTextStyle) {
 		if st.Bold {
 			l.Font.Weight = font.Bold
 		}
-		layout.W.Layout(g, func(g ctx) dim {
+		direction := layout.W
+		if st.Top {
+			direction = layout.NW
+		}
+		direction.Layout(g, func(g ctx) dim {
 			g.Constraints.Min.Y = 0
 			return l.Layout(g)
 		})

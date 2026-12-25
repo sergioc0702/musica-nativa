@@ -112,7 +112,7 @@ func TestNativeGroupPlayDoesNotOpenDetail(t *testing.T) {
 		}
 		frame := func() {
 			ops.Reset()
-			u.drawNativeGroupTileLayout(layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(240, 320))}, 0, 0, 200, group, true, "test-group", geometry, 2, 1)
+			u.drawNativeGroupTileLayout(layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(240, 320))}, 0, 0, 200, group, true, "test-group", geometry, home)
 			router.Frame(&ops)
 		}
 		frame()
@@ -219,5 +219,39 @@ func TestNativeFavoriteIndicatorOnlyPaintsWhenRelevant(t *testing.T) {
 		if !nativeFavoriteIndicatorVisible(a[0], a[1], a[2], a[3], a[4], a[5]) {
 			t.Fatalf("visible condition %d ignored", i)
 		}
+	}
+}
+
+func TestNativeHomeShelfHoverEmphasis(t *testing.T) {
+	var router input.Router
+	var ops op.Ops
+	u := &ui{th: material.NewTheme(), bridge: &bridge{jobs: make(chan command, 8)}, page: "Inicio"}
+	group := nativeGroups([]song{{ID: "a", Title: "Prueba", Album: "Álbum", Available: true}}, true)[0]
+	layoutTile := nativeHomeShelfTileGeometry(200)
+	frame := func() bool {
+		ops.Reset()
+		g := layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(240, 320))}
+		u.drawNativeGroupTileLayout(g, 0, 0, 200, group, true, "hover-test", layoutTile, true)
+		router.Frame(&ops)
+		return u.nativeShelfPlayEmphasized(g, "hover-test")
+	}
+	if frame() {
+		t.Fatal("resting card emphasized")
+	}
+	move := func(x, y float32) bool {
+		router.Queue(pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Position: f32.Pt(x, y)})
+		return frame()
+	}
+	if !move(80, 80) {
+		t.Fatal("hover over cover not highlighted")
+	}
+	if !move(170, 170) {
+		t.Fatal("hover over play lost its highlight")
+	}
+	if move(230, 300) {
+		t.Fatal("hover remained after leaving card")
+	}
+	if len(u.jobs) != 0 {
+		t.Fatal("hover started playback")
 	}
 }

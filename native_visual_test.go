@@ -234,6 +234,8 @@ func TestNativeVisualFixture(t *testing.T) {
 					u.history.Top = savedTop
 					u.homeDirty = true
 					render("Inicio-estantes")
+					u.homeList.ScrollTo(4)
+					render("Inicio-estantes-pulidos")
 				}
 				if page == "Álbumes" {
 					u.openNativeGroup(u.groups[0], true)

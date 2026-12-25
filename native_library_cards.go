@@ -5,9 +5,11 @@ package main
 import (
 	"fmt"
 	"gioui.org/f32"
+	"gioui.org/op"
 	"gioui.org/op/clip"
 	"gioui.org/op/paint"
 	"gioui.org/text"
+	"gioui.org/unit"
 	"image"
 	icons "musica-nativa/internal/lucideicons"
 	"strings"
@@ -42,9 +44,9 @@ func nativeGroupInitials(name string) string {
 }
 
 func (u *ui) drawNativeGroupTile(g ctx, x, y, w int, group nativeGroup, album bool, id string) {
-	u.drawNativeGroupTileLayout(g, x, y, w, group, album, id, nativeLibraryTileGeometry(w), 1, 2)
+	u.drawNativeGroupTileLayout(g, x, y, w, group, album, id, nativeLibraryTileGeometry(w), false)
 }
-func (u *ui) drawNativeGroupTileLayout(g ctx, x, y, w int, group nativeGroup, album bool, id string, d nativeLibraryTileLayout, titleLines, subtitleLines int) {
+func (u *ui) drawNativeGroupTileLayout(g ctx, x, y, w int, group nativeGroup, album bool, id string, d nativeLibraryTileLayout, homeShelf bool) {
 	cardRect := d.Card.Add(image.Pt(x, y))
 	box(g, cardRect.Min.X, cardRect.Min.Y, cardRect.Dx(), cardRect.Dy(), radiusXL, surfaceRaised())
 	cover := nativeHomeCover(group)
@@ -59,22 +61,64 @@ func (u *ui) drawNativeGroupTileLayout(g ctx, x, y, w int, group nativeGroup, al
 		}
 		u.artRounded(g, a.Min.X, a.Min.Y, a.Dx(), cover, 96, r)
 	}
+	titleLines, subtitleLines := 1, 2
+	if homeShelf {
+		titleLines, subtitleLines = 2, 1
+	}
 	t := d.Title.Add(image.Pt(x, y))
-	u.text(g, t.Min.X, t.Min.Y, t.Dx(), t.Dy(), group.name, nativeTextStyle{Size: typeUI, Bold: true, Lines: titleLines})
+	style := nativeTextStyle{Size: typeUI, Bold: true, Lines: titleLines, Top: homeShelf}
+	if homeShelf {
+		style.LineHeight = unit.Sp(17)
+	}
+	u.text(g, t.Min.X, t.Min.Y, t.Dx(), t.Dy(), group.name, style)
 	s := d.Subtitle.Add(image.Pt(x, y))
-	sub := fmt.Sprintf("%d canciones", len(group.tracks))
-	if len(group.tracks) == 1 {
-		sub = "1 canción"
-	}
-	if album {
-		sub = group.artist + " · " + sub
-	}
-	u.text(g, s.Min.X, s.Min.Y, s.Dx(), s.Dy(), sub, nativeTextStyle{Size: typeCaption, Color: muted, Lines: subtitleLines})
+	u.text(g, s.Min.X, s.Min.Y, s.Dx(), s.Dy(), nativeGroupTileSubtitle(group, album, homeShelf), nativeTextStyle{Size: typeCaption, Color: muted, Lines: subtitleLines})
+
 	if u.button(g, id, x, y, w, d.Card.Dy(), nil, "", ink{}, group.name) {
 		u.openNativeGroup(group, album)
 	}
 	p := d.Play.Add(image.Pt(x, y))
-	if u.button(g, id+":play", p.Min.X, p.Min.Y, p.Dx(), p.Dy(), icons.PlayFilled, "", coral, "Reproducir "+group.name) {
+	fill := coral
+	emphasized := false
+	if homeShelf {
+		emphasized = u.nativeShelfPlayEmphasized(g, id)
+		if !emphasized {
+			fill = withAlpha(bg, 230)
+		}
+	}
+	if u.button(g, id+":play", p.Min.X, p.Min.Y, p.Dx(), p.Dy(), icons.PlayFilled, "", fill, "Reproducir "+group.name) {
 		u.playNativeMix(group.tracks)
 	}
+	// The play control has its own hit area. It may receive the first hover
+	// event after the containing card, so request one frame only on change.
+	if homeShelf && emphasized != u.nativeShelfPlayEmphasized(g, id) {
+		g.Execute(op.InvalidateCmd{})
+	}
+}
+
+func nativeGroupTileSubtitle(group nativeGroup, album, homeShelf bool) string {
+	count := fmt.Sprintf("%d canciones", len(group.tracks))
+	if len(group.tracks) == 1 {
+		count = "1 canción"
+	}
+	if !album {
+		return count
+	}
+	artist := strings.TrimSpace(group.artist)
+	if artist == "" {
+		artist = "Artista desconocido"
+	}
+	if homeShelf {
+		return artist
+	}
+	return artist + " · " + count
+}
+
+func (u *ui) nativeShelfPlayEmphasized(g ctx, id string) bool {
+	for _, key := range []string{id, id + ":play"} {
+		if b := u.buttons[key]; b != nil && (b.Hovered() || b.Pressed() || g.Focused(b)) {
+			return true
+		}
+	}
+	return false
 }

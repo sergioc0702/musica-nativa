@@ -399,7 +399,7 @@ func (u *ui) homeShelf(g ctx, w int, id, title string, items []nativeGroup, arti
 	height := 44 + nativeHomeShelfTileGeometry(n).Card.Dy() + 12
 	for i, a := range items[:min(cols, len(items))] {
 		xx := i * (n + spaceMD)
-		u.drawNativeGroupTileLayout(g, xx, 42, n, a, !artist, "home:"+id+":"+a.key, nativeHomeShelfTileGeometry(n), 2, 1)
+		u.drawNativeGroupTileLayout(g, xx, 42, n, a, !artist, "home:"+id+":"+a.key, nativeHomeShelfTileGeometry(n), true)
 	}
 	return height
 }

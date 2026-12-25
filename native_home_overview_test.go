@@ -151,3 +151,16 @@ func TestNativeHomeRankingGeometry(t *testing.T) {
 		}
 	}
 }
+
+func TestNativeHomeShelfMinimalMetadata(t *testing.T) {
+	group := nativeGroup{name: "Álbum", artist: "Artista de prueba", tracks: []song{{ID: "one"}}}
+	if got := nativeGroupTileSubtitle(group, true, true); got != "Artista de prueba" {
+		t.Fatalf("album metadata %q", got)
+	}
+	if got := nativeGroupTileSubtitle(group, false, true); got != "1 canción" {
+		t.Fatalf("artist metadata %q", got)
+	}
+	if got := nativeGroupTileSubtitle(group, true, false); got != "Artista de prueba · 1 canción" {
+		t.Fatalf("library metadata changed %q", got)
+	}
+}
