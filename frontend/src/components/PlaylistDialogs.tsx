@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react'
 import { ArrowUpRight, ListMusic, Plus } from 'lucide-react'
-import type { AppState } from '../../bindings/musica-nativa/models'
+import type { AppState } from '../../bindings/musica-nativa/internal/core/models'
 import { Dialog } from './Dialog'
 
 type CreatePlaylistDialogProps = {

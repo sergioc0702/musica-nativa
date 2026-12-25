@@ -6,6 +6,7 @@ import (
 	"github.com/nfnt/resize"
 	"github.com/tc-hib/winres"
 	"image/png"
+	"musica-nativa/internal/branding"
 	"os"
 )
 
@@ -16,11 +17,7 @@ func main() {
 	}
 }
 func generate() error {
-	source, err := os.ReadFile("build/branding/android-launcher.png")
-	if err != nil {
-		return err
-	}
-	img, err := png.Decode(bytes.NewReader(source))
+	img, err := png.Decode(bytes.NewReader(branding.AndroidLauncherPNG))
 	if err != nil {
 		return err
 	}

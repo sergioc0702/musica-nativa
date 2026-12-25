@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Events } from '@wailsio/runtime'
-import type { ScanProgress } from '../../bindings/musica-nativa/models'
+import type { ScanProgress } from '../../bindings/musica-nativa/internal/core/models'
 
 // ScanStatus shows scan progress. It listens on its own, so progress messages
 // re-render this line only.

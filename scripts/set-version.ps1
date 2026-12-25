@@ -1,4 +1,4 @@
-﻿param(
+param(
     [Parameter(Mandatory = $true)]
     [string]$Version
 )
@@ -12,7 +12,7 @@ if ($Version -notmatch '^\d+\.\d+\.\d+$') {
 }
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $targets = @(
-    @{ Path = 'version.go'; Pattern = '(appVersion\s*=\s*")[^"]+(")' },
+    @{ Path = 'internal/core/version.go'; Pattern = '(appVersion\s*=\s*")[^"]+(")' },
     @{ Path = 'build\config.yml'; Pattern = '(?m)^(\s{2}version:\s*")[^"]+(")' },
     @{ Path = 'scripts\install.ps1'; Pattern = "(DisplayVersion\s+-Value\s+')[^']+(')" }
 )

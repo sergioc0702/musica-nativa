@@ -8,7 +8,7 @@ import { Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import * as main$0 from "../../../../../musica-nativa/models.js";
+import * as core$0 from "../../../../../musica-nativa/internal/core/models.js";
 
 function configure() {
     Object.freeze(Object.assign($Create.Events, {
@@ -20,9 +20,9 @@ function configure() {
 }
 
 // Private type creation functions
-const $$createType0 = main$0.AudioDevicesChanged.createFrom;
-const $$createType1 = main$0.ListeningHistory.createFrom;
-const $$createType2 = main$0.ScanProgress.createFrom;
-const $$createType3 = main$0.PlaybackState.createFrom;
+const $$createType0 = core$0.AudioDevicesChanged.createFrom;
+const $$createType1 = core$0.ListeningHistory.createFrom;
+const $$createType2 = core$0.ScanProgress.createFrom;
+const $$createType3 = core$0.PlaybackState.createFrom;
 
 configure();

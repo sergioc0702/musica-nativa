@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Disc3, Heart, MicVocal, PanelRight, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, SlidersVertical, TriangleAlert, Volume1, Volume2, VolumeX } from 'lucide-react'
 import type { Track } from '../../bindings/musica-nativa/internal/library/models'
-import type { PlayMode } from '../../bindings/musica-nativa/models'
+import type { PlayMode } from '../../bindings/musica-nativa/internal/core/models'
 import { useCoverColor } from '../lib/coverColor'
 import { coverStyle, formatTime } from '../lib/format'
 import { usePlayback } from '../lib/playback'

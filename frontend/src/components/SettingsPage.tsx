@@ -2,8 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import {
   ArrowUpRight, AudioLines, Check, Disc3, FolderPlus, Info, Keyboard, Library, MicVocal, Palette, Pencil, Plus, RefreshCw, SlidersVertical, Trash2, X,
 } from 'lucide-react'
-import { LibraryService } from '../../bindings/musica-nativa'
-import type { AppState, Theme } from '../../bindings/musica-nativa/models'
+import { LibraryService } from '../../bindings/musica-nativa/internal/core'
+import type { AppState, Theme } from '../../bindings/musica-nativa/internal/core/models'
 import type { SettingsTab } from '../types'
 import type { UpdateInfo, UpdatePhase } from '../hooks/useUpdater'
 import { usePlayback } from '../lib/playback'

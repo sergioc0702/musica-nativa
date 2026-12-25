@@ -9,7 +9,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-native-release.ps1 -Version 1.1.0 -SkipBuild
 ```
 
-La segunda orden prepara `bin/native-releases/v1.1.0/` con un ejecutable, un instalador IExpress y SHA-256. La versión debe coincidir con version.go. El directorio de destino debe estar vacío o no existir; no sobrescribe un paquete terminado. Para producir únicamente el instalador se puede usar `scripts/package-native.ps1 -SkipBuild`. Los recursos del ejecutable salen de build/windows y la compilación nativa. El empaquetado local no publica ni modifica los releases anteriores.
+La segunda orden prepara `bin/native-releases/v1.1.0/` con un ejecutable, un instalador IExpress y SHA-256. La versión debe coincidir con internal/core/version.go. El directorio de destino debe estar vacío o no existir; no sobrescribe un paquete terminado. Para producir únicamente el instalador se puede usar `scripts/package-native.ps1 -SkipBuild`. Los recursos del ejecutable salen de build/windows y la compilación nativa. El empaquetado local no publica ni modifica los releases anteriores.
 
 El canal de actualizaciones Gio acepta **exclusivamente** releases oficiales no draft/prerelease con versión semántica creciente y ambos archivos:
 
@@ -28,7 +28,7 @@ El helper **nunca restaura automáticamente la base de datos ni borra datos de l
 
 ## Pruebas y límites
 
-- `go test -tags gio -run TestNativeUpdate -count=1 .`: selección de activos propios, rechazo de origen ajeno, checksums, descarga simulada/no sobrescritura, rollback del binario ante fallo de arranque/rename y exclusión del segundo proceso del perfil.
+- `go test -tags gio -run TestNativeUpdate -count=1 ./internal/gioapp`: selección de activos propios, rechazo de origen ajeno, checksums, descarga simulada/no sobrescritura, rollback del binario ante fallo de arranque/rename y exclusión del segundo proceso del perfil.
 - `go vet -tags gio .`
 - `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-native-install.ps1 -Executable (Join-Path (Get-Location) 'bin\\musica-nativa-gio.exe')`: prueba instalación, reinstalación, hash, desinstalación y conservación de un respaldo/perfil sintético en carpeta temporal con espacios y Unicode. No cambia registro ni biblioteca real.
 - Preparación IExpress local; los scripts de primera instalación y desinstalación se prueban con prefijo aislado. No se ejecuta el instalador real contra la instalación del usuario.

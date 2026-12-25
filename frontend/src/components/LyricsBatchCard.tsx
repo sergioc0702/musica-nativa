@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MicVocal, RefreshCw, X } from 'lucide-react'
-import { LibraryService } from '../../bindings/musica-nativa'
-import type { LyricsBatchProgress } from '../../bindings/musica-nativa/models'
+import { LibraryService } from '../../bindings/musica-nativa/internal/core'
+import type { LyricsBatchProgress } from '../../bindings/musica-nativa/internal/core/models'
 
 export function LyricsBatchCard({ online, songs, scanning }: { online: boolean; songs: number; scanning: boolean }) {
   const [progress, setProgress] = useState<LyricsBatchProgress | null>(null)

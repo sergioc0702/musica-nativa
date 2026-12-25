@@ -34,7 +34,7 @@ El script ejecuta las pruebas y go vet, genera los recursos Windows y compila el
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-native-release.ps1 -Version 1.1.0 -SkipBuild
 ```
 
-Cambia el número de versión solo cuando coincida con `version.go`. Los archivos quedan en `bin/native-releases/v<version>/`. Para revisar únicamente las pruebas:
+Cambia el número de versión solo cuando coincida con `internal/core/version.go`. Los archivos quedan en `bin/native-releases/v<version>/`. Para revisar únicamente las pruebas:
 
 ```powershell
 go test -tags gio ./...

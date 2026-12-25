@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
-import { LibraryService } from '../../bindings/musica-nativa'
+import { LibraryService } from '../../bindings/musica-nativa/internal/core'
 import { getPlayback, setPlayback } from '../lib/playback'
 import { curvePath, eqBands, eqMaxGain, eqPresets, presetFor, snapGain } from '../lib/equalizer'
 

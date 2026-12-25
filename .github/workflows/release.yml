@@ -51,9 +51,9 @@ jobs:
       - name: Compilar y empaquetar
         shell: powershell
         run: |
-          $version = (Select-String -Path version.go -Pattern 'appVersion = "([^"]+)"').Matches[0].Groups[1].Value
+          $version = (Select-String -Path internal/core/version.go -Pattern 'appVersion = "([^"]+)"').Matches[0].Groups[1].Value
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
-            throw "La etiqueta $env:GITHUB_REF_NAME no coincide con version.go ($version)."
+            throw "La etiqueta $env:GITHUB_REF_NAME no coincide con internal/core/version.go ($version)."
           }
           .\scripts\prepare-release.ps1 -Version $version
           "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8

@@ -1,6 +1,6 @@
 import { useCallback, useState, type Dispatch, type SetStateAction } from 'react'
-import { LibraryService } from '../../bindings/musica-nativa'
-import type { AppState, Theme } from '../../bindings/musica-nativa/models'
+import { LibraryService } from '../../bindings/musica-nativa/internal/core'
+import type { AppState, Theme } from '../../bindings/musica-nativa/internal/core/models'
 import { displayError } from '../lib/errors'
 import { newThemeDraft } from '../lib/theme'
 

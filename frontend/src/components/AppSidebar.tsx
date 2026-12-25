@@ -1,4 +1,4 @@
-import type { AppState } from '../../bindings/musica-nativa/models'
+import type { AppState } from '../../bindings/musica-nativa/internal/core/models'
 import type { View } from '../types'
 import { coverStyle } from '../lib/format'
 import { BrandLogo } from './BrandLogo'

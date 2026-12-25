@@ -2,8 +2,8 @@ param([Parameter(Mandatory=$true)][string]$Version,[switch]$SkipBuild)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 if($Version -notmatch '^\d+\.\d+\.\d+$'){throw 'Version invalida'}
-$source=Get-Content -LiteralPath (Join-Path $root 'version.go') -Raw
-if($source -notmatch ('appVersion\s*=\s*"'+[regex]::Escape($Version)+'"')){throw 'Version no coincide con version.go'}
+$source=Get-Content -LiteralPath (Join-Path $root 'internal/core/version.go') -Raw
+if($source -notmatch ('appVersion\s*=\s*"'+[regex]::Escape($Version)+'"')){throw 'Version no coincide con internal/core/version.go'}
 if(-not $SkipBuild){
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'build-native.ps1')
     if($LASTEXITCODE -ne 0){throw 'Compilacion nativa fallida'}

@@ -20,7 +20,7 @@ Las versiones se buscan en el repositorio público [`sergioc0702/musica-nativa`]
 
 GitHub Actions compila, prueba y publica cada versión (`.github/workflows/release.yml`):
 
-1. Cambia la versión con `.\scripts\set-version.ps1 -Version x.y.z`; actualiza `version.go`, `build/config.yml` y `scripts/install.ps1`. Las propiedades del `.exe` en Windows toman la versión de `version.go`.
+1. Cambia la versión con `.\scripts\set-version.ps1 -Version x.y.z`; actualiza `internal/core/version.go`, `build/config.yml` y `scripts/install.ps1`. Las propiedades del `.exe` en Windows toman la versión de `internal/core/version.go`.
 2. Opcional: escribe las notas del release en `docs/releases/vX.Y.Z.md`. Sin ese archivo, GitHub genera la lista de cambios.
 3. Haz commit, crea la etiqueta y súbelas:
 
@@ -71,7 +71,7 @@ Para verificar la integración real en una sesión interactiva de Windows, con s
 
 ```powershell
 $env:MUSICA_NATIVA_SMTC_TEST = '1'
-go test -run '^TestWindowsMediaSessionEndToEnd$' -v .
+go test -run '^TestWindowsMediaSessionEndToEnd$' -v ./internal/core
 Remove-Item Env:MUSICA_NATIVA_SMTC_TEST
 ```
 

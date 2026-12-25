@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Events } from '@wailsio/runtime'
-import { LibraryService } from '../../bindings/musica-nativa'
+import { LibraryService } from '../../bindings/musica-nativa/internal/core'
 import { displayError } from '../lib/errors'
 
 export type UpdatePhase = 'idle' | 'checking' | 'up-to-date' | 'available' | 'downloading' | 'verifying' | 'installing' | 'ready' | 'restarting' | 'error'

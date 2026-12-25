@@ -1,4 +1,4 @@
-﻿param(
+param(
     [Parameter(Mandatory = $true)]
     [string]$Version,
     [switch]$SkipBuild
@@ -20,7 +20,7 @@ if (-not (Test-Path -LiteralPath $wails -PathType Leaf)) {
     throw "No se encontró Wails CLI: $wails"
 }
 
-$versionSource = Get-Content -LiteralPath (Join-Path $projectRoot 'version.go') -Raw
+$versionSource = Get-Content -LiteralPath (Join-Path $projectRoot 'internal/core/version.go') -Raw
 $versionMatch = [regex]::Match($versionSource, 'appVersion\s*=\s*"([^"]+)"')
 $configSource = Get-Content -LiteralPath (Join-Path $projectRoot 'build\config.yml') -Raw
 $configMatch = [regex]::Match($configSource, '(?m)^\s{2}version:\s*["'']?([^"''\r\n]+)["'']?\s*$')
@@ -31,7 +31,7 @@ if (-not $versionMatch.Success -or -not $configMatch.Success -or -not $installer
 }
 $projectVersion = $versionMatch.Groups[1].Value
 if ($Version -ne $projectVersion -or $Version -ne $configMatch.Groups[1].Value -or $Version -ne $installerMatch.Groups[1].Value) {
-    throw "La versión solicitada ($Version) debe coincidir con version.go, build/config.yml y scripts/install.ps1 (actual: $projectVersion)."
+    throw "La versión solicitada ($Version) debe coincidir con internal/core/version.go, build/config.yml y scripts/install.ps1 (actual: $projectVersion)."
 }
 
 if (-not $SkipBuild) {

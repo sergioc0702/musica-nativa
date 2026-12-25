@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowUpRight, Disc3, FolderPlus, Heart, Pause, Play, RefreshCw, Shuffle, Sparkles } from 'lucide-react'
-import type { ListeningHistory } from '../../bindings/musica-nativa/models'
+import type { ListeningHistory } from '../../bindings/musica-nativa/internal/core/models'
 import type { Track } from '../../bindings/musica-nativa/internal/library/models'
 import type { AlbumGroup } from '../lib/albums'
 import { useCoverColor } from '../lib/coverColor'

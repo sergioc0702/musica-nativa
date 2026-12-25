@@ -7,15 +7,15 @@ import type { Events } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import type * as main$0 from "../../../../../musica-nativa/models.js";
+import type * as core$0 from "../../../../../musica-nativa/internal/core/models.js";
 
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
-            "audio:devices": main$0.AudioDevicesChanged;
-            "history:changed": main$0.ListeningHistory;
-            "library:scan-progress": main$0.ScanProgress;
-            "player:state": main$0.PlaybackState;
+            "audio:devices": core$0.AudioDevicesChanged;
+            "history:changed": core$0.ListeningHistory;
+            "library:scan-progress": core$0.ScanProgress;
+            "player:state": core$0.PlaybackState;
         }
     }
 }

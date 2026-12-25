@@ -1,4 +1,4 @@
-import type { Theme } from '../../bindings/musica-nativa/models'
+import type { Theme } from '../../bindings/musica-nativa/internal/core/models'
 
 // The built-in Nocturno theme, also used while the saved themes load.
 export const defaultTheme: Theme = {

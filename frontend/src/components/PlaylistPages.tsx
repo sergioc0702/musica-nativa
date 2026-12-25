@@ -1,5 +1,5 @@
 import { ArrowUpRight, ListMusic, Music2, Plus, Trash2 } from 'lucide-react'
-import type { Playlist } from '../../bindings/musica-nativa/models'
+import type { Playlist } from '../../bindings/musica-nativa/internal/core/models'
 import type { Track } from '../../bindings/musica-nativa/internal/library/models'
 import { PageHeading } from './PageHeading'
 import { TrackPage } from './TrackPage'

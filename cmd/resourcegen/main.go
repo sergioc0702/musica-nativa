@@ -15,7 +15,7 @@ func main() {
 	arch := flag.String("arch", "amd64", "Windows target architecture")
 	iconPath := flag.String("icon", "build/windows/icon.ico", "application icon")
 	infoPath := flag.String("info", "build/windows/info.json", "Windows version metadata")
-	versionPath := flag.String("version", "version.go", "Go source that defines appVersion")
+	versionPath := flag.String("version", "internal/core/version.go", "Go source that defines appVersion")
 	outPath := flag.String("out", "wails_windows_amd64.syso", "output resource object")
 	flag.Parse()
 
@@ -27,7 +27,7 @@ func main() {
 
 var appVersionPattern = regexp.MustCompile(`(?m)^\s*var appVersion\s*=\s*"(\d+\.\d+\.\d+)"`)
 
-// appVersion reads the version that version.go gives the app, so the Windows
+// appVersion reads the version that internal/core/version.go gives the app, so the Windows
 // file properties show the same version the in-app updater reports.
 func appVersion(path string) (string, error) {
 	source, err := os.ReadFile(path)

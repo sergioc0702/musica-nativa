@@ -62,25 +62,18 @@ tasks:
       - wails3 generate bindings -f '{{.BUILD_FLAGS}}' -clean=true -ts
 
   generate:icons:
-    summary: Generates Windows `.ico` and Mac `.icns` files from an image
-    deps:
-      - task: generate:appicon
-    dir: build
-    sources:
-      - "appicon.png"
-    generates:
-      - "darwin/icons.icns"
-      - "windows/icon.ico"
+    summary: Generates the canonical Windows icon from shared branding
     cmds:
-      - wails3 generate icons -input appicon.png -macfilename darwin/icons.icns -windowsfilename windows/icon.ico
+      - task: generate:appicon
 
   generate:appicon:
     summary: Draws the Música Nativa app icon
     sources:
       - cmd/appicon/main.go
-      - build/branding/android-launcher.png
+      - internal/branding/android-launcher.png
     generates:
       - build/appicon.png
+      - build/windows/icon.ico
     cmds:
       - go run ./cmd/appicon
 
