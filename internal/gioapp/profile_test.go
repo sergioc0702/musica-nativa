@@ -5,6 +5,7 @@ package gioapp
 import (
 	"context"
 	"musica-nativa/internal/core"
+	"musica-nativa/internal/core/storage"
 	"os"
 	"path/filepath"
 	"testing"
@@ -26,7 +27,7 @@ func TestNativeProfileImportCopiesAndProtectsOriginal(t *testing.T) {
 	if _, err = source.CreatePlaylist(ctx, "Prueba"); err != nil {
 		t.Fatal(err)
 	}
-	if err = copyNativeProfile(src, dst); err != nil {
+	if err = storage.CopyProfile(src, dst); err != nil {
 		t.Fatal(err)
 	}
 	target, err := core.OpenStore(dst)
@@ -49,7 +50,7 @@ func TestNativeProfileImportCopiesAndProtectsOriginal(t *testing.T) {
 	if err != nil || v != "37" {
 		t.Fatalf("source modified: %q %v", v, err)
 	}
-	if err = copyNativeProfile(src, dst); err == nil {
+	if err = storage.CopyProfile(src, dst); err == nil {
 		t.Fatal("must not replace the target")
 	}
 	v, err = target.Preference(ctx, "volume", "")
@@ -61,7 +62,7 @@ func TestNativeProfileImportCopiesAndProtectsOriginal(t *testing.T) {
 func TestNativeProfileImportMissingDoesNotCreateSource(t *testing.T) {
 	dir := t.TempDir()
 	src, dst := filepath.Join(dir, "missing.db"), filepath.Join(dir, "new.db")
-	if err := copyNativeProfile(src, dst); err == nil {
+	if err := storage.CopyProfile(src, dst); err == nil {
 		t.Fatal("expected missing source error")
 	}
 	for _, f := range []string{src, dst} {

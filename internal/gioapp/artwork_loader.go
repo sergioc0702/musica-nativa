@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"image"
+	terminalgio "musica-nativa/internal/themes/terminal/gio"
 
 	"gioui.org/op/paint"
 	"github.com/nfnt/resize"
@@ -44,7 +45,7 @@ func decodeNativeCovers(ctx context.Context, source nativeArtworkSource, keys []
 					c.tint = nativeCoverTint(thumb)
 				}
 				c.img = paint.NewImageOp(thumb)
-				if k.size == nativeTerminalPixelBucket {
+				if k.size == terminalgio.PixelBucket {
 					c.img.Filter = paint.FilterNearest
 				}
 			}

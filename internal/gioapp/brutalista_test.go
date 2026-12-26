@@ -9,6 +9,7 @@ import (
 	"gioui.org/unit"
 	"image"
 	"musica-nativa/internal/core"
+	brutalistagio "musica-nativa/internal/themes/brutalista/gio"
 	"testing"
 	"time"
 )
@@ -38,7 +39,7 @@ func TestBrutalistaThemeIdentityIndependentOfColors(t *testing.T) {
 }
 func TestBrutalistaGeometryBounds(t *testing.T) {
 	for _, w := range []int{320, 450, 650, 760, 960, 1340} {
-		h := nativeBrutalistaHeroGeometry(w)
+		h := brutalistagio.HeroGeometry(w)
 		for _, r := range []image.Rectangle{h.Copy, h.Stage, h.Eyebrow, h.Title, h.Detail, h.Play, h.Scene, h.Art, h.Signal} {
 			if r.Empty() || !r.In(h.Card) {
 				t.Fatalf("hero %d %v outside %v", w, r, h.Card)
@@ -48,7 +49,7 @@ func TestBrutalistaGeometryBounds(t *testing.T) {
 			t.Fatalf("overlap %+v", h)
 		}
 		for _, height := range []int{260, 310, 520, 680} {
-			s := nativeBrutalistaSceneGeometry(w, height)
+			s := brutalistagio.SceneGeometry(w, height)
 			for _, r := range []image.Rectangle{s.Header, s.Art, s.Copy, s.Count, s.Title, s.Detail, s.Time, s.Signal} {
 				if r.Empty() || !r.In(s.Card) {
 					t.Fatalf("scene %dx%d %v outside %v", w, height, r, s.Card)
@@ -79,7 +80,7 @@ func TestBrutalistaAnimationGate(t *testing.T) {
 }
 func TestBrutalistaSegmentsBounded(t *testing.T) {
 	for _, w := range []int{1, 8, 20, 89, 331, 500} {
-		cells, n := nativeBrutalistaSegments(w)
+		cells, n := brutalistagio.Segments(w)
 		if n <= 0 || n > 32 {
 			t.Fatalf("segments at %d: %d", w, n)
 		}

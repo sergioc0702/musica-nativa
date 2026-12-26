@@ -7,8 +7,8 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 	"musica-nativa/internal/core"
-	visualid "musica-nativa/internal/gioapp/identity"
 	icons "musica-nativa/internal/lucideicons"
+	visualid "musica-nativa/internal/themes/identity"
 	"testing"
 )
 

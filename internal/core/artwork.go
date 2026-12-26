@@ -3,7 +3,7 @@ package core
 import (
 	"bytes"
 	"database/sql"
-	"encoding/base64"
+
 	"errors"
 	"fmt"
 	"image"
@@ -17,12 +17,13 @@ import (
 	"github.com/nfnt/resize"
 
 	_ "golang.org/x/image/webp"
+	"musica-nativa/internal/core/artwork"
 	"musica-nativa/internal/library"
 )
 
 // artworkPathPrefix is the WebView route for stored pictures: covers and theme
 // backgrounds travel as short URLs instead of inline data.
-const artworkPathPrefix = "/artwork/"
+const artworkPathPrefix = artwork.PathPrefix
 const artworkThumbnailPathPrefix = artworkPathPrefix + "thumb/"
 const artworkThumbnailSize = 512
 const maxArtworkThumbnailPixels = 16_000_000
@@ -30,12 +31,7 @@ const maxArtworkThumbnailPixels = 16_000_000
 // Serializing full decodes bounds temporary memory when many covers load together.
 var artworkThumbnailMu sync.Mutex
 
-func artworkURL(id string) string {
-	if id == "" {
-		return ""
-	}
-	return artworkPathPrefix + id
-}
+func artworkURL(id string) string { return artwork.URL(id) }
 
 func artworkThumbnailURL(id string) string {
 	if id == "" {
@@ -89,23 +85,6 @@ func artworkThumbnail(art library.Artwork) ([]byte, string, error) {
 	default:
 		return art.Data, art.MIME, nil
 	}
-}
-
-// artworkFromDataURL decodes a picture chosen in the interface.
-func artworkFromDataURL(value string) (library.Artwork, error) {
-	header, payload, ok := strings.Cut(strings.TrimPrefix(value, "data:"), ",")
-	if !ok || !strings.HasSuffix(header, ";base64") {
-		return library.Artwork{}, fmt.Errorf("la imagen de fondo no es válida")
-	}
-	data, err := base64.StdEncoding.DecodeString(payload)
-	if err != nil {
-		return library.Artwork{}, fmt.Errorf("la imagen de fondo no es válida")
-	}
-	art, ok := library.NewArtwork(data)
-	if !ok {
-		return library.Artwork{}, fmt.Errorf("la imagen de fondo debe ser JPG, PNG o WebP de hasta 10 MB")
-	}
-	return art, nil
 }
 
 // artworkMiddleware serves GET /artwork/{id} from the store and passes every

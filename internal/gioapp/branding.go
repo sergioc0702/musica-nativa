@@ -6,7 +6,7 @@ import (
 	"bytes"
 	"image"
 	"image/png"
-	visualid "musica-nativa/internal/gioapp/identity"
+	visualid "musica-nativa/internal/themes/identity"
 	"sync"
 
 	"gioui.org/op/clip"

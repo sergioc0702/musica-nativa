@@ -16,8 +16,9 @@ import (
 	"gioui.org/widget/material"
 	"image"
 	"image/color"
-	visualid "musica-nativa/internal/gioapp/identity"
 	icons "musica-nativa/internal/lucideicons"
+	visualid "musica-nativa/internal/themes/identity"
+	terminalgio "musica-nativa/internal/themes/terminal/gio"
 	"unicode/utf8"
 )
 
@@ -267,7 +268,7 @@ func (u *ui) artRounded(g ctx, x, y, n int, t song, size, radius int) {
 	if n <= 0 {
 		return
 	}
-	k := coverKey{t.CoverID, nativeTerminalArtworkSize(u.terminalChrome, size)}
+	k := coverKey{t.CoverID, terminalgio.ArtworkSize(u.terminalChrome, size)}
 	if k.id != "" {
 		if im, ok := u.cache[k]; ok && im.Size().X > 0 {
 			area(g, x, y, n, n, func(g ctx) {

@@ -5,6 +5,7 @@ package gioapp
 import (
 	"context"
 	"gioui.org/io/system"
+	"musica-nativa/internal/updater"
 	"sync"
 	"time"
 )
@@ -21,7 +22,7 @@ type nativeUpdateSession struct {
 	sync.Mutex
 	phase, status string
 	busy          bool
-	offer         *nativeOffer
+	offer         *updater.Offer
 	checked       time.Time
 }
 
@@ -69,7 +70,7 @@ func (s *nativeUpdateSession) beginCheckLocked() bool {
 	s.status = "Consultando versiones oficiales de Gio..."
 	return true
 }
-func (s *nativeUpdateSession) finishCheck(o *nativeOffer, e error) {
+func (s *nativeUpdateSession) finishCheck(o *updater.Offer, e error) {
 	s.Lock()
 	defer s.Unlock()
 	s.busy = false
@@ -89,11 +90,11 @@ func (s *nativeUpdateSession) finishCheck(o *nativeOffer, e error) {
 		s.status = "Hay una actualización compatible disponible."
 	}
 }
-func (s *nativeUpdateSession) beginApply(version string) (nativeOffer, bool) {
+func (s *nativeUpdateSession) beginApply(version string) (updater.Offer, bool) {
 	s.Lock()
 	defer s.Unlock()
 	if s.busy || s.offer == nil || version == "" || s.offer.Version != version {
-		return nativeOffer{}, false
+		return updater.Offer{}, false
 	}
 	o := *s.offer
 	s.busy = true
@@ -128,7 +129,7 @@ func (u *ui) checkNativeUpdates() {
 // The executable/marker checks and network request are off the UI thread.
 func (u *ui) checkNativeUpdatesAtStartup() {
 	go func() {
-		_, err := nativeInstalledExecutable()
+		_, err := updater.InstalledExecutable()
 		if !nativeUpdateUI.beginStartupCheck(err == nil) {
 			return
 		}
@@ -140,7 +141,7 @@ func (u *ui) checkNativeUpdatesAtStartup() {
 func (u *ui) runNativeUpdateCheck() {
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
-	o, e := nativeCheck(ctx, nativeHTTPClient(), appVersion)
+	o, e := updater.Check(ctx, updater.HTTPClient(), appVersion)
 	nativeUpdateUI.finishCheck(o, e)
 	u.Invalidate()
 }
@@ -153,7 +154,7 @@ func (u *ui) applyNativeUpdate(version string) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 		defer cancel()
-		e := nativeStageUpdate(ctx, nativeHTTPClient(), o)
+		e := updater.StageUpdate(ctx, updater.HTTPClient(), o)
 		nativeUpdateUI.finishApply(e)
 		u.Invalidate()
 		if e == nil {

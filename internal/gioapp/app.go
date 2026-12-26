@@ -12,7 +12,8 @@ import (
 	"gioui.org/op/paint"
 	"gioui.org/widget"
 	"gioui.org/widget/material"
-	visualid "musica-nativa/internal/gioapp/identity"
+	visualid "musica-nativa/internal/themes/identity"
+	"musica-nativa/internal/updater"
 	"os"
 	"time"
 )
@@ -115,15 +116,15 @@ func Run() {
 		fmt.Print(nativeIconLicense())
 		return
 	}
-	if nativeRunHelper(os.Args[1:]) {
+	if updater.RunHelper(os.Args[1:]) {
 		return
 	}
-	lock, err := nativeLockProfile()
+	lock, err := updater.LockProfile()
 	if err != nil {
-		nativeProfileLockedMessage(err)
+		updater.ProfileLockedMessage(err)
 		return
 	}
-	defer nativeUnlockProfile(lock)
+	defer updater.UnlockProfile(lock)
 	go func() {
 		w := new(app.Window)
 		w.Option(app.Title("Música Nativa · Gio"), app.Size(1280, 760), app.MinSize(900, 560), app.Maximized.Option())
@@ -205,7 +206,7 @@ func Run() {
 				}
 				if u.nativeUpdateReady && !u.nativeUpdateReported {
 					u.nativeUpdateReported = true
-					nativeReportHealth(os.Args[1:])
+					updater.ReportHealth(os.Args[1:])
 					if !probeEnabled {
 						u.checkNativeUpdatesAtStartup()
 					}

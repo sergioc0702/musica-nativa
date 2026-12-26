@@ -5,7 +5,7 @@ package gioapp
 import (
 	"gioui.org/font"
 	"gioui.org/text"
-	visualid "musica-nativa/internal/gioapp/identity"
+	visualid "musica-nativa/internal/themes/identity"
 )
 
 // UI composition owns the active shaper; identity assets do not depend on it.

@@ -14,6 +14,7 @@ import (
 	"math"
 	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
+	brutalistagio "musica-nativa/internal/themes/brutalista/gio"
 )
 
 func nativeNowPlayingBucket(pixels int) int {
@@ -322,7 +323,7 @@ func nativeBrutalistaSlider(g ctx, w, h int, v *widget.Float, segmented bool, la
 func nativeBrutalistaDrawTrack(g ctx, x, y, w, h int, value float32, segmented bool) {
 	value = max(0, min(1, value))
 	if segmented {
-		cells, n := nativeBrutalistaSegments(w)
+		cells, n := brutalistagio.Segments(w)
 		at := float32(n) * value
 		for i, r := range cells[:n] {
 			c := lineStrong()

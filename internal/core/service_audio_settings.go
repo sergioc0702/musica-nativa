@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"musica-nativa/internal/core/audio"
 )
 
 func (s *LibraryService) SetVolume(value int) PlaybackState {
@@ -57,7 +58,7 @@ func (s *LibraryService) loadEqualizer(ctx context.Context) {
 	}
 	upgraded := len(bands) == 3
 	if upgraded {
-		converted := legacyEqualizerBands([3]float64{bands[0], bands[1], bands[2]})
+		converted := audio.LegacyEqualizerBands([3]float64{bands[0], bands[1], bands[2]})
 		bands = converted[:]
 	}
 	s.player.SetEqualizer(enabledRaw == "true", bands)

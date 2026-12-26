@@ -42,6 +42,6 @@ Las notas y mediciones anteriores no se reescriben como resultados de 1.2.0; des
 - [Lucide](../internal/lucideicons/LICENSE), disponible también en el ejecutable Gio con `--icon-license`.
 - [smtc-suite-go](LICENSE-smtc-suite-go.txt)
 - [malgo/miniaudio](../third_party/malgo/LICENSE)
-- [Archivos de audio de prueba](../internal/core/testdata/audio/NOTICE)
+- [Archivos de audio de prueba](../internal/core/audio/testdata/audio/NOTICE)
 
 Las licencias de terceros no se modifican al actualizar la documentación.

@@ -13,32 +13,43 @@ flowchart TD
     W[main.go · Wails] --> CORE
     W --> WEB[frontend/dist · React y TypeScript]
     CORE --> LIB[internal/library · etiquetas y metadatos]
-    CORE --> SQL[(SQLite · perfil local)]
-    CORE --> AUDIO[Audio PCM · WASAPI · malgo]
+    CORE --> STORE[internal/core/storage · persistencia]
+    STORE --> SQL[(SQLite · perfil local)]
+    CORE --> AUDIO[internal/core/audio · PCM, WASAPI y DSP]
     CORE --> SMTC[Controles multimedia de Windows]
     CORE --> LRC[LRCLIB · consultas explícitas]
     UI --> GEOM[internal/gioapp/geometry · geometría pura]
-    UI --> IDENT[internal/gioapp/identity · fuentes e iconos]
-    IDENT --> FAMILY[internal/designfamily · IDs persistentes]
+    UI --> IDENT[internal/themes/identity · fuentes e iconos]
+    IDENT --> FAMILY[internal/themes/family · IDs persistentes]
     CORE --> FAMILY
     IDENT --> ICON[internal/lucideicons · IconVG]
     UI --> ICON
-    UI --> UPDATE[Actualizador Gio · GitHub]
+    UI --> UPDATE[internal/updater · GitHub y rollback]
+    UPDATE --> STORE
+    STORE --> CATALOG[internal/themes/catalog · paletas]
+    UI --> ANIM[internal/gioapp/animation · política de movimiento]
 ```
 
 | Ruta | Responsabilidad |
 | --- | --- |
 | `main_gio.go`, `main.go` | Entradas seleccionadas mediante build tag `gio`; Wails incorpora `frontend/dist`. |
-| `internal/core/` | Dominio compartido: biblioteca, audio, ecualizador, cola, historial, preferencias, temas, SQLite, LRC/LRCLIB, SMTC y versiones. |
-| `internal/gioapp/` | Composición de la UI Gio: estado, navegación, vistas, acciones, cachés, ventanas flotantes y actualizador. |
-| `internal/gioapp/geometry/` | Geometría responsiva pura: rectángulos de shell, biblioteca, reproductor, paneles, letras, ecualizador y ajustes. Solo biblioteca estándar de Go. |
-| `internal/gioapp/identity/` | Tipografías, pesos, iconos semánticos y licencias de las cinco familias; fuentes embebidas en `fonts/`. Analiza recursos una vez al seleccionar la familia. |
-| `internal/designfamily/` | Identificadores persistentes compartidos sin dependencias de la interfaz o el motor. |
+| `internal/core/` | Servicio: coordinación de biblioteca, reproducción, cola, historial, letras, SMTC y contratos públicos de ambas interfaces. |
+| `internal/core/audio/` | Motor PCM, decodificación, WASAPI, ecualizador DSP y pruebas; no depende de SQLite ni de Gio. |
+| `internal/core/storage/` | SQLite, migraciones, datos de catálogo, letras, listas, historial, preferencias, temas y copia consistente de perfil. No importa el servicio. |
+| `internal/core/artwork/` | Validación de data URL y rutas de carátulas compartidas entre persistencia y transporte. |
+| `internal/gioapp/` | Composición de UI, navegación, vistas con estado compartido, controles, cachés, paneles flotantes y presentación del actualizador. |
+| `internal/gioapp/geometry/` | Geometría responsiva pura; solo biblioteca estándar. |
+| `internal/gioapp/animation/` | Política común para detener movimiento fuera de escena, sin reproducción o en modo reducido. |
+| `internal/themes/` | Modelo, catálogo y cinco familias visuales. Cada familia posee sus paletas; en `gio/` están identidad, fuentes/licencias y geometría específica. |
+| `internal/themes/identity/` | Registro por familia; resuelve identidad sin depender de core o del estado de UI. |
+| `internal/themes/visual/` | Contrato común de tipo de letra, pesos y glifos; caché perezosa de fuentes. |
+| `internal/updater/` | Protocolo HTTPS, manifiestos SHA-256, bloqueo, staging, reinicio y rollback. No depende de Gio ni de sus vistas. |
+| `internal/themes/family/` | Identificadores persistentes compartidos sin dependencias de la interfaz o el motor. |
 | `internal/library/` | Modelos de pistas, metadatos, escaneo y carátulas, independientes de la presentación. |
 | `internal/branding/`, `internal/lucideicons/` | Marca compartida e iconos vectoriales; fuentes de recursos para Gio y herramientas. |
 | `frontend/` | UI de compatibilidad Wails, bindings Go/TypeScript, componentes React, pruebas y estilos. |
 | `third_party/malgo/` | Dependencia parcheada y versionada con licencia, usada por el motor. |
-| `internal/core/testdata/audio/`, `internal/testsupport/` | Audio de prueba licenciado y generador de WAV silencioso; no son contenido de la biblioteca del usuario. |
+| `internal/core/audio/testdata/audio/`, `internal/testsupport/` | Audio de prueba licenciado y generador de WAV silencioso; no son contenido de la biblioteca del usuario. |
 | `cmd/`, `build/`, `scripts/` | Generadores de recursos, compilación, empaquetado, instalación y comprobaciones. |
 | `.github/workflows/` | CI, candidatos de prueba y publicación explícita de releases. |
 | `docs/` | Documentación de uso, arquitectura, diseño, pruebas y notas de versiones. |
@@ -52,8 +63,8 @@ flowchart TD
 - `home_*`, `library_*`, `groups.go`, `track_table.go`, `related.go`: colección, búsqueda, agrupación, orden, tarjetas y detalles.
 - `player_*`, `playback_*`, `now_playing.go`, `floating.go`, `queue_*`, `equalizer_view.go`: reproducción, herramientas y cola.
 - `lyrics_*`, `theme_*`, `settings_*`, `system_views.go`: letras, temas, ajustes y diagnóstico.
-- `design.go`, `aurora.go`, `widgets.go`, `artwork_loader.go`: tokens, componentes y caché de imágenes. `theme_identity.go` conecta la identidad al shaper; `identity/` no importa la UI ni SQLite. Los archivos `brutalista_*`, `terminal_*`, `mixtape_*` y `vaporwave_*` concentran las vistas y escenas propias, compartiendo el mismo motor y controles.
-- `update_*.go`, `profile.go`: detección de releases, validación, helper, bloqueos y protección del perfil.
+- `design.go`, `aurora.go`, `widgets.go`, `artwork_loader.go`: tokens, componentes y caché de imágenes. `theme_identity.go` conecta la identidad al shaper; `internal/themes/identity/` no importa la UI ni SQLite. Los archivos `brutalista_*`, `terminal_*`, `mixtape_*` y `vaporwave_*` componen las vistas y escenas con estado de UI; sus recursos y cálculos específicos residen en internal/themes/<familia>/gio/.
+- update_ui_windows.go: presentación y confirmación de actualizaciones. Protocolo, validación, bloqueo, helper y rollback residen en internal/updater/; la copia consistente del perfil en internal/core/storage/profile.go.
 
 Las vistas reutilizan componentes, métricas y tokens. La geometría de tamaños y posiciones se prueba de forma aislada; los flujos de usuario se verifican con datos sintéticos, eventos de entrada y el renderer de Gio.
 
@@ -67,7 +78,7 @@ SQLite almacena pistas, referencias de carátulas, listas, preferencias, temas, 
 
 ### Modelo persistente
 
-`internal/core/store.go` conserva la conexión SQLite y su ciclo de vida. El resto está organizado por responsabilidad, dentro del mismo paquete para conservar transacciones y contratos sin dependencias circulares:
+`internal/core/storage/store.go` conserva la conexión SQLite y su ciclo de vida. El resto está organizado por responsabilidad, en el paquete storage, que no importa el servicio ni la interfaz; storage_bridge.go preserva los contratos públicos de core:
 
 - `store_schema.go`: migraciones de esquema y normalización de imágenes.
 - `store_catalog.go`, `store_artwork.go`, `store_playlists.go`, `store_lyrics.go`, `store_preferences.go`, `store_themes.go`: operaciones de persistencia por dominio.
@@ -93,7 +104,7 @@ Los modelos de bibliotecas y carátulas residen en `internal/library`; el contra
 - Inicio, biblioteca y paneles se actualizan cuando cambia su estado. Las listas muestran elementos visibles, se liberan agrupaciones que ya no se usan y el renderizado está ligado a eventos.
 - Los degradados Aurora son estáticos, ligeros y nativos. No se emplea un temporizador permanente de animación.
 
-En la release 1.2.0 el modelo `Theme` combina colores, nombre e imagen. En el árbol local de desarrollo, `Design` separa familia visual de paleta: Estándar, Brutalista, Terminal, Mixtape y Vaporwave. Cada familia conserva sus paletas y última selección, fuentes y glifos en `identity/`, y escenas nativas ligeras. La geometría común no depende del motor o del renderer; `TestNativeArchitectureBoundaries` comprueba estas fronteras. Kawaii y Cyberpunk quedan aplazados. Ninguno de estos cambios posteriores implica una nueva release.
+En la release 1.2.0 el modelo `Theme` combina colores, nombre e imagen. En el árbol local de desarrollo, `Design` separa familia visual de paleta: Estándar, Brutalista, Terminal, Mixtape y Vaporwave. Cada familia conserva sus paletas y última selección, fuentes y glifos dentro de la carpeta de su propia familia, y escenas nativas ligeras. La geometría común no depende del motor o del renderer; `TestNativeArchitectureBoundaries` comprueba estas fronteras. Kawaii y Cyberpunk quedan aplazados. Ninguno de estos cambios posteriores implica una nueva release.
 
 ## Datos locales y actualizaciones
 
@@ -117,3 +128,20 @@ La reorganización del 25 de diciembre redujo la raíz de 111 archivos Go a dos 
 - `go test -tags gio ./...`, `go vet -tags gio ./...`, `go test ./...`, `go vet ./...`, grafo Gio sin Wails y compilación Windows correctos. Se generaron 272 capturas sintéticas de todas las familias; al comparar 156 capturas comunes con el candidato anterior, 145 fueron idénticas byte a byte; la diferencia máxima de las restantes fue 0,027 % de píxeles. Se comprobaron navegación y reproducción/pausa con audio silencioso en un perfil temporal.
 - `bin/` conserva únicamente `musica-nativa-gio.exe` como ejecutable de desarrollo vigente. Se archivaron 17 compilaciones históricas (317,27 MiB, sin eliminarlas) bajo `bin/archive/`, con manifiesto SHA-256. No se reemplazó el instalador oficial ni se publicó un release.
 - El ejecutable reorganizado abrió el perfil real con la paleta Menta y lila previa; 177 pistas, 77 portadas, 166 letras y 206 reproducciones conservadas, SQLite quick_check correcto antes y después. Se creó respaldo antes de sustituir la compilación local.
+
+## Regla para ampliar el proyecto
+
+La carpeta [themes](../internal/themes/README.md) concentra los recursos de cada familia. No se crean paquetes vacíos por pantalla: las vistas con receptor `*ui` siguen en `gioapp` hasta que tengan un contrato autónomo de presentación. Separarlas mecánicamente obligaría a exponer el estado mutable o duplicar controles. La misma regla aplica a los métodos coordinadores de `LibraryService`. Los paquetes de geometría, audio, almacenamiento y actualizador tienen fronteras propias comprobadas automáticamente. Ningún cambio de estructura altera IDs, esquema SQL, perfil, paletas, escalado de imágenes ni actualización de la edición instalada.
+
+### Verificación de la segunda reorganización (26 dic 2026)
+
+- Compilación y pruebas de Gio y Wails: correctas; go vet de ambas ediciones sin incidencias.
+- 272 capturas sintéticas de regresión (1600×900 y 900×560): 247 idénticas byte a byte; la mayor variación de píxeles fue 0,40 %. No se cambió ningún algoritmo de los layouts.
+- Prueba del ejecutable con una copia aislada de 12 WAV silenciosos: navegación por ocho vistas en las cinco familias, cuatro escenas y reproducción, pausa y cola correctas.
+- Recorrido idéntico por las cinco familias antes y después: memoria privada reproduciendo 248,32 frente a 247,77 MiB; en pausa 248,36 frente a 247,77 MiB. CPU reproduciendo 6,24 frente a 5,62 % de un núcleo; en pausa 0,31 frente a 0 %. Muestras de cinco segundos, una ejecución por compilación; no representan una medición de batería ni una mejora estadísticamente demostrada. El recorrido acumula fuentes y recursos de cinco familias y no equivale al consumo de inicio con un solo tema.
+
+La edición instalada y sus datos no se reemplazaron. Las dos entradas pequeñas
+en la raíz siguen siendo deliberadas: el sistema de compilación nativo y la
+inclusión relativa del frontend legacy dependen de ellas. Las vistas con
+receptor compartido permanecen en gioapp hasta una revisión de su contrato;
+no se crean paquetes vacíos o wrappers que solo aparenten modularidad.

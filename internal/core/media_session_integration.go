@@ -133,10 +133,10 @@ func (s *LibraryService) runMediaSession(ctx context.Context) {
 			}
 			switch button {
 			case smtc.ButtonPlay:
-				s.player.setPlayingForPath(path, true)
+				s.player.SetPlayingForPath(path, true)
 				s.emitPlayback()
 			case smtc.ButtonPause:
-				s.player.setPlayingForPath(path, false)
+				s.player.SetPlayingForPath(path, false)
 				s.emitPlayback()
 			case smtc.ButtonNext:
 				_ = s.NextTrack()

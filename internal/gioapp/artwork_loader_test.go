@@ -11,6 +11,7 @@ import (
 	"image/color"
 	"image/png"
 	"musica-nativa/internal/library"
+	terminalgio "musica-nativa/internal/themes/terminal/gio"
 	"testing"
 )
 
@@ -51,7 +52,7 @@ func TestNativeArtworkBatchDecodesEachOriginalOnce(t *testing.T) {
 		if sz.X != k.size || sz.Y != k.size*2/3 {
 			t.Fatalf("wrong aspect ratio: %v for %v", sz, k)
 		}
-		if (result[k].img.Filter == paint.FilterNearest) != (k.size == nativeTerminalPixelBucket) {
+		if (result[k].img.Filter == paint.FilterNearest) != (k.size == terminalgio.PixelBucket) {
 			t.Fatalf("incorrect sampling filter for %v", k)
 		}
 	}

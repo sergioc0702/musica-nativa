@@ -71,7 +71,7 @@ func TestUpdateNowInstallsNewerVersionAndRestarts(t *testing.T) {
 	service := newUpdateTestService(t, updates)
 	// A repository fixture: the decoder keeps it open, which on Windows would
 	// stop a temporary copy from being cleaned up.
-	if err := service.player.Play(filepath.Join("testdata", "audio", "sample.mp3"), 0); err != nil {
+	if err := service.player.Play(filepath.Join("audio", "testdata", "audio", "sample.mp3"), 0); err != nil {
 		t.Fatal(err)
 	}
 	if !service.player.State().IsPlaying {

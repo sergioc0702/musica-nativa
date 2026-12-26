@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"image"
 	"math"
+	animation "musica-nativa/internal/gioapp/animation"
 	geom "musica-nativa/internal/gioapp/geometry"
+	vaporwavegio "musica-nativa/internal/themes/vaporwave/gio"
 
 	"gioui.org/f32"
 	"gioui.org/font"
@@ -22,39 +24,15 @@ import (
 )
 
 func nativeUsesVaporwave(t Theme) bool { return t.Design == core.NativeVaporwaveDesign }
-func nativeVaporwaveMotionAllowed(visible, playing, scene, disabled bool) bool {
-	return visible && playing && scene && !disabled
-}
+
 func (u *ui) vaporwaveMotionActive(p PlaybackState) bool {
 	on := u.page == "Escena" || (u.page == "Inicio" && u.homeList.Position.First == 0)
-	return u.vaporwaveChrome && nativeVaporwaveMotionAllowed(u.windowActive, p.IsPlaying && p.Path != "", on && u.shell.top() < 0, u.library.AnimationsDisabled || u.animationSystemReduced)
+	return u.vaporwaveChrome && animation.Allowed(u.windowActive, p.IsPlaying && p.Path != "", on && u.shell.top() < 0, u.library.AnimationsDisabled || u.animationSystemReduced)
 }
 
 // Keep the top-level navigation and content coordinates separate. The
 // library views still own the same actions and vertical layout.
-type nativeVaporwaveShellLayout struct{ Header, Nav, Body, Content, Detail, Player image.Rectangle }
 
-func nativeVaporwaveShellGeometry(w, h, rightMode int) nativeVaporwaveShellLayout {
-	const top = 62
-	const nav = 44
-	bottom := max(top+nav, h-geom.PlayerHeightForWidth(w))
-	right := 0
-	if (rightMode > 0 && w >= 920) || (rightMode == 0 && w >= 1130) {
-		right = min(292, w/4)
-	}
-	pad := 18
-	if w < 1000 {
-		pad = 12
-	}
-	q := nativeVaporwaveShellLayout{
-		Header: image.Rect(0, 0, w, top), Nav: image.Rect(0, top, w, top+nav),
-		Body: image.Rect(0, nav, w, bottom), Content: image.Rect(pad, top, w-right-pad, bottom-nav),
-		Player: image.Rect(0, bottom, w, h)}
-	if right > 0 {
-		q.Detail = image.Rect(w-right+5, top+5, w-5, bottom-nav-5)
-	}
-	return q
-}
 func (u *ui) drawVaporwaveShell(g ctx, w, h int) PlaybackState {
 	paint.Fill(g.Ops, bg)
 	u.drawNativeThemeBackground(g, 0, 0, w, h)
@@ -62,7 +40,7 @@ func (u *ui) drawVaporwaveShell(g ctx, w, h int) PlaybackState {
 		u.sectionTitle(g, 18, 50, w-36, 48, "Abriendo biblioteca.")
 		return PlaybackState{}
 	}
-	q := nativeVaporwaveShellGeometry(w, h, u.shell.rightMode)
+	q := vaporwavegio.ShellGeometry(w, h, u.shell.rightMode)
 	p, cur := u.nativePlaybackSnapshot()
 	u.drawVaporwaveHeader(g, q.Header, !q.Detail.Empty())
 	u.drawVaporwaveNav(g, q.Nav)
@@ -353,28 +331,8 @@ func (u *ui) vaporwaveLandscape(g ctx, r image.Rectangle, p PlaybackState, scene
 	u.drawCachedVaporwaveLandscape(g, r, scene)
 }
 
-type nativeVaporwaveHeroLayout struct{ Card, Eyebrow, Title, Detail, Action, Counter, Status image.Rectangle }
-
-func nativeVaporwaveHeroGeometry(w int) nativeVaporwaveHeroLayout {
-	w = max(280, w)
-	h := 218
-	if w >= 1050 {
-		h = 252
-	}
-	if w < 950 {
-		h = 176
-	}
-	x := 15
-	end := max(x+140, w*62/100)
-	return nativeVaporwaveHeroLayout{image.Rect(0, 0, w, h), image.Rect(x, 11, min(end, w-122), 36), image.Rect(x, 36, end, h-83),
-		image.Rect(x, h-82, end, h-46), image.Rect(x, h-43, min(end, x+170), h-7), image.Rect(w-100, h-39, w-9, h-8), image.Rect(w-117, 9, w-9, 36)}
-}
-func vaporwaveClock(ms int64) string {
-	s := max(0, int(ms/1000))
-	return fmt.Sprintf("0:%02d:%02d", s/60, s%60)
-}
 func (u *ui) drawVaporwaveHomeHero(g ctx, w int, p PlaybackState, cur song, m *nativeHomeOverview) int {
-	q := nativeVaporwaveHeroGeometry(w)
+	q := vaporwavegio.HeroGeometry(w)
 	_, title, detail, _ := u.nativeHomeHeroCopy(p, cur, m)
 	u.vaporwaveLandscape(g, q.Card, p, false)
 	// Contrast zone on the left; all six palettes use explicit light ink
@@ -390,7 +348,7 @@ func (u *ui) drawVaporwaveHomeHero(g ctx, w int, p PlaybackState, cur song, m *n
 		u.navigate("Escena")
 	}
 	rawBox(g, q.Counter.Min.X, q.Counter.Min.Y, q.Counter.Dx(), q.Counter.Dy(), 4, withAlpha(dark, 220))
-	u.vaporwaveVHS(g, q.Counter, vaporwaveClock(p.PositionMs), 22, white, text.Middle)
+	u.vaporwaveVHS(g, q.Counter, vaporwavegio.Clock(p.PositionMs), 22, white, text.Middle)
 	rawBox(g, q.Status.Min.X, q.Status.Min.Y, q.Status.Dx(), q.Status.Dy(), 4, withAlpha(dark, 220))
 	status := "PAUSE"
 	if p.IsPlaying {
@@ -423,7 +381,7 @@ func (u *ui) drawVaporwaveScene(g ctx, x, y, w, h int, p PlaybackState, cur song
 	u.text(g, q.Min.X, r.Max.Y-30, q.Dx(), 26, detail, nativeTextStyle{Size: typeUI, Color: white})
 	count := image.Rect(r.Max.X-100, r.Max.Y-37, r.Max.X-9, r.Max.Y-8)
 	rawBox(g, count.Min.X, count.Min.Y, count.Dx(), count.Dy(), 4, withAlpha(dark, 220))
-	u.vaporwaveVHS(g, count, vaporwaveClock(p.PositionMs), 23, white, text.Middle)
+	u.vaporwaveVHS(g, count, vaporwavegio.Clock(p.PositionMs), 23, white, text.Middle)
 	status := image.Rect(r.Max.X-118, r.Min.Y+9, r.Max.X-9, r.Min.Y+37)
 	rawBox(g, status.Min.X, status.Min.Y, status.Dx(), status.Dy(), 4, withAlpha(dark, 220))
 	s := "PAUSE"
@@ -436,11 +394,6 @@ func (u *ui) drawVaporwaveScene(g ctx, x, y, w, h int, p PlaybackState, cur song
 	}
 }
 
-func nativeVaporwaveTileGeometry(w int) geom.LibraryTileLayout {
-	w = max(60, w)
-	a := image.Rect(5, 17, w-5, w+7)
-	return geom.LibraryTileLayout{Card: image.Rect(0, 0, w, w+73), Art: a, Title: image.Rect(3, w+12, w-3, w+47), Subtitle: image.Rect(3, w+47, w-3, w+68), Play: image.Rect(w-44, w-36, w-9, w-1)}
-}
 func (u *ui) drawVaporwaveGroupTile(g ctx, x, y, w int, group nativeGroup, album bool, id string, d geom.LibraryTileLayout, home bool, catalogNo int) {
 	c := u.vaporwaveSkin
 	if u.button(g, id, x, y, w, d.Card.Dy(), nil, "", ink{}, group.name) {

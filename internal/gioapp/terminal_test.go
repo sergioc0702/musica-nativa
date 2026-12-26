@@ -15,8 +15,10 @@ import (
 	"gioui.org/widget/material"
 	"image"
 	"musica-nativa/internal/core"
-	visualid "musica-nativa/internal/gioapp/identity"
+	animation "musica-nativa/internal/gioapp/animation"
 	icons "musica-nativa/internal/lucideicons"
+	visualid "musica-nativa/internal/themes/identity"
+	terminalgio "musica-nativa/internal/themes/terminal/gio"
 	"testing"
 	"time"
 )
@@ -60,31 +62,31 @@ func TestNativeTerminalCatalogAndIdentity(t *testing.T) {
 }
 func TestTerminalMotionGateAndReveal(t *testing.T) {
 	for _, m := range []struct{ visible, playing, scene, reduced, want bool }{{true, true, true, false, true}, {false, true, true, false, false}, {true, false, true, false, false}, {true, true, false, false, false}, {true, true, true, true, false}} {
-		if got := nativeTerminalMotionAllowed(m.visible, m.playing, m.scene, m.reduced); got != m.want {
+		if got := animation.Allowed(m.visible, m.playing, m.scene, m.reduced); got != m.want {
 			t.Fatalf("motion %v", m)
 		}
 	}
-	if nativeTerminalFrameInterval < 66*time.Millisecond {
+	if terminalgio.FrameInterval < 66*time.Millisecond {
 		t.Fatal("frame ceiling")
 	}
-	if got := nativeTerminalRevealHeight(200, 300*time.Millisecond); got <= 0 || got >= 200 {
+	if got := terminalgio.RevealHeight(200, 300*time.Millisecond); got <= 0 || got >= 200 {
 		t.Fatal(got)
 	}
-	if nativeTerminalRevealHeight(200, time.Second) != 200 {
+	if terminalgio.RevealHeight(200, time.Second) != 200 {
 		t.Fatal("not complete")
 	}
 }
 func TestTerminalPixelCoverCacheBound(t *testing.T) {
 	u := ui{cache: map[coverKey]paint.ImageOp{}}
-	for i := 0; i < nativeTerminalPixelCacheLimit+5; i++ {
+	for i := 0; i < terminalgio.PixelCacheLimit+5; i++ {
 		id := fmt.Sprintf("art-%d", i)
 		u.remember(cover{key: coverKey{id, 64}, img: paint.NewImageOp(image.NewNRGBA(image.Rect(0, 0, 64, 64)))})
 	}
-	if len(u.cache) != nativeTerminalPixelCacheLimit || nativeTerminalPixelCacheLimit*64*64*4 > 2<<20 {
+	if len(u.cache) != terminalgio.PixelCacheLimit || terminalgio.PixelCacheLimit*64*64*4 > 2<<20 {
 		t.Fatal("pixel cache not bounded or not retained", len(u.cache))
 	}
 	for _, size := range []int{96, 256, 320, 640} {
-		if nativeTerminalArtworkSize(true, size) != 64 || nativeTerminalArtworkSize(false, size) != size {
+		if terminalgio.ArtworkSize(true, size) != 64 || terminalgio.ArtworkSize(false, size) != size {
 			t.Fatalf("wrong art size %d", size)
 		}
 	}
@@ -112,7 +114,7 @@ func TestTerminalCommandWhitelistAndLog(t *testing.T) {
 func TestTerminalSceneGeometryKeepsRegionsSeparate(t *testing.T) {
 	for _, w := range []int{320, 500, 750, 1000, 1400} {
 		for _, h := range []int{230, 260, 300, 430, 600, 725} {
-			q := nativeTerminalSceneGeometry(w, h)
+			q := terminalgio.SceneGeometry(w, h)
 			for _, r := range []image.Rectangle{q.Art, q.Count, q.Title, q.Detail, q.Time, q.Signal, q.Console, q.Feedback} {
 				if r.Empty() || !r.In(q.Card) {
 					t.Fatalf("%dx%d invalid rectangle %v", w, h, r)
@@ -131,7 +133,7 @@ func TestTerminalFichaLayout(t *testing.T) {
 			window := image.Rect(0, 0, w, h)
 			for _, mode := range []int{-1, 0, 1} {
 				for _, scene := range []bool{false, true} {
-					q := nativeFichaShellGeometry(w, h, mode, scene)
+					q := terminalgio.ShellGeometry(w, h, mode, scene)
 					if !q.Body.In(window) || !q.Player.In(window) || q.Body.Overlaps(q.Player) {
 						t.Fatalf("bad Ficha shell %dx%d: %+v", w, h, q)
 					}
@@ -145,7 +147,7 @@ func TestTerminalFichaLayout(t *testing.T) {
 				}
 			}
 		}
-		q := nativeFichaHeroGeometry(w)
+		q := terminalgio.HeroGeometry(w)
 		rs := []image.Rectangle{q.Eyebrow, q.Title, q.Detail, q.Time, q.Action, q.Scene, q.Art, q.ArtLabel}
 		for i, r := range rs {
 			if r.Empty() || !r.In(q.Card) {
@@ -168,7 +170,7 @@ func TestTerminalFichaNavigationClicks(t *testing.T) {
 	for _, w := range []int{900, 1600} {
 		frame := func() {
 			ops.Reset()
-			u.drawTerminalNav(layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(w, terminalNavHeight))}, w)
+			u.drawTerminalNav(layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(w, terminalgio.NavHeight))}, w)
 			router.Frame(&ops)
 		}
 		frame()

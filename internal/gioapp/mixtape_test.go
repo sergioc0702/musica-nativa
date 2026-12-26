@@ -7,14 +7,16 @@ import (
 	"gioui.org/widget/material"
 	"image"
 	"musica-nativa/internal/core"
-	visualid "musica-nativa/internal/gioapp/identity"
+	animation "musica-nativa/internal/gioapp/animation"
 	icons "musica-nativa/internal/lucideicons"
+	visualid "musica-nativa/internal/themes/identity"
+	mixtapegio "musica-nativa/internal/themes/mixtape/gio"
 	"testing"
 )
 
 func TestMixtapeGeometry(t *testing.T) {
 	for _, w := range []int{300, 480, 580, 850, 1080, 1600} {
-		q := nativeMixtapeHeroGeometry(w)
+		q := mixtapegio.HeroGeometry(w)
 		for _, r := range []image.Rectangle{q.Deck, q.Copy, q.Title, q.Detail, q.Action, q.Counter} {
 			if r.Empty() || !r.In(q.Card) {
 				t.Fatalf("w=%d invalid %v in %v", w, r, q.Card)
@@ -27,7 +29,7 @@ func TestMixtapeGeometry(t *testing.T) {
 	for _, w := range []int{640, 900, 1130, 1600, 1920} {
 		for _, h := range []int{514, 560, 900} {
 			for _, right := range []int{-1, 0, 1} {
-				c := nativeMixtapeChromeGeometry(w, h, false, right)
+				c := mixtapegio.ChromeGeometry(w, h, false, right)
 				bounds := image.Rect(0, 0, w, h)
 				for _, r := range []image.Rectangle{c.Sidebar, c.Header, c.Content, c.Player} {
 					if r.Empty() || !r.In(bounds) {
@@ -43,7 +45,7 @@ func TestMixtapeGeometry(t *testing.T) {
 }
 func TestMixtapeMotionGate(t *testing.T) {
 	for mask := 0; mask < 16; mask++ {
-		if got := nativeMixtapeMotionAllowed(mask&1 != 0, mask&2 != 0, mask&4 != 0, mask&8 != 0); got != (mask == 7) {
+		if got := animation.Allowed(mask&1 != 0, mask&2 != 0, mask&4 != 0, mask&8 != 0); got != (mask == 7) {
 			t.Fatalf("mask %d: %v", mask, got)
 		}
 	}

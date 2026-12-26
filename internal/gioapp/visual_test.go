@@ -18,7 +18,7 @@ import (
 	"image/png"
 	"musica-nativa/internal/core"
 	geom "musica-nativa/internal/gioapp/geometry"
-	visualid "musica-nativa/internal/gioapp/identity"
+	visualid "musica-nativa/internal/themes/identity"
 	"os"
 	"path/filepath"
 	"testing"

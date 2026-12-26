@@ -40,7 +40,7 @@ En Ajustes, **Tema** selecciona la familia de diseño y **Paleta de colores** fi
 
 ## Identidad visual por diseño
 
-Estándar conserva Go y los iconos Lucide. Brutalista reutiliza las fuentes Anton (titulares) y Archivo SemiBold/ExtraBold (interfaz) del repositorio Android, con 48 roles de iconos Material sólidos. Las fuentes SIL OFL y los iconos Apache 2.0 incluyen sus licencias en `internal/gioapp/identity/fonts/` y mediante `--icon-license`. El catálogo de identidades se resuelve por Design, no por ID de paleta; los iconos reutilizan la caché acotada y las fuentes se analizan al entrar en el tema. Solo el cambio de familia reconstruye el shaper.
+Estándar conserva Go y los iconos Lucide. Brutalista reutiliza las fuentes Anton (titulares) y Archivo SemiBold/ExtraBold (interfaz) del repositorio Android, con 48 roles de iconos Material sólidos. Las fuentes SIL OFL y los iconos Apache 2.0 incluyen sus licencias en `internal/themes/brutalista/gio/fonts/` y mediante `--icon-license`. El catálogo de identidades se resuelve por Design, no por ID de paleta; los iconos reutilizan la caché acotada y las fuentes se analizan al entrar en el tema. Solo el cambio de familia reconstruye el shaper.
 
 Inicio y Escena calculan el ajuste de títulos con las métricas de glifos reales y un máximo de dos líneas; la misma utilidad se usa en Inicio Estándar. Se reduce el tamaño y se recorta con elipsis si sigue sin caber, sin recortar verticalmente la segunda línea ni superponer el artista. La medición queda acotada a dos resultados por UI, se recalcula al cambiar texto, tamaño, DPI o identidad.
 

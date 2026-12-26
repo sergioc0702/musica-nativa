@@ -95,7 +95,7 @@ func (x *nativeThemeUI) focused(g ctx) bool {
 }
 
 func newNativeThemeDraft() Theme {
-	t := core.NativeBuiltInThemes()[0]
+	t := core.NativeFallbackTheme()
 	t.ID, t.Name, t.BackgroundImage, t.BuiltIn = "", "Mi tema", "", false
 	return t
 }
@@ -207,7 +207,7 @@ func (u *ui) activeNativeTheme() Theme {
 			return t
 		}
 	}
-	return core.NativeBuiltInThemes()[0]
+	return core.NativeFallbackTheme()
 }
 
 func blendTheme(a, b ink, weight int) ink {
@@ -217,7 +217,7 @@ func blendTheme(a, b ink, weight int) ink {
 }
 
 func nativeThemePalette(t Theme) (background, surface, text, subtle, accent ink) {
-	def := core.NativeBuiltInThemes()[0]
+	def := core.NativeFallbackTheme()
 	return parseInk(t.Background, parseInk(def.Background, rgb(0x121214))),
 		parseInk(t.Surface, parseInk(def.Surface, rgb(0x1d1d21))),
 		parseInk(t.Text, parseInk(def.Text, rgb(0xf4f4f6))),

@@ -9,7 +9,7 @@ import (
 	"gioui.org/unit"
 	"golang.org/x/image/math/fixed"
 	"image"
-	visualid "musica-nativa/internal/gioapp/identity"
+	visualid "musica-nativa/internal/themes/identity"
 )
 
 type nativeTitleFitKey struct {

@@ -93,7 +93,12 @@ func TestOpenStoreRefreshesBuiltInThemeColors(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Colors saved by an earlier version of the app.
-	if _, err := store.db.Exec(`UPDATE themes SET accent='#e7a878', background='#11110f' WHERE id='nocturno'`); err != nil {
+	rawDB, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rawDB.Close()
+	if _, err := rawDB.Exec(`UPDATE themes SET accent='#e7a878', background='#11110f' WHERE id='nocturno'`); err != nil {
 		t.Fatal(err)
 	}
 	store.Close()
@@ -413,8 +418,13 @@ func TestOpenStoreUpgradesImagesSavedByEarlierVersions(t *testing.T) {
 	defer store.Close()
 	ctx := context.Background()
 
+	rawDB, err := sql.Open("sqlite", dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rawDB.Close()
 	var leftover int
-	if err := store.db.QueryRowContext(ctx, `SELECT COALESCE(SUM(length(cover_data_url)),0) + COALESCE((SELECT SUM(length(background_image)) FROM themes),0) FROM tracks`).Scan(&leftover); err != nil {
+	if err := rawDB.QueryRowContext(ctx, `SELECT COALESCE(SUM(length(cover_data_url)),0) + COALESCE((SELECT SUM(length(background_image)) FROM themes),0) FROM tracks`).Scan(&leftover); err != nil {
 		t.Fatal(err)
 	}
 	if leftover != 0 {

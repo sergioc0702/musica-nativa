@@ -284,22 +284,3 @@ func (s *LibraryService) batchLookupTrack(ctx context.Context, client *lrclibCli
 	}
 	return batchPending, nil
 }
-
-// saveBatchLyrics is a compare-and-swap with the value read before the network
-// request. It never replaces manual text or results changed during the request.
-func (s *Store) saveBatchLyrics(ctx context.Context, trackID string, before storedLyrics, hadBefore bool, next storedLyrics) (bool, error) {
-	if hadBefore {
-		res, err := s.db.ExecContext(ctx, `UPDATE lyrics SET source=?,text=?,instrumental=?,checked_unix=? WHERE track_id=? AND source!='manual' AND source=? AND text=? AND instrumental=? AND checked_unix=?`, next.Source, next.Text, next.Instrumental, next.Checked.Unix(), trackID, before.Source, before.Text, before.Instrumental, before.Checked.Unix())
-		if err != nil {
-			return false, err
-		}
-		rows, err := res.RowsAffected()
-		return rows > 0, err
-	}
-	res, err := s.db.ExecContext(ctx, `INSERT INTO lyrics(track_id,source,text,instrumental,checked_unix) VALUES(?,?,?,?,?) ON CONFLICT(track_id) DO NOTHING`, trackID, next.Source, next.Text, next.Instrumental, next.Checked.Unix())
-	if err != nil {
-		return false, err
-	}
-	rows, err := res.RowsAffected()
-	return rows > 0, err
-}

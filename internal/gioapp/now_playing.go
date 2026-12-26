@@ -12,6 +12,8 @@ import (
 	"image"
 	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
+	brutalistagio "musica-nativa/internal/themes/brutalista/gio"
+	mixtapegio "musica-nativa/internal/themes/mixtape/gio"
 	"strings"
 )
 
@@ -45,10 +47,10 @@ func nativeNowPlayingFileInfo(t song) string {
 func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur song) {
 	n := geom.NowPlayingGeometry(r)
 	if u.brutalistaChrome {
-		n = nativeBrutalistaDetailsGeometry(r)
+		n = brutalistagio.DetailsGeometry(r)
 	}
 	if u.mixtapeChrome || u.vaporwaveChrome {
-		n = nativeMixtapeDetailsGeometry(r)
+		n = mixtapegio.DetailsGeometry(r)
 	}
 	// A browsing selection is not the active track when the player has
 	// loaded an unrecognized path.

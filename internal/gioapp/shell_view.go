@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"gioui.org/op/paint"
 	geom "musica-nativa/internal/gioapp/geometry"
+	mixtapegio "musica-nativa/internal/themes/mixtape/gio"
 )
 
 func (u *ui) draw(g ctx) PlaybackState {
@@ -18,7 +19,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 	}
 	chrome := geom.ChromeGeometry(W, H, u.shell.collapsed, u.shell.rightMode)
 	if u.mixtapeChrome {
-		chrome = nativeMixtapeChromeGeometry(W, H, u.shell.collapsed, u.shell.rightMode)
+		chrome = mixtapegio.ChromeGeometry(W, H, u.shell.collapsed, u.shell.rightMode)
 	}
 	paint.Fill(g.Ops, bg)
 	u.drawNativeThemeBackground(g, chrome.LeftWidth, 0, W-chrome.LeftWidth-chrome.RightWidth, H)

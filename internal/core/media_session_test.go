@@ -71,23 +71,6 @@ func TestMediaSessionCreationFailureDoesNotRetryEveryTick(t *testing.T) {
 	}
 }
 
-func TestMediaCommandDoesNotToggleOrChangeAnotherTrack(t *testing.T) {
-	p := &AudioPlayer{path: "first.wav", playing: true}
-	p.setPlayingForPath("first.wav", false)
-	p.setPlayingForPath("first.wav", false)
-	if p.playing {
-		t.Fatal("duplicate pause resumed playback")
-	}
-	p.setPlayingForPath("old.wav", true)
-	if p.playing {
-		t.Fatal("stale command resumed another track")
-	}
-	p.setPlayingForPath("first.wav", true)
-	p.setPlayingForPath("first.wav", true)
-	if !p.playing {
-		t.Fatal("duplicate play paused playback")
-	}
-}
 func TestMediaTimelineClampsInvalidPosition(t *testing.T) {
 	if actual := mediaTimeline(mediaSessionSnapshot{position: 1500, duration: 1000}); actual.Position != actual.EndTime {
 		t.Fatalf("timeline exceeds duration: %+v", actual)

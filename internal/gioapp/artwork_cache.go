@@ -2,13 +2,15 @@
 
 package gioapp
 
+import terminalgio "musica-nativa/internal/themes/terminal/gio"
+
 // Keep album tiles separate from the single now-playing image. Otherwise
 // each tile evicts the next one, invalidating the window indefinitely.
 func (u *ui) remember(c cover) {
 	if c.key.size == nativeThemeBackgroundSize && c.key.id != nativeThemeImageID(u.activeNativeTheme().BackgroundImage) {
 		return
 	}
-	limit := map[int]int{64: nativeTerminalPixelCacheLimit, 96: 64, 256: 32, 320: 1, 640: 1, nativeThemeBackgroundSize: 1, nativeThemePreviewSize: 2}[c.key.size]
+	limit := map[int]int{64: terminalgio.PixelCacheLimit, 96: 64, 256: 32, 320: 1, 640: 1, nativeThemeBackgroundSize: 1, nativeThemePreviewSize: 2}[c.key.size]
 	if limit == 0 {
 		return
 	}

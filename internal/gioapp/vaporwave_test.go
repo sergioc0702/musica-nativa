@@ -11,14 +11,16 @@ import (
 	"gioui.org/widget/material"
 	"image"
 	"musica-nativa/internal/core"
-	visualid "musica-nativa/internal/gioapp/identity"
+	animation "musica-nativa/internal/gioapp/animation"
 	icons "musica-nativa/internal/lucideicons"
+	visualid "musica-nativa/internal/themes/identity"
+	vaporwavegio "musica-nativa/internal/themes/vaporwave/gio"
 	"testing"
 )
 
 func TestVaporwaveGeometry(t *testing.T) {
 	for _, w := range []int{280, 400, 640, 900, 1050, 1500} {
-		q := nativeVaporwaveHeroGeometry(w)
+		q := vaporwavegio.HeroGeometry(w)
 		for _, a := range []image.Rectangle{q.Eyebrow, q.Title, q.Detail, q.Action, q.Counter, q.Status} {
 			if a.Empty() || !a.In(q.Card) {
 				t.Fatalf("invalid hero w=%d %+v", w, q)
@@ -31,7 +33,7 @@ func TestVaporwaveGeometry(t *testing.T) {
 	for _, w := range []int{640, 900, 1130, 1600, 1920} {
 		for _, h := range []int{514, 560, 900} {
 			for _, mode := range []int{-1, 0, 1} {
-				q := nativeVaporwaveShellGeometry(w, h, mode)
+				q := vaporwavegio.ShellGeometry(w, h, mode)
 				bounds := image.Rect(0, 0, w, h)
 				if !q.Header.In(bounds) || !q.Nav.In(bounds) || q.Header.Overlaps(q.Nav) || !q.Body.In(bounds) || !q.Player.In(bounds) || q.Body.Overlaps(q.Player) {
 					t.Fatalf("%+v", q)
@@ -43,7 +45,7 @@ func TestVaporwaveGeometry(t *testing.T) {
 		}
 	}
 	for _, w := range []int{100, 140, 180, 240} {
-		q := nativeVaporwaveTileGeometry(w)
+		q := vaporwavegio.TileGeometry(w)
 		if q.Art.Dx() != q.Art.Dy() || !q.Art.In(q.Card) || !q.Title.In(q.Card) || !q.Subtitle.In(q.Card) || !q.Play.In(q.Art) || q.Art.Overlaps(q.Title) || q.Title.Overlaps(q.Subtitle) {
 			t.Fatalf("tile %d %+v", w, q)
 		}
@@ -51,7 +53,7 @@ func TestVaporwaveGeometry(t *testing.T) {
 }
 func TestVaporwaveMotionGate(t *testing.T) {
 	for mask := 0; mask < 16; mask++ {
-		if got := nativeVaporwaveMotionAllowed(mask&1 != 0, mask&2 != 0, mask&4 != 0, mask&8 != 0); got != (mask == 7) {
+		if got := animation.Allowed(mask&1 != 0, mask&2 != 0, mask&4 != 0, mask&8 != 0); got != (mask == 7) {
 			t.Fatalf("%d %v", mask, got)
 		}
 	}
@@ -125,7 +127,7 @@ func TestVaporwaveBackdropCacheAndMotion(t *testing.T) {
 			t.Fatal(p)
 		}
 	}
-	u := ui{vaporwaveChrome: true, windowActive: true, page: "Escena", vaporwaveSkin: nativeVaporwaveSkins["vaporwave-atardecer-rosa"]}
+	u := ui{vaporwaveChrome: true, windowActive: true, page: "Escena", vaporwaveSkin: nativeVaporwaveSkinForTheme(Theme{ID: "vaporwave-atardecer-rosa", BuiltIn: true})}
 	var ops op.Ops
 	g := layout.Context{Ops: &ops, Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(1000, 400))}
 	r := image.Rect(0, 0, 1000, 400)
@@ -156,7 +158,7 @@ func TestVaporwaveBackdropCacheAndMotion(t *testing.T) {
 		t.Fatal("hidden phase changed")
 	}
 	ops.Reset()
-	u.vaporwaveSkin = nativeVaporwaveSkins["vaporwave-cromo"]
+	u.vaporwaveSkin = nativeVaporwaveSkinForTheme(Theme{ID: "vaporwave-cromo", BuiltIn: true})
 	u.vaporwaveLandscape(g, r, p, true)
 	if u.vaporwaveBackdrop.image == first {
 		t.Fatal("new palette did not replace cached image")

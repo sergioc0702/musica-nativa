@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	geom "musica-nativa/internal/gioapp/geometry"
+	vaporwavegio "musica-nativa/internal/themes/vaporwave/gio"
 
 	"image"
 	"math/rand/v2"
@@ -457,7 +458,7 @@ func (u *ui) homeShelf(g ctx, w int, id, title string, items []nativeGroup, arti
 	n = min(n, 200)
 	d := geom.HomeShelfTileGeometry(n)
 	if u.vaporwaveChrome {
-		d = nativeVaporwaveTileGeometry(n)
+		d = vaporwavegio.TileGeometry(n)
 	}
 	height := 44 + d.Card.Dy() + 12
 	for i, a := range items[:min(cols, len(items))] {

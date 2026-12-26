@@ -5,6 +5,8 @@ package gioapp
 import (
 	"fmt"
 	"image"
+	animation "musica-nativa/internal/gioapp/animation"
+	terminalgio "musica-nativa/internal/themes/terminal/gio"
 	"time"
 
 	"gioui.org/op"
@@ -12,10 +14,6 @@ import (
 	"musica-nativa/internal/core"
 	icons "musica-nativa/internal/lucideicons"
 )
-
-const nativeTerminalPixelBucket = 64
-const nativeTerminalFrameInterval = 80 * time.Millisecond
-const nativeTerminalRevealDuration = 640 * time.Millisecond
 
 type nativeTerminalMotion struct {
 	trackID, coverID string
@@ -26,26 +24,15 @@ func nativeUsesTerminal(t Theme) bool { return t.Design == core.NativeTerminalDe
 func (u *ui) hasNativeScene() bool {
 	return u.brutalistaChrome || u.terminalChrome || u.mixtapeChrome || u.vaporwaveChrome
 }
-func nativeTerminalMotionAllowed(visible, playing, scene, disabled bool) bool {
-	return visible && playing && scene && !disabled
-}
-func nativeTerminalRevealHeight(h int, elapsed time.Duration) int {
-	if elapsed <= 0 {
-		return 0
-	}
-	if elapsed >= nativeTerminalRevealDuration {
-		return h
-	}
-	return min(h, max(0, int(elapsed)*h/int(nativeTerminalRevealDuration)))
-}
+
 func (u *ui) terminalMotionActive(p PlaybackState) bool {
-	return u.terminalChrome && nativeTerminalMotionAllowed(u.windowActive, p.IsPlaying && p.Path != "", u.page == "Escena" && u.shell.top() < 0, u.library.AnimationsDisabled || u.animationSystemReduced)
+	return u.terminalChrome && animation.Allowed(u.windowActive, p.IsPlaying && p.Path != "", u.page == "Escena" && u.shell.top() < 0, u.library.AnimationsDisabled || u.animationSystemReduced)
 }
 
 // One short print/reveal on a new cover, never a continuous decorative ticker.
 func (u *ui) terminalSceneCover(g ctx, r image.Rectangle, t song, active bool) {
-	u.artRounded(g, r.Min.X, r.Min.Y, r.Dx(), t, nativeTerminalPixelBucket, 0)
-	im, ready := u.cache[coverKey{t.CoverID, nativeTerminalPixelBucket}]
+	u.artRounded(g, r.Min.X, r.Min.Y, r.Dx(), t, terminalgio.PixelBucket, 0)
+	im, ready := u.cache[coverKey{t.CoverID, terminalgio.PixelBucket}]
 	if t.CoverID != "" && ready && im.Size().X > 0 {
 		if u.terminalMotion.trackID != t.ID || u.terminalMotion.coverID != t.CoverID {
 			u.terminalMotion.trackID, u.terminalMotion.coverID = t.ID, t.CoverID
@@ -58,11 +45,11 @@ func (u *ui) terminalSceneCover(g ctx, r image.Rectangle, t song, active bool) {
 			u.terminalMotion.start = time.Time{}
 		}
 		if !u.terminalMotion.start.IsZero() {
-			visible := nativeTerminalRevealHeight(r.Dy(), g.Now.Sub(u.terminalMotion.start))
+			visible := terminalgio.RevealHeight(r.Dy(), g.Now.Sub(u.terminalMotion.start))
 			if visible < r.Dy() {
 				box(g, r.Min.X, r.Min.Y+visible, r.Dx(), r.Dy()-visible, 0, bg)
 				box(g, r.Min.X, r.Min.Y+visible, r.Dx(), 1, 0, coral)
-				g.Execute(op.InvalidateCmd{At: g.Now.Add(nativeTerminalFrameInterval)})
+				g.Execute(op.InvalidateCmd{At: g.Now.Add(terminalgio.FrameInterval)})
 			} else {
 				u.terminalMotion.start = time.Time{}
 			}
@@ -71,45 +58,8 @@ func (u *ui) terminalSceneCover(g ctx, r image.Rectangle, t song, active bool) {
 	terminalRegistration(g, r)
 }
 
-type nativeFichaHeroLayout struct {
-	Card, Eyebrow, Title, Detail, Time, Action, Scene, Art, ArtLabel image.Rectangle
-	Split                                                            int
-	TitleSize                                                        int
-}
-
-func nativeFichaHeroGeometry(w int) nativeFichaHeroLayout {
-	h := min(380, max(212, w*29/100))
-	if w < 1000 {
-		h = 198
-	}
-	split := w * 57 / 100
-	if w < 540 {
-		split = w * 60 / 100
-	}
-	pad := 12
-	right := max(pad+20, split-pad)
-	aw := min(310, min(w-split-2*pad, h-42))
-	aw = max(1, aw)
-	ax := split + (w-split-aw)/2
-	ay := (h - aw - 18) / 2
-	stack := min(h-12, 190)
-	top := (h - stack) / 2
-	ts := min(50, max(24, (right-pad)/11))
-	return nativeFichaHeroLayout{
-		Card: image.Rect(0, 0, w, h), Split: split, TitleSize: ts,
-		Eyebrow:  image.Rect(pad, top, right, top+20),
-		Title:    image.Rect(pad, top+22, right, top+min(96, stack-92)),
-		Detail:   image.Rect(pad, top+min(96, stack-92), right, top+min(124, stack-64)),
-		Time:     image.Rect(pad, top+min(124, stack-64), right, top+min(148, stack-40)),
-		Action:   image.Rect(pad, top+stack-36, min(right, pad+136), top+stack),
-		Scene:    image.Rect(min(right, pad+146), top+stack-36, right, top+stack),
-		Art:      image.Rect(ax, ay, ax+aw, ay+aw),
-		ArtLabel: image.Rect(split+pad, ay+aw+3, w-pad, ay+aw+22),
-	}
-}
-
 func (u *ui) drawTerminalHomeHero(g ctx, w int, p PlaybackState, cur song, m *nativeHomeOverview) int {
-	q := nativeFichaHeroGeometry(w)
+	q := terminalgio.HeroGeometry(w)
 	track, title, detail, eyebrow := u.nativeHomeHeroCopy(p, cur, m)
 	box(g, q.Split, 4, 1, q.Card.Dy()-8, 0, line)
 	divider(g, 0, q.Card.Dy()-1, w)
@@ -122,7 +72,7 @@ func (u *ui) drawTerminalHomeHero(g ctx, w int, p PlaybackState, cur song, m *na
 	}
 	u.text(g, q.Time.Min.X, q.Time.Min.Y, q.Time.Dx(), q.Time.Dy(), note, nativeTextStyle{Size: 12, Color: coral})
 	a := q.Art
-	u.artRounded(g, a.Min.X, a.Min.Y, a.Dx(), track, nativeTerminalPixelBucket, 0)
+	u.artRounded(g, a.Min.X, a.Min.Y, a.Dx(), track, terminalgio.PixelBucket, 0)
 	terminalRegistration(g, a)
 	u.playbackAlignedText(g, q.ArtLabel.Min.X, q.ArtLabel.Min.Y, q.ArtLabel.Dx(), q.ArtLabel.Dy(), "LÁMINA / "+groupText(track.Album, "Archivo local"), nativeTextStyle{Size: 11, Color: muted, Align: text.Middle})
 	ac := q.Action
@@ -146,45 +96,6 @@ func (u *ui) drawTerminalHomeHero(g ctx, w int, p PlaybackState, cur song, m *na
 	return q.Card.Dy() + 12
 }
 
-type nativeTerminalSceneLayout struct {
-	Card, Header, Art, ArtLabel, Count, Title, Detail, Time, Signal, Queue, Console, Feedback image.Rectangle
-	Split                                                                                     int
-}
-
-func nativeTerminalSceneGeometry(w, h int) nativeTerminalSceneLayout {
-	pad := 12
-	strip := min(152, max(90, h*24/100))
-	split := w * 45 / 100
-	top := 26
-	mainBottom := h - strip - 4
-	mainH := max(1, mainBottom-top)
-	size := max(1, min(430, min(split-2*pad, mainH-26)))
-	ax := (split - size) / 2
-	ay := top + (mainH-size-20)/2
-	x, end := split+pad, w-pad
-	stack := min(240, mainH)
-	cy := top + (mainH-stack)/2
-	countH := min(24, max(18, stack/6))
-	titleH := max(24, stack*31/100)
-	detailH := max(20, stack*18/100)
-	timeH := max(18, stack*15/100)
-	signalH := max(10, min(34, stack-countH-titleH-detailH-timeH))
-	feedbackTop := mainBottom + 27
-	consoleY := h - 36
-	return nativeTerminalSceneLayout{
-		Card: image.Rect(0, 0, w, h), Header: image.Rect(0, 0, w, top), Split: split,
-		Art: image.Rect(ax, ay, ax+size, ay+size), ArtLabel: image.Rect(pad, ay+size, split-pad, min(mainBottom, ay+size+22)),
-		Count:    image.Rect(x, cy, end, cy+countH),
-		Title:    image.Rect(x, cy+countH, end, cy+countH+titleH),
-		Detail:   image.Rect(x, cy+countH+titleH, end, cy+countH+titleH+detailH),
-		Time:     image.Rect(x, cy+countH+titleH+detailH, end, cy+countH+titleH+detailH+timeH),
-		Signal:   image.Rect(x, cy+countH+titleH+detailH+timeH, end, min(mainBottom, cy+countH+titleH+detailH+timeH+signalH)),
-		Queue:    image.Rect(pad, mainBottom+5, w/2-12, h),
-		Feedback: image.Rect(w/2+12, feedbackTop, end, consoleY-4),
-		Console:  image.Rect(w/2+12, consoleY, end, h-2),
-	}
-}
-
 func (u *ui) drawTerminalScene(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 	if w < 320 || h < 230 {
 		return
@@ -192,7 +103,7 @@ func (u *ui) drawTerminalScene(g ctx, x, y, w, h int, p PlaybackState, cur song)
 	if p.Path == "" || cur.Path != p.Path {
 		cur = song{}
 	}
-	q := nativeTerminalSceneGeometry(w, h)
+	q := terminalgio.SceneGeometry(w, h)
 	area(g, x, y, w, h, func(g ctx) {
 		u.text(g, 0, 0, min(240, w), 24, "ESCENA / REPRODUCTOR", nativeTextStyle{Size: 13, Color: coral, Bold: true})
 		if u.msg != "" {

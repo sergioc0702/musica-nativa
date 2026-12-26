@@ -5,6 +5,8 @@ package core
 import (
 	"context"
 	"fmt"
+	"musica-nativa/internal/core/audio"
+	"musica-nativa/internal/themes/standard"
 )
 
 // Gio's service boundary. UI code never touches service locks, queue internals,
@@ -44,10 +46,10 @@ func NativeWordTimestamp(text string) bool            { return lrcWordTag.MatchS
 func NativeInfoLine(text string) bool                 { return lrcInfoTag.MatchString(text) }
 
 // OutputOpener permits a different audio backend without initializing WASAPI.
-type AudioOutput = outputDevice
+type AudioOutput = audio.OutputDevice
 
 func NewAudioPlayerWithOutput(open func(mode, deviceID string) (AudioOutput, error)) *AudioPlayer {
-	return &AudioPlayer{ring: newPCMRing(outputBufferSeconds), mode: "shared", volume: 0.72, openDevice: open}
+	return &AudioPlayer{audio.NewWithOutput(open)}
 }
 
 // NewLibraryServiceWithLyricsEndpoint enables deterministic offline integration
@@ -89,3 +91,5 @@ func (s *LibraryService) NativeApplyDesign(design string) error {
 	}
 	return fmt.Errorf("el diseño no tiene una paleta disponible")
 }
+
+func NativeFallbackTheme() Theme { return Theme(standard.Nocturno()) }

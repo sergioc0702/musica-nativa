@@ -8,6 +8,7 @@ import (
 	"gioui.org/app"
 	"gioui.org/op/paint"
 	"musica-nativa/internal/core"
+	"musica-nativa/internal/core/storage"
 	"musica-nativa/internal/library"
 	"os"
 	"path/filepath"
@@ -89,7 +90,7 @@ func (b *bridge) run() {
 	}
 	profile := filepath.Join(dir, "MusicaNativaGio", "library.db")
 	if slices.Contains(os.Args[1:], "--import-stable") {
-		if e := copyNativeProfile(filepath.Join(dir, "MusicaNativa", "library.db"), profile); e != nil {
+		if e := storage.CopyProfile(filepath.Join(dir, "MusicaNativa", "library.db"), profile); e != nil {
 			// The import is explicit, and may never overwrite an existing profile.
 			select {
 			case b.errors <- e:

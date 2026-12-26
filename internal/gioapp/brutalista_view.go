@@ -6,7 +6,8 @@ import (
 	"fmt"
 	"image"
 	"math"
-	geom "musica-nativa/internal/gioapp/geometry"
+	brutalistagio "musica-nativa/internal/themes/brutalista/gio"
+
 	"strings"
 	"time"
 
@@ -15,19 +16,6 @@ import (
 	"gioui.org/unit"
 	icons "musica-nativa/internal/lucideicons"
 )
-
-func nativeBrutalistaDetailsGeometry(r image.Rectangle) geom.NowPlayingLayout {
-	n := geom.NowPlayingGeometry(r)
-	size := min(168, n.Artwork.Dx())
-	delta := n.Artwork.Dx() - size
-	n.Artwork = image.Rect(n.Artwork.Min.X+delta/2, n.Artwork.Min.Y, n.Artwork.Min.X+delta/2+size, n.Artwork.Min.Y+size)
-	off := image.Pt(0, -delta)
-	n.Metadata = n.Metadata.Add(off)
-	n.FileInfo = n.FileInfo.Add(off)
-	n.FileInfo.Max.Y = n.FileInfo.Min.Y + 66
-	n.Card.Max.Y = min(r.Max.Y, n.FileInfo.Max.Y+12)
-	return n
-}
 
 // The now-playing cache intentionally holds only one large cover. Scene and
 // the side sheet MUST request the very same bucket on high-DPI monitors,
@@ -174,7 +162,7 @@ func brutalistaStage(g ctx, r image.Rectangle) {
 }
 
 func (u *ui) drawBrutalistaHomeHero(g ctx, w int, p PlaybackState, cur song, m *nativeHomeOverview) int {
-	q := nativeBrutalistaHeroGeometry(w)
+	q := brutalistagio.HeroGeometry(w)
 	track, title, detail, eyebrow := u.nativeHomeHeroCopy(p, cur, m)
 	// Bound to the scrolling list cell. Standard remains on its original path.
 	framedBox(g, 0, 0, w, q.Card.Dy(), 0, 2, bg, coral)
@@ -223,7 +211,7 @@ func (u *ui) drawBrutalistaScene(g ctx, x, y, w, h int, p PlaybackState, cur son
 	if p.Path == "" || cur.Path != p.Path {
 		cur = song{}
 	}
-	q := nativeBrutalistaSceneGeometry(w, h)
+	q := brutalistagio.SceneGeometry(w, h)
 	area(g, x, y, q.Card.Dx(), q.Card.Dy(), func(g ctx) {
 		framedBox(g, 0, 0, w, q.Card.Dy(), 0, 2, panel, coral)
 		box(g, q.Header.Min.X, q.Header.Min.Y, q.Header.Dx(), q.Header.Dy(), 0, coral)

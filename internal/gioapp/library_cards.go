@@ -13,6 +13,7 @@ import (
 	"image"
 	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
+	vaporwavegio "musica-nativa/internal/themes/vaporwave/gio"
 	"strings"
 )
 
@@ -56,7 +57,7 @@ func nativeGroupInitials(name string) string {
 func (u *ui) drawNativeGroupTile(g ctx, x, y, w int, group nativeGroup, album bool, id string) {
 	d := geom.LibraryTileGeometry(w)
 	if u.vaporwaveChrome {
-		d = nativeVaporwaveTileGeometry(w)
+		d = vaporwavegio.TileGeometry(w)
 	}
 	u.drawNativeGroupTileLayout(g, x, y, w, group, album, id, d, false)
 }

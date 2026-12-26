@@ -5,49 +5,12 @@ package gioapp
 import (
 	"fmt"
 	"image"
-	geom "musica-nativa/internal/gioapp/geometry"
+	terminalgio "musica-nativa/internal/themes/terminal/gio"
 
 	"gioui.org/op/paint"
 	"gioui.org/text"
 	icons "musica-nativa/internal/lucideicons"
 )
-
-const terminalNavHeight = 42
-const nativeTerminalPixelCacheLimit = 128 // 2 MiB of RGBA pixels, independent of other cover sizes.
-
-func nativeTerminalArtworkSize(terminal bool, original int) int {
-	if terminal {
-		return nativeTerminalPixelBucket
-	}
-	return original
-}
-
-type nativeFichaShellLayout struct {
-	Body, Content, Header, Detail, Player image.Rectangle
-}
-
-func nativeFichaShellGeometry(w, h int, rightMode int, scene bool) nativeFichaShellLayout {
-	bottom := max(terminalNavHeight, h-geom.PlayerHeightForWidth(w))
-	right := 0
-	// Details are opt-in; the Scene already contains the full track dossier.
-	if !scene && rightMode > 0 && w >= 850 {
-		right = min(330, w/4)
-	}
-	pad := 18
-	if w < 780 {
-		pad = 10
-	}
-	q := nativeFichaShellLayout{
-		Body:    image.Rect(0, terminalNavHeight, w, bottom),
-		Header:  image.Rect(pad, 0, w-right-pad, 64),
-		Content: image.Rect(pad, 64, w-right-pad, bottom-terminalNavHeight),
-		Player:  image.Rect(0, bottom, w, h),
-	}
-	if right > 0 {
-		q.Detail = image.Rect(w-right+5, 6, w-8, bottom-terminalNavHeight-8)
-	}
-	return q
-}
 
 func (u *ui) drawTerminalFicha(g ctx, w, h int) PlaybackState {
 	paint.Fill(g.Ops, bg)
@@ -58,7 +21,7 @@ func (u *ui) drawTerminalFicha(g ctx, w, h int) PlaybackState {
 	}
 	p, cur := u.nativePlaybackSnapshot()
 	u.drawTerminalNav(g, w)
-	q := nativeFichaShellGeometry(w, h, u.shell.rightMode, u.page == "Escena")
+	q := terminalgio.ShellGeometry(w, h, u.shell.rightMode, u.page == "Escena")
 	area(g, q.Body.Min.X, q.Body.Min.Y, q.Body.Dx(), q.Body.Dy(), func(g ctx) {
 		u.drawTerminalHeader(g, q.Header, !q.Detail.Empty(), w >= 850 && u.page != "Escena")
 		u.drawNativeContent(g, q.Content.Min.X, q.Content.Dx(), q.Content.Max.Y, p, cur)
@@ -74,15 +37,15 @@ func (u *ui) drawTerminalFicha(g ctx, w, h int) PlaybackState {
 }
 
 func (u *ui) drawTerminalNav(g ctx, w int) {
-	box(g, 0, 0, w, terminalNavHeight, 0, bg)
-	divider(g, 0, terminalNavHeight-1, w)
+	box(g, 0, 0, w, terminalgio.NavHeight, 0, bg)
+	divider(g, 0, terminalgio.NavHeight-1, w)
 	brand := 42
 	if w >= 1050 {
 		brand = 200
 	}
 	if brand > 42 {
 		icon(g, 12, 12, 18, icons.Music2, coral)
-		u.text(g, 40, 0, brand-44, terminalNavHeight-1, "música nativa", nativeTextStyle{Size: 14, Color: coral, Bold: true})
+		u.text(g, 40, 0, brand-44, terminalgio.NavHeight-1, "música nativa", nativeTextStyle{Size: 14, Color: coral, Bold: true})
 	} else {
 		icon(g, 12, 12, 18, icons.Music2, coral)
 	}
@@ -104,9 +67,9 @@ func (u *ui) drawTerminalNav(g ctx, w int) {
 		tone := muted
 		if selected {
 			tone = coral
-			box(g, x+3, terminalNavHeight-2, width-6, 2, 0, coral)
+			box(g, x+3, terminalgio.NavHeight-2, width-6, 2, 0, coral)
 		}
-		if u.button(g, "ficha-nav:"+item.page, x, 0, width, terminalNavHeight-3, nil, "", ink{}, item.page) {
+		if u.button(g, "ficha-nav:"+item.page, x, 0, width, terminalgio.NavHeight-3, nil, "", ink{}, item.page) {
 			u.navigate(item.page)
 		}
 		if width >= 88 {
@@ -115,9 +78,9 @@ func (u *ui) drawTerminalNav(g ctx, w int) {
 			if width < 115 {
 				size = 12
 			}
-			u.playbackAlignedText(g, x+3, 0, width-6, terminalNavHeight-3, label, nativeTextStyle{Size: size, Color: tone, Bold: selected, Align: text.Middle})
+			u.playbackAlignedText(g, x+3, 0, width-6, terminalgio.NavHeight-3, label, nativeTextStyle{Size: size, Color: tone, Bold: selected, Align: text.Middle})
 		} else if width >= 64 {
-			u.playbackAlignedText(g, x+1, 0, width-2, terminalNavHeight-3, item.page, nativeTextStyle{Size: 11, Color: tone, Bold: selected, Align: text.Middle})
+			u.playbackAlignedText(g, x+1, 0, width-2, terminalgio.NavHeight-3, item.page, nativeTextStyle{Size: 11, Color: tone, Bold: selected, Align: text.Middle})
 		} else {
 			icon(g, x+(width-18)/2, 11, 18, item.icon, tone)
 		}

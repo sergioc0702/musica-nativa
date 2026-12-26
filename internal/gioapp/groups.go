@@ -6,6 +6,7 @@ import (
 	"gioui.org/widget/material"
 	"image"
 	geom "musica-nativa/internal/gioapp/geometry"
+	vaporwavegio "musica-nativa/internal/themes/vaporwave/gio"
 	"sort"
 	"strings"
 )
@@ -86,7 +87,7 @@ func (u *ui) groupPanel(g ctx, x, y, w, h int) {
 	items := u.groups
 	d := geom.LibraryTileGeometry(tw)
 	if u.vaporwaveChrome {
-		d = nativeVaporwaveTileGeometry(tw)
+		d = vaporwavegio.TileGeometry(tw)
 	}
 	area(g, x, y, w, h, func(g ctx) {
 		material.List(u.th, &u.groupList).Layout(g, rows, func(g ctx, row int) dim {
