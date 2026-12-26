@@ -1,5 +1,3 @@
-//go:build !wails
-
 package gioapp
 
 import terminalgio "musica-nativa/internal/themes/terminal/gio"

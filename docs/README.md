@@ -1,6 +1,6 @@
 # Documentación de Música Nativa
 
-Versión vigente: **1.3.0** (Windows x64). El [release oficial](https://github.com/sergioc0702/musica-nativa/releases/tag/v1.3.0) incluye el ejecutable y el instalador Gio, sus sumas SHA-256 y los activos independientes de la edición Wails de compatibilidad.
+Versión vigente: **1.3.0** (Windows x64). El [release oficial](https://github.com/sergioc0702/musica-nativa/releases/tag/v1.3.0) incluye el ejecutable y el instalador Gio y sus sumas SHA-256. El código de desarrollo posterior a 1.3.0 es exclusivamente nativo.
 
 ## Para usuarios
 
@@ -8,7 +8,6 @@ Versión vigente: **1.3.0** (Windows x64). El [release oficial](https://github.c
 - [Instalación, actualización, migración y recuperación](native/install-update.md)
 - [Letras, sincronización por línea/palabra y LRC](native/lyrics.md)
 - [Diseño de la interfaz y tema Aurora escritorio](native/design/README.md)
-- [Edición Wails de compatibilidad](legacy-wails.md)
 
 ## Para desarrolladores
 

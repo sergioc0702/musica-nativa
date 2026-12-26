@@ -1,11 +1,12 @@
-//go:build !wails
-
 package gioapp
 
 import (
 	"bytes"
 	"context"
+	_ "golang.org/x/image/webp"
 	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	terminalgio "musica-nativa/internal/themes/terminal/gio"
 
 	"gioui.org/op/paint"

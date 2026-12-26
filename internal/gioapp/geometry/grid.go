@@ -1,5 +1,3 @@
-//go:build !wails
-
 package geometry
 
 func HomeGrid(w, count int) (int, int) {

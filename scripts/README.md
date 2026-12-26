@@ -11,13 +11,10 @@ Ejecuta los scripts desde la raíz del repositorio. Los resultados en `bin/` son
 | `package-native.ps1 -SkipBuild` | Crea el instalador IExpress a partir de un ejecutable Gio compilado. |
 | `install-native.ps1`, `uninstall-native.ps1` | Instalación y desinstalación por usuario de Gio. Conservan la biblioteca; su opción TestRoot se reserva para pruebas aisladas. |
 | `test-native-install.ps1 -Executable <ruta>` | Prueba instalador, reinstalación, marcador, desinstalación y perfil sintético. |
-| `prepare-native-release.ps1 -Version X.Y.Z` | Genera tres activos de Gio con un manifiesto SHA-256, sin publicar. `-SkipBuild` reutiliza una compilación existente. |
-| `wails3 task legacy:dev`, `legacy:build`, `legacy:package` | Desarrollo, compilación y empaquetado de la edición Wails. |
-| `package.ps1`, `install.ps1`, `uninstall.ps1` | Empaquetado e instalación/desinstalación del canal Wails. |
-| `prepare-release.ps1 -Version X.Y.Z` | Genera tres activos de Wails con SHA-256. |
-| `set-version.ps1 -Version X.Y.Z` | Sincroniza `internal/core/version.go`, `build/config.yml` y el instalador Wails. |
-| `verify-release-assets.ps1 -Version X.Y.Z` | Verifica ambos conjuntos de activos de release antes de publicarlos. |
+| `prepare-native-release.ps1 -Version X.Y.Z` | Genera tres activos de Gio con un manifiesto SHA-256, sin publicar. `-SkipBuild` reutiliza una compilación existente; `-Executable` y `-OutputDirectory` permiten pruebas aisladas. |
+| `set-version.ps1 -Version X.Y.Z` | Actualiza la única fuente de versión: `internal/core/version.go`. |
+| `verify-release-assets.ps1 -Version X.Y.Z` | Verifica los tres activos nativos y el Cabinet del instalador antes de publicarlos. |
 
-La versión actual es **1.2.0**. La publicación de un nuevo número de versión requiere la acción explícita indicada en la [guía de desarrollo](../docs/development.md#publicar-una-nueva-versión-estable). Los scripts locales no publican una release. El flujo oficial se ejecuta en GitHub Actions y utiliza la compilación estándar sin MemoryProbe.
+La última versión publicada es **1.3.0**. La publicación de un nuevo número de versión requiere la acción explícita indicada en la [guía de desarrollo](../docs/development.md#publicar-una-nueva-versión-estable). Los scripts locales no publican una release. El flujo oficial se ejecuta en GitHub Actions y utiliza la compilación estándar sin MemoryProbe.
 
 Los generadores `go run ./cmd/appicon` y `go run ./cmd/lucidegen` actualizan los recursos gráficos cuando se necesita. Consulta [iconografía](../docs/native/iconografia.md) para los argumentos precisos y la procedencia.

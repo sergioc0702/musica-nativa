@@ -16,7 +16,7 @@ func main() {
 	iconPath := flag.String("icon", "build/windows/icon.ico", "application icon")
 	infoPath := flag.String("info", "build/windows/info.json", "Windows version metadata")
 	versionPath := flag.String("version", "internal/core/version.go", "Go source that defines appVersion")
-	outPath := flag.String("out", "wails_windows_amd64.syso", "output resource object")
+	outPath := flag.String("out", "native_gio_windows_amd64.syso", "output resource object")
 	flag.Parse()
 
 	if err := generate(*arch, *iconPath, *infoPath, *versionPath, *outPath); err != nil {

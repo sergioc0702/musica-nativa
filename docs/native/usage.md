@@ -92,4 +92,4 @@ Los atajos dependen del foco y de la página activa. Si estás escribiendo en un
 | El fondo no carga | Revisa formato, ruta local absoluta, tamaño y número de píxeles de la imagen. |
 | Quiero cambiar de equipo | Cierra Gio, guarda una copia de todo su perfil y conserva tus carpetas musicales. Restaura solo con la aplicación cerrada y no sobrescribas una biblioteca que necesites conservar. |
 
-Los perfiles de Gio y Wails son independientes. Consulta [instalación, datos y recuperación](install-update.md) antes de migrar o restaurar.
+El perfil actual y los perfiles de ediciones históricas son independientes. Consulta [instalación, datos y recuperación](install-update.md) antes de migrar o restaurar.

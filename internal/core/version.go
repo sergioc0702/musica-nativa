@@ -1,7 +1,7 @@
 package core
 
-// Bump appVersion together with build/config.yml and scripts/install.ps1
-// whenever a public GitHub release is prepared.
+// The single source for the app, Windows resources and update channel version.
+// Change only when preparing a new public release.
 var appVersion = "1.3.0"
 
 const updateRepository = "sergioc0702/musica-nativa"

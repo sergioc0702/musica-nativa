@@ -1,6 +1,6 @@
 # Servicio de dominio
 
-Las dos interfaces envían sus órdenes a [LibraryService](libraryservice.go).
+La interfaz nativa envía sus órdenes a [LibraryService](libraryservice.go).
 Para seguir una orden, elige el archivo según lo que quieras hacer.
 
 | Acción | Archivo |
@@ -13,8 +13,7 @@ Para seguir una orden, elige el archivo según lo que quieras hacer.
 | Comunicar cambios a la ventana | [service_events.go](service_events.go) |
 | Seleccionar un tema | [service_themes.go](service_themes.go) |
 
-Los archivos [host_gio.go](host_gio.go) y [host_wails.go](host_wails.go)
-adaptan el servicio a cada interfaz.
+[host_gio.go](host_gio.go) adapta el servicio a la interfaz nativa.
 
 - [audio/](audio/): PCM, WASAPI, decodificación, DSP, pruebas y fixtures.
 - [storage/](storage/): SQLite, migraciones, catálogo, listas, temas, letras,

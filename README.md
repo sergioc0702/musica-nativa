@@ -42,7 +42,7 @@ Tu biblioteca, temas, favoritos, letras y ajustes se almacenan en `%APPDATA%\Mus
 
 Las búsquedas de letras por Internet son voluntarias y consultan LRCLIB con metadatos musicales. La comprobación de actualizaciones consulta el repositorio oficial de GitHub. No necesitas una cuenta de streaming.
 
-Si vienes de la edición [Wails de compatibilidad](docs/legacy-wails.md), tienes un perfil separado en `%APPDATA%\MusicaNativa\library.db`. La importación inicial de una instantánea se realiza explícitamente y nunca sobrescribe una biblioteca Gio existente.
+Si vienes de una edición anterior a Gio, tienes un perfil separado en `%APPDATA%\MusicaNativa\library.db`. La importación inicial de una instantánea se realiza explícitamente y nunca sobrescribe una biblioteca Gio existente.
 
 ## Familias visuales en 1.3.0
 
@@ -50,7 +50,7 @@ La versión 1.3.0 incluye las familias Estándar, Brutalista, Terminal, Mixtape 
 
 ## Desarrollar
 
-Requiere Windows x64, la versión de Go especificada en [go.mod](go.mod) (1.26), GCC MinGW-w64/CGO y PowerShell. No requiere Node.js ni Wails CLI para Gio.
+Requiere Windows x64, la versión de Go especificada en [go.mod](go.mod) (1.26), GCC MinGW-w64/CGO y PowerShell. No requiere Node.js, un frontend web ni WebView2.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1
@@ -74,4 +74,4 @@ El script compila y comprueba las pruebas y el grafo de dependencias nativo. Con
 | [Verificación 1.2.0](docs/releases/verification-1.2.0.md) | Release oficial, sumas SHA-256 y actualización real. |
 | [Índice completo](docs/README.md) | Compatibilidad, versiones anteriores y licencias de terceros. |
 
-La edición Gio es la principal. Los paquetes Wails de compatibilidad permanecen disponibles con su propio instalador y perfil. La biblioteca de audio usa una copia de [malgo con un parche documentado](third_party/malgo/MUSICA-NATIVA.md).
+El código de desarrollo posterior a 1.3.0 contiene únicamente Gio; la 1.3.0 es la última release histórica que incluía la edición web de compatibilidad. No se modifican sus archivos publicados ni los perfiles anteriores. La biblioteca de audio usa una copia de [malgo con un parche documentado](third_party/malgo/MUSICA-NATIVA.md).

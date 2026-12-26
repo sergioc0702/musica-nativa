@@ -8,8 +8,6 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -269,35 +267,6 @@ func TestStoreKeepsCoverArtOutsideTrackRows(t *testing.T) {
 	}
 	if _, err := store.Artwork(ctx, unused.ID); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatalf("unused artwork still stored, err = %v", err)
-	}
-}
-
-func TestArtworkRouteServesStoredPictures(t *testing.T) {
-	store := openTestStore(t)
-	ctx := context.Background()
-	art, _ := library.NewArtwork(testPNG("ruta"))
-	if err := store.SaveArtwork(ctx, art); err != nil {
-		t.Fatal(err)
-	}
-	fallback := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTeapot) })
-	handler := artworkMiddleware(store)(fallback)
-
-	response := httptest.NewRecorder()
-	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/artwork/"+art.ID, nil))
-	if response.Code != http.StatusOK || response.Header().Get("Content-Type") != "image/png" || !bytes.Equal(response.Body.Bytes(), testPNG("ruta")) {
-		t.Fatalf("artwork response = %d %q %q", response.Code, response.Header().Get("Content-Type"), response.Body.Bytes())
-	}
-
-	missing := httptest.NewRecorder()
-	handler.ServeHTTP(missing, httptest.NewRequest(http.MethodGet, "/artwork/0000", nil))
-	if missing.Code != http.StatusNotFound {
-		t.Fatalf("unknown artwork status = %d, want 404", missing.Code)
-	}
-
-	other := httptest.NewRecorder()
-	handler.ServeHTTP(other, httptest.NewRequest(http.MethodGet, "/index.html", nil))
-	if other.Code != http.StatusTeapot {
-		t.Fatalf("other paths should reach the app assets, got %d", other.Code)
 	}
 }
 

@@ -1,6 +1,6 @@
 # Cómo leer Música Nativa
 
-Empieza en [main_gio.go](../main_gio.go). Su única llamada, `gioapp.Run()`, abre la edición nativa. En [app.go](../internal/gioapp/app.go), busca `func Run()`. Ahí se crea la ventana y se inicia el puente que comunica la pantalla con el reproductor.
+Empieza en [main.go](../main.go). Su única llamada, `gioapp.Run()`, abre la edición nativa. En [app.go](../internal/gioapp/app.go), busca `func Run()`. Ahí se crea la ventana y se inicia el puente que comunica la pantalla con el reproductor.
 
 La ventana se reparte entre tres archivos. [app_setup.go](../internal/gioapp/app_setup.go) prepara los controles, [app_state.go](../internal/gioapp/app_state.go) agrupa lo que recuerda cada sección y [app_events.go](../internal/gioapp/app_events.go) actualiza esos datos cuando llegan resultados del motor.
 
@@ -35,4 +35,4 @@ go test ./internal/core/audio -run TestRenderLastFrameThenSilence -v
 
 Los archivos terminados en `_test.go` contienen ejemplos ejecutables. Para probar todo el programa desde la raíz, usa `go test ./...`. Para compilar la edición nativa con sus recursos, sigue la [guía de desarrollo](development.md).
 
-La [edición Wails](legacy-wails.md) tiene su propia entrada en [main.go](../main.go) y sus pantallas en [frontend/src](../frontend/src/). Solo se selecciona con la etiqueta `wails`. Las carpetas `bin`, `frontend/dist` y `frontend/node_modules` contienen resultados de compilación o dependencias. Los cambios hechos allí pueden perderse al volver a compilar.
+La carpeta bin contiene resultados de compilación y no se versiona. No edites binarios generados: vuelve a compilar el código fuente.

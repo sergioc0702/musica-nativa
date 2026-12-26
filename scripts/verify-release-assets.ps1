@@ -1,34 +1,29 @@
-param([Parameter(Mandatory=$true)][string]$Version)
+param([Parameter(Mandatory=$true)][string]$Version,[string]$Directory)
 $ErrorActionPreference='Stop'
 if($Version -notmatch '^\d+\.\d+\.\d+$'){throw 'Version invalida'}
 $root=Split-Path -Parent $PSScriptRoot
-$editions=@(
-    @{Folder="bin\releases\v$Version"; Exe='musica-nativa-windows-amd64.exe'; Setup="Musica-Nativa-Setup-v$Version.exe"; Manifest='SHA256SUMS'},
-    @{Folder="bin\native-releases\v$Version"; Exe='musica-nativa-gio-windows-amd64.exe'; Setup="Musica-Nativa-Gio-Setup-v$Version.exe"; Manifest='SHA256SUMS-GIO'}
-)
-foreach($edition in $editions){
-    $folder=Join-Path $root $edition.Folder
-    $expected=@($edition.Exe,$edition.Setup,$edition.Manifest)
-    $names=@(Get-ChildItem -LiteralPath $folder -File | Select-Object -ExpandProperty Name)
-    if($names.Count -ne 3 -or @(Compare-Object $expected $names).Count -ne 0){throw "Activos incorrectos: $folder"}
-    $manifest=@(Get-Content -LiteralPath (Join-Path $folder $edition.Manifest))
-    if($manifest.Count -ne 2){throw 'Manifiesto incompleto'}
-    foreach($name in @($edition.Exe,$edition.Setup)){
-        $file=Join-Path $folder $name
-        $item=Get-Item -LiteralPath $file
-        if($item.Length -le 0){throw "Archivo vacio: $name"}
-        $hash=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
-        if(@($manifest | Where-Object {$_ -ceq "$hash  $name"}).Count -ne 1){throw "SHA-256 invalido: $name"}
-        Write-Output "VERIFICADO $hash $name"
-    }
-    $exe=Get-Item -LiteralPath (Join-Path $folder $edition.Exe)
-    if($exe.VersionInfo.ProductVersion -notin @($Version,"$Version.0")){throw "Version PE incorrecta: $($exe.VersionInfo.ProductVersion)"}
-    if($exe.Name -eq 'musica-nativa-gio-windows-amd64.exe' -and $exe.Length -gt 150MB){throw 'El ejecutable Gio excede el limite del actualizador'}
+$native=if($Directory){[IO.Path]::GetFullPath($Directory)}else{Join-Path $root "bin\native-releases\v$Version"}
+$exeName='musica-nativa-gio-windows-amd64.exe'
+$setupName="Musica-Nativa-Gio-Setup-v$Version.exe"
+$expected=@($exeName,$setupName,'SHA256SUMS-GIO')
+$names=@(Get-ChildItem -LiteralPath $native -File | Select-Object -ExpandProperty Name)
+if($names.Count -ne 3 -or @(Compare-Object $expected $names).Count -ne 0){throw "Activos incorrectos: $native"}
+$manifest=@(Get-Content -LiteralPath (Join-Path $native 'SHA256SUMS-GIO'))
+if($manifest.Count -ne 2){throw 'Manifiesto incompleto'}
+foreach($name in @($exeName,$setupName)){
+    $file=Join-Path $native $name
+    $item=Get-Item -LiteralPath $file
+    if($item.Length -le 0){throw "Archivo vacio: $name"}
+    $hash=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+    if(@($manifest | Where-Object {$_ -ceq "$hash  $name"}).Count -ne 1){throw "SHA-256 invalido: $name"}
+    Write-Output "VERIFICADO $hash $name"
 }
+$exe=Get-Item -LiteralPath (Join-Path $native $exeName)
+if($exe.VersionInfo.ProductVersion -notin @($Version,"$Version.0")){throw "Version PE incorrecta: $($exe.VersionInfo.ProductVersion)"}
+if($exe.Length -gt 150MB){throw 'El ejecutable Gio excede el limite del actualizador'}
 # Extract the actual IExpress package, without executing it or touching a profile.
-$native=Join-Path $root "bin\native-releases\v$Version"
-if(-not $env:RUNNER_TEMP){throw 'RUNNER_TEMP requerido para esta comprobacion CI'}
-$extract=Join-Path $env:RUNNER_TEMP ("mn-release-cab-"+[Guid]::NewGuid().ToString('N'))
+$verificationTemp = if($env:RUNNER_TEMP){$env:RUNNER_TEMP}else{$env:TEMP}
+$extract=Join-Path $verificationTemp ("mn-release-cab-"+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $extract | Out-Null
 # IExpress produces a PE self-extractor with an embedded Cabinet. Expand.exe
 # recognizes a standalone CAB, not the PE wrapper. Find and validate CFHEADER.
@@ -64,4 +59,4 @@ foreach($entry in $expectedFiles){
     $file=Join-Path $extract $entry.Name
     if((Get-FileHash -LiteralPath $file).Hash -ne (Get-FileHash -LiteralPath $entry.Source).Hash){throw "Contenido del paquete incorrecto: $($entry.Name)"}
 }
-Write-Output 'Instalador Gio: contenido verificado sin ejecutarlo. Ambos manifiestos correctos.'
+Write-Output 'Instalador Gio: contenido verificado sin ejecutarlo. Manifiesto correcto.'

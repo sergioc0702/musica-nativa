@@ -1,13 +1,5 @@
-//go:build wails
-
 package main
 
-import (
-	"embed"
-	"musica-nativa/internal/core"
-)
+import "musica-nativa/internal/gioapp"
 
-//go:embed all:frontend/dist
-var assets embed.FS
-
-func main() { core.RunWails(assets) }
+func main() { gioapp.Run() }

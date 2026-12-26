@@ -21,7 +21,7 @@ func OpenStore(path string) (*Store, error) {
 type Playlist storage.Playlist
 type storedLyrics = storage.StoredLyric
 
-// Theme remains a named core type for the legacy binding contract.
+// Theme is the presentation-facing palette type.
 type Theme themes.Theme
 
 const auroraDesktopThemeID = standard.DefaultID

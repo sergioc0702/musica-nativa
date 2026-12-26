@@ -9,7 +9,6 @@
 | [Musica-Nativa-Gio-Setup-v1.3.0.exe](https://github.com/sergioc0702/musica-nativa/releases/download/v1.3.0/Musica-Nativa-Gio-Setup-v1.3.0.exe) | Instalador nativo para primera instalación o reinstalación. |
 | `musica-nativa-gio-windows-amd64.exe` | Ejecutable nativo portable y activo que utiliza el actualizador de Gio. |
 | `SHA256SUMS-GIO` | Manifiesto de integridad de los dos binarios anteriores. |
-| `Musica-Nativa-Setup-v1.3.0.exe`, `musica-nativa-windows-amd64.exe`, `SHA256SUMS` | Activos de la [edición Wails](../legacy-wails.md), independiente de Gio. |
 
 Descarga únicamente desde el repositorio oficial. El SHA-256 del manifiesto permite comprobar que los archivos descargados coinciden con los publicados; **no equivale a Authenticode, ni a una firma criptográfica independiente del repositorio**. Los ejecutables no están firmados. Si Windows advierte sobre un editor no identificado, verifica el archivo antes de decidir ejecutarlo.
 
@@ -29,7 +28,7 @@ Compara cada hash con la línea correspondiente del manifiesto. Si alguno no coi
 2. Una vez finalizada la instalación, abre **Música Nativa Gio** desde Inicio.
 3. Selecciona **Añadir música** para registrar tus carpetas musicales.
 
-La instalación coloca `musica-nativa-gio.exe`, el marcador de instalación y el desinstalador en `%LOCALAPPDATA%\Programs\Musica Nativa Gio`. Los accesos directos y el registro de desinstalación pertenecen a Gio; no reemplazan a Wails.
+La instalación coloca `musica-nativa-gio.exe`, el marcador de instalación y el desinstalador en `%LOCALAPPDATA%\Programs\Musica Nativa Gio`. La instalación no altera los perfiles históricos.
 
 La copia portable puede utilizar las funciones de biblioteca y reproducción, pero no permite instalar actualizaciones sobre sí misma. Para tener el canal de actualización integrado, utiliza el instalador oficial.
 
@@ -69,13 +68,13 @@ La base SQLite de Gio está en `%APPDATA%\MusicaNativaGio\library.db`. Contiene 
 
 Para respaldar tu biblioteca, cierra la aplicación y copia la carpeta completa `%APPDATA%\MusicaNativaGio` a una ubicación segura. Copia también las carpetas musicales si deseas conservar los archivos de audio. Al restaurar, cierra primero las aplicaciones que usen el perfil y no sobrescribas un perfil existente sin respaldarlo.
 
-La edición Wails utiliza `%APPDATA%\MusicaNativa\library.db`, un perfil separado. Si todavía no existe una biblioteca Gio, puedes importar explícitamente una instantánea:
+Las versiones históricas de la edición anterior a Gio utilizaban `%APPDATA%\MusicaNativa\library.db`, un perfil separado. Si todavía no existe una biblioteca Gio, puedes importar explícitamente una instantánea:
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\Musica Nativa Gio\musica-nativa-gio.exe" --import-stable
 ```
 
-Hazlo con Gio cerrado. También puedes invocar `--import-stable` con un binario Gio compilado localmente. La importación no sobrescribe un destino que ya exista, ni modifica la biblioteca Wails. Si ya usas Gio, no borres su base para volver a importar.
+Hazlo con Gio cerrado. También puedes invocar `--import-stable` con un binario Gio compilado localmente. La importación no sobrescribe un destino que ya exista, ni modifica la biblioteca anterior. Si ya usas Gio, no borres su base para volver a importar.
 
 ### Recuperación después de un fallo
 

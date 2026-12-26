@@ -1,9 +1,6 @@
-# Generated Wails task files and local builds
+# Local task files and builds
 .task/
-.wails/
 bin/
-frontend/dist/
-frontend/node_modules/
 
 # Local configuration and secrets
 .env

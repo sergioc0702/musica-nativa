@@ -22,7 +22,7 @@ type AppState struct {
 }
 
 type LibraryService struct {
-	desktopHost
+	emit   func(string, any)
 	store  *Store
 	player *AudioPlayer
 	// scanLibrary walks the music folders; it is library.ScanRoots.

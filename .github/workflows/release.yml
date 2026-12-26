@@ -1,6 +1,6 @@
 name: Compilar y publicar
 
-# Build both editions on each push. Publish only a version tag or an explicit
+# Build the native edition on each push. Publish only a version tag or an explicit
 # master commit named exactly "Release vX.Y.Z"; ordinary pushes keep artifacts.
 # The master release path creates its tag at the tested commit.
 on:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   windows:
-    name: Windows amd64 (Gio y Wails)
+    name: Windows amd64 (Gio)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -26,12 +26,6 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
 
       # CGO (miniaudio) needs a MinGW-w64 C compiler.
       - uses: msys2/setup-msys2@v2
@@ -45,29 +39,14 @@ jobs:
         shell: pwsh
         run: Add-Content -Path $env:GITHUB_PATH -Value "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin"
 
-      - name: Instalar Wails CLI
-        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
-
-      - name: Compilar y empaquetar
+      - name: Leer versión
         shell: powershell
         run: |
           $version = (Select-String -Path internal/core/version.go -Pattern 'appVersion = "([^"]+)"').Matches[0].Groups[1].Value
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
             throw "La etiqueta $env:GITHUB_REF_NAME no coincide con internal/core/version.go ($version)."
           }
-          .\scripts\prepare-release.ps1 -Version $version
           "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-
-      # After packaging: the main package embeds frontend/dist, built above.
-      - name: Tests
-        run: go test ./...
-
-      - name: Tests de la edición Wails legacy
-        run: go test -tags wails ./...
-
-      - name: Tests del frontend
-        working-directory: frontend
-        run: npm test
 
       # third_party/malgo is its own module, so ./... above does not reach it.
       - name: Test del parche de malgo
@@ -96,15 +75,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Guardar los archivos del build
-        uses: actions/upload-artifact@v7
-        with:
-          name: musica-nativa-v${{ env.VERSION }}
-          path: bin/releases/v${{ env.VERSION }}/
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Publicar el release de ambas ediciones
+      - name: Publicar el release Gio
         if: github.ref_type == 'tag' || (github.event_name == 'push' && github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'Release v'))
         shell: pwsh
         env:
@@ -114,10 +85,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $tag = "v$env:VERSION"
           $files = @(
-            Get-ChildItem "bin/releases/$tag" -File | ForEach-Object FullName
             Get-ChildItem "bin/native-releases/$tag" -File | ForEach-Object FullName
           )
-          if ($files.Count -ne 6) { throw 'Se esperaban seis activos comprobados.' }
+          if ($files.Count -ne 3) { throw 'Se esperaban tres activos comprobados.' }
           $arguments = @('release', 'create', $tag) + $files + @('--title', "Música Nativa $env:VERSION")
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
             if ($env:GITHUB_REF_NAME -cne $tag) { throw 'Etiqueta incorrecta.' }

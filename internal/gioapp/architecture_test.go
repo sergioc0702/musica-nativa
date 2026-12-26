@@ -1,11 +1,10 @@
-//go:build !wails
-
 package gioapp
 
 import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -69,5 +68,21 @@ func TestNativeArchitectureBoundaries(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+func TestProjectHasOnlyNativeEdition(t *testing.T) {
+	root := filepath.Join("..", "..")
+	for _, old := range []string{"frontend", "main_gio.go", "internal/core/host_wails.go", "internal/core/wails_entry.go", "build/config.yml"} {
+		if _, err := os.Stat(filepath.Join(root, old)); !os.IsNotExist(err) {
+			t.Errorf("legacy build path still present: %s (%v)", old, err)
+		}
+	}
+	module, err := os.ReadFile(filepath.Join(root, "go.mod"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(module), "github.com/wailsapp/") {
+		t.Fatal("legacy web module still required")
 	}
 }

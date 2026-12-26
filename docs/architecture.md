@@ -1,17 +1,15 @@
 # Arquitectura de Música Nativa Gio
 
-El mapa siguiente describe Música Nativa 1.3.0, tras incorporar las cinco familias visuales y la reorganización del 26 de diciembre de 2026.
+El mapa siguiente describe el código de desarrollo posterior a Música Nativa 1.3.0: una sola edición Go/Gio, con cinco familias visuales.
 
-El motor está escrito en Go. Gio es la interfaz de escritorio principal; Wails conserva su propio punto de entrada y frontend de compatibilidad. Ambos comparten modelos y lógica de dominio, pero no el perfil activo. El grafo de dependencias de Gio no incorpora Wails ni WebView2.
+El motor está escrito en Go y Gio es la única interfaz de escritorio. No hay frontend web, segunda entrada ni dependencias de esa edición.
 
 ## Capas
 
 ```mermaid
 flowchart TD
-    A[main_gio.go · Gio] --> UI[internal/gioapp · interfaz nativa]
+    A[main.go · Gio] --> UI[internal/gioapp · interfaz nativa]
     UI -->|Comandos y snapshots| CORE[internal/core · servicio de biblioteca]
-    W[main.go · Wails] --> CORE
-    W --> WEB[frontend/dist · React y TypeScript]
     CORE --> LIB[internal/library · etiquetas y metadatos]
     CORE --> STORE[internal/core/storage · persistencia]
     STORE --> SQL[(SQLite · perfil local)]
@@ -32,8 +30,8 @@ flowchart TD
 
 | Ruta | Responsabilidad |
 | --- | --- |
-| `main_gio.go`, `main.go` | Gio es la entrada predeterminada. La etiqueta `wails` selecciona la edición de compatibilidad; Wails incorpora `frontend/dist`. |
-| `internal/core/` | Servicio: coordinación de biblioteca, reproducción, cola, historial, letras, SMTC y contratos públicos de ambas interfaces. |
+| `main.go` | Única entrada de Música Nativa, inicia Gio. |
+| `internal/core/` | Servicio: coordinación de biblioteca, reproducción, cola, historial, letras, SMTC y contrato público de la interfaz. |
 | `internal/core/audio/` | Motor PCM, decodificación, WASAPI, ecualizador DSP y pruebas; no depende de SQLite ni de Gio. |
 | `internal/core/storage/` | SQLite, migraciones, datos de catálogo, letras, listas, historial, preferencias, temas y copia consistente de perfil. No importa el servicio. |
 | `internal/core/artwork/` | Validación de data URL y rutas de carátulas compartidas entre persistencia y transporte. |
@@ -47,7 +45,6 @@ flowchart TD
 | `internal/themes/family/` | Identificadores persistentes compartidos sin dependencias de la interfaz o el motor. |
 | `internal/library/` | Modelos de pistas, metadatos, escaneo y carátulas, independientes de la presentación. |
 | `internal/branding/`, `internal/lucideicons/` | Marca compartida e iconos vectoriales; fuentes de recursos para Gio y herramientas. |
-| `frontend/` | UI de compatibilidad Wails, bindings Go/TypeScript, componentes React, pruebas y estilos. |
 | `third_party/malgo/` | Dependencia parcheada y versionada con licencia, usada por el motor. |
 | `internal/core/audio/testdata/audio/`, `internal/testsupport/` | Audio de prueba licenciado y generador de WAV silencioso; no son contenido de la biblioteca del usuario. |
 | `cmd/`, `build/`, `scripts/` | Generadores de recursos, compilación, empaquetado, instalación y comprobaciones. |
@@ -96,7 +93,7 @@ La UI recibe los modelos mediante el servicio; no ejecuta SQL directamente.
 | `plays` | Historial de escucha local. |
 | `lyrics` | Letras guardadas y resultados de búsqueda asociados a la identidad de pista. |
 
-Los modelos de bibliotecas y carátulas residen en `internal/library`; el contrato de servicio mantiene esa fuente única para Gio y Wails. Los recorridos de actualización y migración evitan sobrescribir la base de datos de destino al importar un perfil distinto.
+Los modelos de bibliotecas y carátulas residen en `internal/library`; el contrato de servicio mantiene esa fuente única para la interfaz nativa. Los recorridos de actualización y migración evitan sobrescribir la base de datos de destino al importar un perfil distinto.
 
 ## Rendimiento y diseño extensible
 
@@ -112,7 +109,7 @@ En la release 1.2.0 el modelo `Theme` combina colores, nombre e imagen. En 1.3.0
 | Edición | Datos | Instalación habitual por usuario |
 | --- | --- | --- |
 | Gio | `%APPDATA%\MusicaNativaGio\library.db` | `%LOCALAPPDATA%\Programs\Musica Nativa Gio` |
-| Wails | `%APPDATA%\MusicaNativa\library.db` | Canal independiente, no se reemplaza al instalar Gio. |
+| Perfil histórico | `%APPDATA%\MusicaNativa\library.db` | Solo se conserva la importación explícita; no se modifica. |
 
 Gio toma un lock de perfil para impedir que varias instancias escriban en la misma base. Su actualizador valida la instalación y el candidato, descarga solo activos de su canal oficial, conserva un snapshot SQLite y el binario anterior, y exige un primer frame saludable antes de confirmar el reemplazo. Una comprobación en segundo plano ocurre una vez después del arranque sano de 1.2.0. La aplicación no se reinstala sin confirmación. [Detalles y recuperación](native/install-update.md).
 
@@ -120,7 +117,7 @@ Gio toma un lock de perfil para impedir que varias instancias escriban en la mis
 
 La guía operativa de [desarrollo](development.md) contiene comandos de compilación, pruebas, perfiles sintéticos y configuración de CI. Los [resultados de rendimiento](performance/README.md) distinguen entre medidas de CPU, memoria privada y residencia física, y la [verificación de 1.2.0](releases/verification-1.2.0.md) documenta la actualización real publicada.
 
-La reorganización del 25 de diciembre redujo la raíz de 111 archivos Go a dos entradas y conservó las 41 operaciones de servicio Wails. Se redujo duplicación de datos en Gio sin sustituir el motor. Los informes históricos y las versiones de código anteriores siguen recuperables desde Git.
+La reorganización histórica del 25 de diciembre redujo la raíz de 111 archivos Go a dos entradas. El desarrollo posterior elimina la segunda. Se redujo duplicación de datos en Gio sin sustituir el motor. Los informes históricos y las versiones de código anteriores siguen recuperables desde Git.
 
 ## Cierre de la reorganización local (26-12-2026)
 
@@ -141,8 +138,19 @@ La carpeta [themes](../internal/themes/README.md) concentra los recursos de cada
 - Prueba del ejecutable con una copia aislada de 12 WAV silenciosos: navegación por ocho vistas en las cinco familias, cuatro escenas y reproducción, pausa y cola correctas.
 - Recorrido idéntico por las cinco familias antes y después: memoria privada reproduciendo 248,32 frente a 247,77 MiB; en pausa 248,36 frente a 247,77 MiB. CPU reproduciendo 6,24 frente a 5,62 % de un núcleo; en pausa 0,31 frente a 0 %. Muestras de cinco segundos, una ejecución por compilación; no representan una medición de batería ni una mejora estadísticamente demostrada. El recorrido acumula fuentes y recursos de cinco familias y no equivale al consumo de inicio con un solo tema.
 
-La edición instalada y sus datos no se reemplazaron. Las dos entradas pequeñas
-en la raíz siguen siendo deliberadas: el sistema de compilación nativo y la
-inclusión relativa del frontend legacy dependen de ellas. Las vistas con
+La edición instalada y sus datos no se reemplazaron en esa prueba histórica. En el código actual solo queda main.go, con Gio. Las vistas con
 receptor compartido permanecen en gioapp hasta una revisión de su contrato;
 no se crean paquetes vacíos o wrappers que solo aparenten modularidad.
+
+### Edición única Gio (desarrollo posterior a 1.3.0)
+
+Se retiraron la segunda entrada, los bindings y frontend web, herramientas de
+empaquetado y dependencias de la antigua edición. El actualizador conserva sus
+nombres de activos y rutas de instalación para seguir aceptando actualizaciones
+desde Gio 1.3.0. También se conserva la importación explícita del perfil
+histórico, sin alterar sus datos.
+
+Validación local: paquete nativo y manifiesto de dos ejecutables comprobados,
+instalación/reinstalación/desinstalación aisladas, pruebas y go vet del proyecto,
+modo de diagnóstico, 272 capturas sintéticas y ningún módulo ni import de
+Wails en el grafo. No se publicó una versión nueva.

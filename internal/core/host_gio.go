@@ -1,5 +1,3 @@
-//go:build !wails
-
 package core
 
 import (
@@ -9,7 +7,7 @@ import (
 	"musica-nativa/internal/themes/standard"
 )
 
-// Gio's service boundary. UI code never touches service locks, queue internals,
+// The native service boundary. UI code never touches service locks, queue internals,
 // the audio device or the network client directly.
 func (s *LibraryService) NativeStart(ctx context.Context, emit func(string, any)) error {
 	s.emit = emit
@@ -20,8 +18,6 @@ func (s *LibraryService) NativeLyrics(id string) (Lyrics, error) { return s.lyri
 func (s *LibraryService) NativeAddFolders(paths []string) ([]string, error) {
 	return s.addFolders(paths)
 }
-
-type desktopHost struct{ emit func(string, any) }
 
 // Shared media invariants used by the Gio presentation.
 const NativeMaxArtworkPixels = maxArtworkThumbnailPixels

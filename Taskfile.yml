@@ -1,14 +1,5 @@
 version: '3'
 
-vars:
-  APP_NAME: "musica-nativa"
-  BIN_DIR: "bin"
-  VITE_PORT: '{{.WAILS_VITE_PORT | default 9245}}'
-
-includes:
-  common: ./build/Taskfile.yml
-  windows: ./build/windows/Taskfile.yml
-
 tasks:
   build:
     desc: Compila Música Nativa con Gio
@@ -35,28 +26,8 @@ tasks:
     cmds:
       - go test ./...
 
-  legacy:build:
-    desc: Compila la edición Wails
-    cmds:
-      - task: windows:build
-
-  legacy:package:
-    desc: Genera el instalador de Wails
-    cmds:
-      - task: windows:package
-
-  legacy:run:
-    desc: Abre el ejecutable de Wails
-    cmds:
-      - task: windows:run
-
-  legacy:dev:
-    desc: Inicia Wails con recarga automática de Vite
-    cmds:
-      - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
-
   native:build:
-    desc: Compila Gio sin WebView2
+    desc: Compila la aplicación nativa
     cmds:
       - powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1
 

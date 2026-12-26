@@ -1,5 +1,3 @@
-//go:build !wails
-
 package gioapp
 
 // drain incorpora los resultados pendientes antes de dibujar. Sale en cuanto
