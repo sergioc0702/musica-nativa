@@ -11,6 +11,7 @@ import (
 	"gioui.org/widget/material"
 	"image"
 	"musica-nativa/internal/core"
+	visualid "musica-nativa/internal/gioapp/identity"
 	icons "musica-nativa/internal/lucideicons"
 	"testing"
 )
@@ -92,7 +93,7 @@ func TestVaporwavePalettesFontsAndIcons(t *testing.T) {
 		t.Fatalf("palettes=%d face=%s", n, u.th.Face)
 	}
 	var normal, bold, vhs bool
-	for _, f := range nativeVaporwaveFaces() {
+	for _, f := range visualid.ForDesign("vaporwave").Faces() {
 		if f.Font.Typeface == "Space Grotesk" {
 			normal = normal || f.Font.Weight == font.Medium
 			bold = bold || f.Font.Weight == font.Bold
@@ -104,15 +105,15 @@ func TestVaporwavePalettesFontsAndIcons(t *testing.T) {
 	if !normal || !bold || !vhs {
 		t.Fatalf("font variants normal=%v bold=%v VHS=%v", normal, bold, vhs)
 	}
-	if len(nativeVaporwaveIdentity.glyphs) < 16 {
+	if len(visualid.ForDesign("vaporwave").Glyphs()) < 16 {
 		t.Fatal("native icon roles missing")
 	}
-	for _, d := range nativeVaporwaveIdentity.glyphs {
+	for _, d := range visualid.ForDesign("vaporwave").Glyphs() {
 		if _, err := widget.NewIcon(d); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if &nativeIdentityGlyph(core.NativeVaporwaveDesign, icons.ChartNoAxesColumnIncreasing)[0] == &icons.ChartNoAxesColumnIncreasing[0] {
+	if &visualid.Glyph(core.NativeVaporwaveDesign, icons.ChartNoAxesColumnIncreasing)[0] == &icons.ChartNoAxesColumnIncreasing[0] {
 		t.Fatal("sunset glyph missing")
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"gioui.org/widget/material"
 	"image"
 	"musica-nativa/internal/core"
+	visualid "musica-nativa/internal/gioapp/identity"
 	icons "musica-nativa/internal/lucideicons"
 	"testing"
 )
@@ -87,12 +88,12 @@ func TestMixtapeSixPalettesAndIdentity(t *testing.T) {
 	if u.th.Face != "Bricolage Grotesque, Go" {
 		t.Fatalf("wrong typeface %s", u.th.Face)
 	}
-	for _, g := range nativeMixtapeIdentity.glyphs {
+	for _, g := range visualid.ForDesign("mixtape").Glyphs() {
 		if _, err := widget.NewIcon(g); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if &nativeIdentityGlyph(core.NativeMixtapeDesign, icons.Disc3)[0] == &icons.Disc3[0] {
+	if &visualid.Glyph(core.NativeMixtapeDesign, icons.Disc3)[0] == &icons.Disc3[0] {
 		t.Fatal("cassette icon missing")
 	}
 }

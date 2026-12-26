@@ -2,9 +2,11 @@
 
 package core
 
+import "musica-nativa/internal/designfamily"
+
 // Native design families are distinct from colors. This permits new palettes
 // and custom copies without rewriting the layouts or identifying a theme by RGB.
-const NativeBrutalistaDesign = "brutalista"
+const NativeBrutalistaDesign = designfamily.Brutalista
 const NativeBrutalistaDefaultID = "brutalista-aurora"
 
 func nativeDesignThemes() []Theme {

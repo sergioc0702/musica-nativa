@@ -11,6 +11,7 @@ import (
 	"gioui.org/widget/material"
 	"image"
 	"musica-nativa/internal/core"
+	geom "musica-nativa/internal/gioapp/geometry"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -265,7 +266,7 @@ func (u *ui) timingPanel(g ctx, x, y, w, h int, p PlaybackState) {
 	box(g, x, y, w, 26, radiusMD, surfaceRaised())
 	u.text(g, x+10, y, w/2-10, 26, fmt.Sprintf("Marcadas %d/%d", marked, len(d.draft)), nativeTextStyle{Size: typeUI, Color: fg, Bold: true})
 	u.playbackAlignedText(g, x+w/2, y, w/2-10, 26, nativeTimeLabel(position)+" / "+nativeTimeLabel(u.timingDuration(p)), nativeTextStyle{Size: typeUI, Color: coral, Bold: true, Align: text.End})
-	q := nativeTimingWorkspaceGeometry(w, h)
+	q := geom.TimingWorkspaceGeometry(w, h)
 	if q.Wide {
 		u.sectionTitle(g, x, y+36, q.Controls.Dx(), 30, "Marcas y ajustes")
 		u.sectionTitle(g, x+q.Lines.Min.X, y+36, q.Lines.Dx(), 30, "Líneas y vista previa")
@@ -291,7 +292,7 @@ type nativeTimingAction struct {
 }
 
 func (u *ui) timingToolbar(g ctx, x, w, top int, actions ...nativeTimingAction) {
-	cells := nativeActionCells(image.Rect(x, top, x+w, top+32), len(actions), 6)
+	cells := geom.ActionCells(image.Rect(x, top, x+w, top+32), len(actions), 6)
 	for i, a := range actions {
 		if u.playbackAction(g, "timing_"+a.id, cells[i], nil, a.title, a.fill) {
 			a.fn()

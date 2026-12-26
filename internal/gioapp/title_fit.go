@@ -9,11 +9,12 @@ import (
 	"gioui.org/unit"
 	"golang.org/x/image/math/fixed"
 	"image"
+	visualid "musica-nativa/internal/gioapp/identity"
 )
 
 type nativeTitleFitKey struct {
 	value                  string
-	identity               *nativeIdentity
+	identity               *visualid.Identity
 	width, height, maxSize int
 	metric                 unit.Metric
 	locale                 system.Locale

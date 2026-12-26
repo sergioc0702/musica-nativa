@@ -13,7 +13,7 @@ Familia de diseño separada de las seis paletas de Mi Música Android: Atardecer
 
 ## Recursos
 
-`vaporwave_identity.go`, `vaporwave_palette.go` y `vaporwave_view.go` contienen la identidad, la paleta de superficies y el renderizado. El catálogo vive en `internal/core/theme_vaporwave_gio.go`. Se reutilizan el audio, los componentes de biblioteca y la caché de carátulas existente (miniaturas de 96 px). La animación de la cuadrícula y estrellas es una función de la posición de reproducción; no se añade un temporizador, vídeo, shader personalizado, WebView, ni trabajo en segundo plano. Se detiene en pausa, al minimizar, perder foco, cubrir la escena o activar movimiento reducido. Solo se dibujan un número acotado de puntos, líneas y curvas por frame.
+`identity/vaporwave.go`, `vaporwave_palette.go` y `vaporwave_view.go` contienen la identidad, la paleta de superficies y el renderizado. El catálogo vive en `internal/core/theme_vaporwave_gio.go`. Se reutilizan el audio, los componentes de biblioteca y la caché de carátulas existente (miniaturas de 96 px). La animación de la cuadrícula y estrellas es una función de la posición de reproducción; no se añade un temporizador, vídeo, shader personalizado, WebView, ni trabajo en segundo plano. Se detiene en pausa, al minimizar, perder foco, cubrir la escena o activar movimiento reducido. Solo se dibujan un número acotado de puntos, líneas y curvas por frame.
 
 Pruebas: geometría de shell, tarjetas cuadradas, solapa y títulos adaptables; seis paletas, contraste, glifos y pesos reales de fuente, cambio de paleta sin recrear shaper, condición de movimiento; fixture visual 1600×900 y 900×560. Suite Gio y `go vet` aprobados.
 ### Optimización adicional del paisaje

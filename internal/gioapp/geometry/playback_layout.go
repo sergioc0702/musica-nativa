@@ -1,11 +1,11 @@
 //go:build gio
 
-package gioapp
+package geometry
 
 import "image"
 
 // Equal-width controls distribute the remainder rather than leaving a gap.
-func nativeActionCells(r image.Rectangle, n, gap int) []image.Rectangle {
+func ActionCells(r image.Rectangle, n, gap int) []image.Rectangle {
 	if n <= 0 || r.Empty() {
 		return nil
 	}
@@ -18,12 +18,12 @@ func nativeActionCells(r image.Rectangle, n, gap int) []image.Rectangle {
 	return out
 }
 
-type nativeLyricRowLayout struct{ Card, Time, Copy image.Rectangle }
+type LyricRowLayout struct{ Card, Time, Copy image.Rectangle }
 
-func nativeLyricRowGeometry(w, h int, synced bool) nativeLyricRowLayout {
+func LyricRowGeometry(w, h int, synced bool) LyricRowLayout {
 	r := image.Rect(0, 2, max(1, w-14), h-4)
 	left := 16
-	q := nativeLyricRowLayout{Card: r}
+	q := LyricRowLayout{Card: r}
 	if synced {
 		q.Time = image.Rect(16, 8, 66, h-8)
 		left = 76
@@ -32,35 +32,35 @@ func nativeLyricRowGeometry(w, h int, synced bool) nativeLyricRowLayout {
 	return q
 }
 
-type nativeEQScaleLayout struct {
+type EQScaleLayout struct {
 	Plot  image.Rectangle
 	Bands [10]image.Rectangle
 }
 
-func nativeEQScaleGeometry(w, h int) nativeEQScaleLayout {
-	q := nativeEQScaleLayout{Plot: image.Rect(46, 42, w-16, max(44, h-46))}
+func EQScaleGeometry(w, h int) EQScaleLayout {
+	q := EQScaleLayout{Plot: image.Rect(46, 42, w-16, max(44, h-46))}
 	for i := range q.Bands {
 		q.Bands[i] = image.Rect(q.Plot.Min.X+i*q.Plot.Dx()/10, q.Plot.Min.Y, q.Plot.Min.X+(i+1)*q.Plot.Dx()/10, q.Plot.Max.Y)
 	}
 	return q
 }
-func (q nativeEQScaleLayout) GainY(gain float64) int {
+func (q EQScaleLayout) GainY(gain float64) int {
 	gain = max(-12, min(12, gain))
 	return q.Plot.Min.Y + int((12-gain)*float64(q.Plot.Dy())/24)
 }
 
-type nativeTimingWorkspaceLayout struct {
+type TimingWorkspaceLayout struct {
 	Status, Controls, Lines, Footer image.Rectangle
 	Wide                            bool
 }
 
-func nativeTimingWorkspaceGeometry(w, h int) nativeTimingWorkspaceLayout {
-	q := nativeTimingWorkspaceLayout{Status: image.Rect(0, 0, w, 26), Footer: image.Rect(0, h-38, w, h-6)}
+func TimingWorkspaceGeometry(w, h int) TimingWorkspaceLayout {
+	q := TimingWorkspaceLayout{Status: image.Rect(0, 0, w, 26), Footer: image.Rect(0, h-38, w, h-6)}
 	q.Wide = w >= 900 && h >= 420
 	if q.Wide {
 		left := max(548, w*56/100)
 		q.Controls = image.Rect(0, 76, left, 268)
-		q.Lines = image.Rect(left+spaceLG, 36, w, h-44)
+		q.Lines = image.Rect(left+SpaceLG, 36, w, h-44)
 	} else {
 		q.Controls = image.Rect(0, 30, w, 202)
 		q.Lines = image.Rect(0, 204, w, h-44)
@@ -68,10 +68,10 @@ func nativeTimingWorkspaceGeometry(w, h int) nativeTimingWorkspaceLayout {
 	return q
 }
 
-type nativeQueueHeaderLayout struct{ Card, Title, Note, Actions, Table image.Rectangle }
+type QueueHeaderLayout struct{ Card, Title, Note, Actions, Table image.Rectangle }
 
-func nativeQueueHeaderGeometry(w, h int) nativeQueueHeaderLayout {
-	q := nativeQueueHeaderLayout{}
+func QueueHeaderGeometry(w, h int) QueueHeaderLayout {
+	q := QueueHeaderLayout{}
 	if h < 400 {
 		q.Card = image.Rect(0, 0, w, 64)
 		q.Note = image.Rect(0, 70, w, 96)

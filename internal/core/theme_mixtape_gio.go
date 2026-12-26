@@ -2,7 +2,9 @@
 
 package core
 
-const NativeMixtapeDesign = "mixtape"
+import "musica-nativa/internal/designfamily"
+
+const NativeMixtapeDesign = designfamily.Mixtape
 const NativeMixtapeDefaultID = "mixtape-ahumado"
 
 func nativeMixtapeThemes() []Theme {

@@ -5,6 +5,7 @@ package gioapp
 import (
 	"fmt"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 
 	"gioui.org/op/paint"
 	"gioui.org/text"
@@ -26,7 +27,7 @@ type nativeFichaShellLayout struct {
 }
 
 func nativeFichaShellGeometry(w, h int, rightMode int, scene bool) nativeFichaShellLayout {
-	bottom := max(terminalNavHeight, h-nativePlayerHeightForWidth(w))
+	bottom := max(terminalNavHeight, h-geom.PlayerHeightForWidth(w))
 	right := 0
 	// Details are opt-in; the Scene already contains the full track dossier.
 	if !scene && rightMode > 0 && w >= 850 {

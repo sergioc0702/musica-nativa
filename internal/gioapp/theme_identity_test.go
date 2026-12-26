@@ -7,6 +7,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 	"musica-nativa/internal/core"
+	visualid "musica-nativa/internal/gioapp/identity"
 	icons "musica-nativa/internal/lucideicons"
 	"testing"
 )
@@ -58,7 +59,7 @@ func TestNativeBrutalistaIdentityRoles(t *testing.T) {
 	if body.Typeface != "Archivo, Go" || body.Weight != font.SemiBold {
 		t.Fatalf("unexpected body font: %v", body)
 	}
-	for original, data := range nativeBrutalistaIdentity.glyphs {
+	for original, data := range visualid.ForDesign("brutalista").Glyphs() {
 		if len(data) == 0 || &data[0] == original {
 			t.Fatal("expected distinct glyph for every mapped role")
 		}
@@ -66,16 +67,16 @@ func TestNativeBrutalistaIdentityRoles(t *testing.T) {
 			t.Fatalf("invalid vector glyph: %v", err)
 		}
 	}
-	if len(nativeBrutalistaIdentity.glyphs) != 48 {
-		t.Fatalf("expected all 48 shared glyph roles, got %d", len(nativeBrutalistaIdentity.glyphs))
+	if len(visualid.ForDesign("brutalista").Glyphs()) != 48 {
+		t.Fatalf("expected all 48 shared glyph roles, got %d", len(visualid.ForDesign("brutalista").Glyphs()))
 	}
-	if got := nativeIdentityGlyph("future", icons.House); &got[0] != &icons.House[0] {
+	if got := visualid.Glyph("future", icons.House); &got[0] != &icons.House[0] {
 		t.Fatal("unknown designs must fall back to standard glyphs")
 	}
-	if nativeIdentityGlyph("brutalista", nil) != nil {
+	if visualid.Glyph("brutalista", nil) != nil {
 		t.Fatal("nil icon must remain nil")
 	}
-	if &nativeIdentityGlyph("brutalista", icons.Heart)[0] == &nativeIdentityGlyph("brutalista", icons.HeartFilled)[0] {
+	if &visualid.Glyph("brutalista", icons.Heart)[0] == &visualid.Glyph("brutalista", icons.HeartFilled)[0] {
 		t.Fatal("favorite state must remain distinguishable")
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"gioui.org/text"
 	"gioui.org/unit"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 	"strings"
 )
@@ -53,13 +54,13 @@ func nativeGroupInitials(name string) string {
 }
 
 func (u *ui) drawNativeGroupTile(g ctx, x, y, w int, group nativeGroup, album bool, id string) {
-	d := nativeLibraryTileGeometry(w)
+	d := geom.LibraryTileGeometry(w)
 	if u.vaporwaveChrome {
 		d = nativeVaporwaveTileGeometry(w)
 	}
 	u.drawNativeGroupTileLayout(g, x, y, w, group, album, id, d, false)
 }
-func (u *ui) drawNativeGroupTileLayout(g ctx, x, y, w int, group nativeGroup, album bool, id string, d nativeLibraryTileLayout, homeShelf bool) {
+func (u *ui) drawNativeGroupTileLayout(g ctx, x, y, w int, group nativeGroup, album bool, id string, d geom.LibraryTileLayout, homeShelf bool) {
 	cardRect := d.Card.Add(image.Pt(x, y))
 	if u.vaporwaveChrome {
 		u.drawVaporwaveGroupTile(g, x, y, w, group, album, id, d, homeShelf, 0)

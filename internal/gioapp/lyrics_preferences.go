@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"gioui.org/op"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 	"time"
 )
@@ -152,7 +153,7 @@ func (u *ui) nativeLyricSettingsPanel(g ctx, x, y, w, h int) {
 	if progress.Total > 0 {
 		box(g, x+12, y+198, barW*min(progress.Total, progress.Processed)/progress.Total, 7, radiusPill, coral)
 	}
-	cells := nativeActionCells(image.Rect(x+12, y+215, x+w-12, y+258), 4, 6)
+	cells := geom.ActionCells(image.Rect(x+12, y+215, x+w-12, y+258), 4, 6)
 	values := []int{progress.Synced, progress.Kept, progress.Pending, progress.Errors}
 	labels := []string{"Sincronizadas", "Conservadas", "Pendientes", "Errores"}
 	for i, r := range cells {

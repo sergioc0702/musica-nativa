@@ -11,6 +11,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget/material"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	"testing"
 )
 
@@ -25,7 +26,7 @@ func TestNativeHomeRankingClick(t *testing.T) {
 		router.Frame(&ops)
 	}
 	frame()
-	pos := f32.Pt(125, 38+6+nativeHomeRankRowHeight+25)
+	pos := f32.Pt(125, 38+6+geom.HomeRankRowHeight+25)
 	router.Queue(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})
 	frame()
 	router.Queue(pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})

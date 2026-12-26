@@ -31,6 +31,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1
 
 El script ejecuta pruebas Go y `go vet`, genera los recursos de Windows, compila con CGO/Windows amd64 y comprueba que el grafo no incluye Wails. El resultado normal es `bin/musica-nativa-gio.exe`. Puedes usar `-Output C:\ruta\candidato.exe` para compilar sin reemplazar una copia abierta. `-SkipTests` solo es adecuado si ya verificaste exactamente el mismo código.
 
+Los candidatos anteriores pueden archivarse con `scripts/archive-native-builds.ps1 -WhatIf` (vista previa) o sin `-WhatIf` para moverlos a `bin/archive/<fecha>/`, con un manifiesto SHA-256. No se borran binarios y no se mueve una aplicación abierta. Se conserva `musica-nativa-gio.exe` por defecto.
+
 Para evitar que una copia de desarrollo use el perfil de la instalación, configura un `APPDATA` diferente **solo en el proceso de prueba**, o usa las pruebas automatizadas con bibliotecas temporales. Nunca borres ni sobrescribas la biblioteca personal para obtener resultados de rendimiento.
 
 ## Pruebas

@@ -8,6 +8,7 @@ import (
 	"gioui.org/text"
 	"gioui.org/widget/material"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 	"slices"
 )
@@ -68,7 +69,7 @@ func (u *ui) equalizerPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		tone = active
 	}
 	u.caption(g, x+50, y+33, max(1, w-300), 22, state+" · "+current, muted)
-	cells := nativeActionCells(image.Rect(x+w-242, y+13, x+w-12, y+51), 2, 8)
+	cells := geom.ActionCells(image.Rect(x+w-242, y+13, x+w-12, y+51), 2, 8)
 	if u.playbackAction(g, "eq-enable", cells[0], nil, label, tone) {
 		u.send(func(s *LibraryService) error {
 			st := s.NativePlayback()
@@ -95,7 +96,7 @@ func (u *ui) equalizerPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		cols = 3
 	}
 	for i, preset := range nativeEQPresets {
-		cells := nativeActionCells(image.Rect(x, y+i/cols*38, x+w, y+i/cols*38+32), cols, 6)
+		cells := geom.ActionCells(image.Rect(x, y+i/cols*38, x+w, y+i/cols*38+32), cols, 6)
 		fill := surfaceRaised()
 		if preset.name == current {
 			fill = active
@@ -125,7 +126,7 @@ func (u *ui) equalizerPanel(g ctx, x, y, w, h int, p PlaybackState) {
 
 func (u *ui) nativeEQGraph(g ctx, x, y, w, h int, p PlaybackState) {
 	box(g, x, y, w, h, radiusLG, panel)
-	q := nativeEQScaleGeometry(w, h)
+	q := geom.EQScaleGeometry(w, h)
 	for _, gain := range []float64{12, 6, 0, -6, -12} {
 		yy := y + q.GainY(gain)
 		c := line

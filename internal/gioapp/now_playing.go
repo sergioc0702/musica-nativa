@@ -10,6 +10,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget/material"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 	"strings"
 )
@@ -42,7 +43,7 @@ func nativeNowPlayingFileInfo(t song) string {
 }
 
 func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur song) {
-	n := nativeNowPlayingGeometry(r)
+	n := geom.NowPlayingGeometry(r)
 	if u.brutalistaChrome {
 		n = nativeBrutalistaDetailsGeometry(r)
 	}
@@ -228,7 +229,7 @@ func (u *ui) nowPlayingContextActions(g ctx, r image.Rectangle, t song, showFavo
 	if !showFavorite {
 		actions = actions[1:]
 	}
-	cells := nativeNowPlayingActionCells(r, len(actions))
+	cells := geom.NowPlayingActionCells(r, len(actions))
 	if len(actions) > 0 {
 		first := cells[0]
 		box(g, r.Min.X+2, first.Min.Y-4, r.Dx()-4, r.Max.Y-first.Min.Y+2, radiusLG, panel)

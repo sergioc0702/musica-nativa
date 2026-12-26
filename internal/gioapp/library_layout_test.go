@@ -11,82 +11,9 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget/material"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	"testing"
 )
-
-func TestNativeLibraryToolbarNoOverlap(t *testing.T) {
-	for _, w := range []int{450, 500, 560, 680, 900, 1400} {
-		for _, remove := range []bool{false, true} {
-			g := nativeLibraryToolbarGeometry(w, remove)
-			frame := image.Rect(0, 0, w, 42)
-			controls := []image.Rectangle{g.Play, g.Shuffle, g.Sort, g.Remove}
-			for i, r := range controls {
-				if r.Empty() {
-					continue
-				}
-				if !r.In(frame) || r.Dx() < 38 {
-					t.Fatalf("toolbar width %d: %+v", w, g)
-				}
-				for _, other := range controls[:i] {
-					if r.Overlaps(other) {
-						t.Fatalf("toolbar overlap: %+v", g)
-					}
-				}
-			}
-		}
-	}
-}
-func TestNativeTrackColumnsStayWithinRow(t *testing.T) {
-	for _, w := range []int{430, 500, 560, 679, 680, 900, 1400} {
-		for _, favorite := range []bool{true, false} {
-			c := nativeLibraryTrackColumns(w, favorite)
-			frame := image.Rect(0, 0, w, nativeLibraryRowHeight)
-			rs := []image.Rectangle{c.Number, c.Cover, c.Title, c.Artist, c.Album, c.Duration, c.Favorite}
-			for i, r := range rs {
-				if r.Empty() {
-					continue
-				}
-				if !r.In(frame) {
-					t.Fatalf("column outside width %d: %+v", w, c)
-				}
-				for _, other := range rs[:i] {
-					if r.Overlaps(other) {
-						t.Fatalf("column overlap: %+v", c)
-					}
-				}
-			}
-			if c.Title.Dx() < 100 || c.Duration.Dx() < 36 || favorite && c.Favorite.Dx() < 32 {
-				t.Fatalf("unusable columns %+v", c)
-			}
-			if w < 680 && !c.Artist.Empty() {
-				t.Fatal("compact artist belongs to title region")
-			}
-		}
-	}
-}
-func TestNativeLibraryHeroAndDetailGeometry(t *testing.T) {
-	for _, w := range []int{450, 560, 759, 760, 900, 1400} {
-		h := nativeHomeHeroGeometry(w)
-		if h.Feature.Overlaps(h.Stats) || h.Feature.Empty() || h.Feature.Max.X > w || h.Stats.Max.X > w {
-			t.Fatalf("invalid home layout %+v", h)
-		}
-		if w >= 760 && h.Stats.Empty() {
-			t.Fatal("wide layout missing stats")
-		}
-		d := nativeLibraryDetailGeometry(w)
-		if d.Art.Overlaps(d.Copy) || d.Art.Overlaps(d.Back) || d.Copy.Overlaps(d.Back) || !d.Art.In(d.Hero) || !d.Copy.In(d.Hero) || !d.Back.In(d.Hero) {
-			t.Fatalf("detail overlap %+v", d)
-		}
-	}
-}
-func TestNativeGroupTileGeometry(t *testing.T) {
-	for _, w := range []int{132, 160, 180, 240} {
-		a := nativeLibraryTileGeometry(w)
-		if !a.Art.In(a.Card) || !a.Title.In(a.Card) || !a.Subtitle.In(a.Card) || !a.Play.In(a.Card) || a.Title.Overlaps(a.Play) || a.Subtitle.Overlaps(a.Play) || a.Art.Overlaps(a.Title) {
-			t.Fatalf("tile overflow %+v", a)
-		}
-	}
-}
 
 func TestNativeLibraryTrackSummary(t *testing.T) {
 	s := nativeLibraryTrackSummary([]song{{ID: "a", DurationSeconds: 61, Available: true, Favorite: true}, {ID: "b", DurationSeconds: 120, Available: false}, {ID: "c", DurationSeconds: -5, Available: true}})
@@ -106,9 +33,9 @@ func TestNativeGroupPlayDoesNotOpenDetail(t *testing.T) {
 		u := &ui{th: material.NewTheme(), bridge: &bridge{jobs: make(chan command, 8)}, page: "Álbumes"}
 		u.library.Tracks = []song{track}
 		group := nativeGroups(u.library.Tracks, true)[0]
-		geometry := nativeLibraryTileGeometry(200)
+		geometry := geom.LibraryTileGeometry(200)
 		if home {
-			geometry = nativeHomeShelfTileGeometry(200)
+			geometry = geom.HomeShelfTileGeometry(200)
 		}
 		frame := func() {
 			ops.Reset()
@@ -132,7 +59,7 @@ func TestNativeTrackFavoriteDoesNotPlayRow(t *testing.T) {
 	var router input.Router
 	var ops op.Ops
 	u := &ui{th: material.NewTheme(), bridge: &bridge{jobs: make(chan command, 8)}, page: "Canciones", libraryLoaded: true, rows: []song{{ID: "a", Title: "Primera", Available: true}, {ID: "b", Title: "Segunda", Available: true}}}
-	c := nativeLibraryTrackColumns(550, true)
+	c := geom.LibraryTrackColumns(550, true)
 	frame := func() {
 		ops.Reset()
 		u.drawNativeTrackRow(layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(550, 54))}, c, 550, 1, PlaybackState{})
@@ -227,7 +154,7 @@ func TestNativeHomeShelfHoverEmphasis(t *testing.T) {
 	var ops op.Ops
 	u := &ui{th: material.NewTheme(), bridge: &bridge{jobs: make(chan command, 8)}, page: "Inicio"}
 	group := nativeGroups([]song{{ID: "a", Title: "Prueba", Album: "Álbum", Available: true}}, true)[0]
-	layoutTile := nativeHomeShelfTileGeometry(200)
+	layoutTile := geom.HomeShelfTileGeometry(200)
 	frame := func() bool {
 		ops.Reset()
 		g := layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(240, 320))}
@@ -259,8 +186,8 @@ func TestNativeHomeShelfHoverEmphasis(t *testing.T) {
 func TestNativeTrackHeaderAlignsWithRows(t *testing.T) {
 	for _, w := range []int{430, 550, 679, 680, 900, 1400} {
 		for _, favorite := range []bool{true, false} {
-			c := nativeLibraryTrackColumns(w, favorite)
-			header := nativeTrackHeaderCells(c)
+			c := geom.LibraryTrackColumns(w, favorite)
+			header := geom.TrackHeaderCells(c)
 			want := []image.Rectangle{c.Title, c.Artist, c.Album, c.Duration}
 			for i, r := range header {
 				if want[i].Empty() {
@@ -275,10 +202,10 @@ func TestNativeTrackHeaderAlignsWithRows(t *testing.T) {
 			}
 		}
 	}
-	if h := nativeTrackTableHeight(700, 1); h != 40+nativeLibraryRowHeight+4 {
+	if h := geom.TrackTableHeight(700, 1); h != 40+geom.LibraryRowHeight+4 {
 		t.Fatalf("single track surface %d", h)
 	}
-	if h := nativeTrackTableHeight(300, 177); h != 300 {
+	if h := geom.TrackTableHeight(300, 177); h != 300 {
 		t.Fatalf("scrolling table overflow %d", h)
 	}
 }
@@ -299,7 +226,7 @@ func TestNativeTrackHeaderClickSort(t *testing.T) {
 		router.Frame(&ops)
 	}
 	frame()
-	c := nativeLibraryTrackColumns(w-14, true)
+	c := geom.LibraryTrackColumns(w-14, true)
 	pos := f32.Pt(float32(c.Artist.Min.X+20), 18)
 	click := func() {
 		router.Queue(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})

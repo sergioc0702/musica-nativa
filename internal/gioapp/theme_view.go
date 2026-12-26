@@ -7,6 +7,7 @@ import (
 	"gioui.org/text"
 	"gioui.org/widget/material"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 	"strings"
 )
@@ -108,7 +109,7 @@ func (u *ui) themeListPanel(g ctx, x, y, w, h int) {
 	}
 	area(g, x, y+50, w, h-50, func(g ctx) {
 		width := w - 14
-		cols, cw := nativeThemeGridGeometry(width)
+		cols, cw := geom.ThemeGridGeometry(width)
 		rows := (len(palettes) + cols - 1) / cols
 		material.List(u.th, &u.themeUI.list).Layout(g, rows, func(g ctx, row int) dim {
 			for i := row * cols; i < min(len(palettes), (row+1)*cols); i++ {
@@ -120,7 +121,7 @@ func (u *ui) themeListPanel(g ctx, x, y, w, h int) {
 	})
 }
 func (u *ui) nativeThemeCard(g ctx, x, y, w int, t Theme) {
-	q := nativeThemeCardGeometry(w, !t.BuiltIn)
+	q := geom.ThemeCardGeometry(w, !t.BuiltIn)
 	origin := image.Pt(x, y)
 	chosen := t.ID == u.library.ActiveTheme
 	fill, border := panel, line
@@ -260,7 +261,7 @@ func (u *ui) themeEditorPanel(g ctx, x, y, w, h int) {
 			default:
 				u.cardTitle(g, 0, 0, width, 30, "Imagen de fondo")
 				u.nativeThemeField(g, 0, 33, width, 6, "Ruta de imagen local")
-				cells := nativeActionCells(image.Rect(0, 105, width, 143), 2, 8)
+				cells := geom.ActionCells(image.Rect(0, 105, width, 143), 2, 8)
 				if u.playbackAction(g, "theme:preview", cells[0], icons.Image, "Previsualizar imagen", surfaceRaised()) && !n.busy {
 					u.previewNativeThemeImage()
 				}

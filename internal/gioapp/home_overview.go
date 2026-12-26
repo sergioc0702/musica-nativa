@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"fmt"
+	geom "musica-nativa/internal/gioapp/geometry"
 
 	"image"
 	"math/rand/v2"
@@ -113,12 +114,6 @@ func buildNativeHomeOverview(songs []song, hist ListeningHistory, now time.Time,
 	return m
 }
 
-func nativeHomeGrid(w, count int) (int, int) {
-	w = max(1, w)
-	cols := max(1, min(max(1, count), min(7, (w+spaceMD)/(132+spaceMD))))
-	return cols, max(1, (w-(cols-1)*spaceMD)/cols)
-}
-
 func nativeGreeting(t time.Time) string {
 	switch h := t.Hour(); {
 	case h >= 6 && h < 12:
@@ -168,7 +163,7 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 		return
 	}
 	u.homeList.Axis = layout.Vertical
-	_, right := nativeShellGeometry(int(g.Metric.PxToDp(g.Constraints.Max.X)), u.shell.collapsed, u.shell.rightMode)
+	_, right := geom.ShellGeometry(int(g.Metric.PxToDp(g.Constraints.Max.X)), u.shell.collapsed, u.shell.rightMode)
 	duplicateCover := right > 0 && p.Path != "" && cur.ID != ""
 	sections := []string{"hero", "mix"}
 	if u.terminalChrome {
@@ -261,15 +256,15 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 func (u *ui) homeTopRanking(g ctx, w int, p PlaybackState, tracks []song) int {
 	n := min(5, len(tracks))
 	const top, pad = 38, 6
-	height := 2*pad + n*nativeHomeRankRowHeight
+	height := 2*pad + n*geom.HomeRankRowHeight
 	u.sectionTitle(g, 0, 0, w, 34, "Lo que más escuchas")
 	if !u.terminalChrome {
 		framedBox(g, 0, top, w, height, radiusXL, 1, panel, line)
 	}
-	area(g, pad, top+pad, w-2*pad, n*nativeHomeRankRowHeight, func(g ctx) {
-		q := nativeHomeRankRowGeometry(w - 2*pad)
+	area(g, pad, top+pad, w-2*pad, n*geom.HomeRankRowHeight, func(g ctx) {
+		q := geom.HomeRankRowGeometry(w - 2*pad)
 		for i, t := range tracks[:n] {
-			y := i * nativeHomeRankRowHeight
+			y := i * geom.HomeRankRowHeight
 			area(g, 0, y, q.Row.Dx(), q.Row.Dy(), func(g ctx) {
 				selected := p.Path != "" && p.Path == t.Path
 				if selected {
@@ -300,7 +295,7 @@ func (u *ui) homeTopRanking(g ctx, w int, p PlaybackState, tracks []song) int {
 }
 
 func (u *ui) drawNativeHomeFeature(g ctx, w int, p PlaybackState, cur song, m *nativeHomeOverview, duplicateCover bool) int {
-	geo := nativeHomeHeroGeometry(w)
+	geo := geom.HomeHeroGeometry(w)
 	u.homeHero(g, geo.Feature, p, cur, m, duplicateCover)
 	if !geo.Stats.Empty() {
 		u.drawNativeHomeStats(g, geo.Stats, m)
@@ -340,7 +335,7 @@ func (u *ui) nativeHomeHeroAction(p PlaybackState, m *nativeHomeOverview) {
 func (u *ui) homeHero(g ctx, r image.Rectangle, p PlaybackState, cur song, m *nativeHomeOverview, duplicateCover bool) {
 	track, title, detail, eyebrow := u.nativeHomeHeroCopy(p, cur, m)
 	u.drawThemeHero(g, r, u.nativeLibraryTint(track))
-	c := nativeHomeHeroContentGeometry(r, duplicateCover)
+	c := geom.HomeHeroContentGeometry(r, duplicateCover)
 	if !c.Art.Empty() {
 		u.artRounded(g, c.Art.Min.X, c.Art.Min.Y, c.Art.Dx(), track, 256, radiusXL)
 	}
@@ -370,7 +365,7 @@ func (u *ui) drawNativeHomeStats(g ctx, r image.Rectangle, m *nativeHomeOverview
 		{"Duración", fmt.Sprintf("%d h %02d min", m.seconds/3600, m.seconds%3600/60), icons.History},
 	}
 	for i, v := range values {
-		c := nativeHomeStatsRowGeometry(r, i)
+		c := geom.HomeStatsRowGeometry(r, i)
 		icon(g, c.Icon.Min.X, c.Icon.Min.Y, c.Icon.Dx(), v.icon, coral)
 		u.caption(g, c.Label.Min.X, c.Label.Min.Y, c.Label.Dx(), c.Label.Dy(), v.label, muted)
 		u.playbackAlignedText(g, c.Value.Min.X, c.Value.Min.Y, c.Value.Dx(), c.Value.Dy(), v.value, nativeTextStyle{Size: typeUI, Bold: true, Align: text.End})
@@ -387,11 +382,11 @@ func (u *ui) homeMixes(g ctx, w int, m *nativeHomeOverview) int {
 		{"favmix", "Tus favoritas", fmt.Sprintf("%d canciones", len(m.favorites)), icons.HeartFilled, m.favorites},
 		{"dailymix", "Mezcla del día", "Una selección para ti", icons.PlayFilled, m.daily},
 	}
-	geo := nativeHomeMixGeometry(w)
+	geo := geom.HomeMixGeometry(w)
 	u.sectionTitle(g, 0, 0, w, 30, "Elige tu momento")
 	for i, e := range entries {
 		r := geo.Cards[i]
-		c := nativeHomeMixCardGeometry(r, len(e.tracks) > 0)
+		c := geom.HomeMixCardGeometry(r, len(e.tracks) > 0)
 		fill := blendTheme(panel, coral, 8+i*4)
 		if u.terminalChrome {
 			divider(g, r.Min.X, r.Min.Y, r.Dx())
@@ -439,7 +434,7 @@ func (u *ui) homeMixes(g ctx, w int, m *nativeHomeOverview) int {
 }
 
 func (u *ui) homeShelf(g ctx, w int, id, title string, items []nativeGroup, artist, refresh bool) int {
-	cols, n := nativeHomeGrid(w, len(items))
+	cols, n := geom.HomeGrid(w, len(items))
 	if u.vaporwaveChrome && cols > 6 {
 		cols = 6
 		n = max(1, (w-(cols-1)*spaceMD)/cols)
@@ -460,7 +455,7 @@ func (u *ui) homeShelf(g ctx, w int, id, title string, items []nativeGroup, arti
 		}
 	}
 	n = min(n, 200)
-	d := nativeHomeShelfTileGeometry(n)
+	d := geom.HomeShelfTileGeometry(n)
 	if u.vaporwaveChrome {
 		d = nativeVaporwaveTileGeometry(n)
 	}

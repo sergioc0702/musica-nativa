@@ -12,6 +12,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 	"strings"
 )
@@ -22,9 +23,9 @@ import (
 const (
 	spaceXXS = 2
 	spaceXS  = 4
-	spaceSM  = 8
-	spaceMD  = 12
-	spaceLG  = 16
+	spaceSM  = geom.SpaceSM
+	spaceMD  = geom.SpaceMD
+	spaceLG  = geom.SpaceLG
 	spaceXL  = 20
 	space2XL = 24
 	space3XL = 32

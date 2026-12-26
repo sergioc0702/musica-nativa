@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"math"
+	geom "musica-nativa/internal/gioapp/geometry"
 
 	"gioui.org/f32"
 	"gioui.org/font"
@@ -36,7 +37,7 @@ type nativeVaporwaveShellLayout struct{ Header, Nav, Body, Content, Detail, Play
 func nativeVaporwaveShellGeometry(w, h, rightMode int) nativeVaporwaveShellLayout {
 	const top = 62
 	const nav = 44
-	bottom := max(top+nav, h-nativePlayerHeightForWidth(w))
+	bottom := max(top+nav, h-geom.PlayerHeightForWidth(w))
 	right := 0
 	if (rightMode > 0 && w >= 920) || (rightMode == 0 && w >= 1130) {
 		right = min(292, w/4)
@@ -435,12 +436,12 @@ func (u *ui) drawVaporwaveScene(g ctx, x, y, w, h int, p PlaybackState, cur song
 	}
 }
 
-func nativeVaporwaveTileGeometry(w int) nativeLibraryTileLayout {
+func nativeVaporwaveTileGeometry(w int) geom.LibraryTileLayout {
 	w = max(60, w)
 	a := image.Rect(5, 17, w-5, w+7)
-	return nativeLibraryTileLayout{Card: image.Rect(0, 0, w, w+73), Art: a, Title: image.Rect(3, w+12, w-3, w+47), Subtitle: image.Rect(3, w+47, w-3, w+68), Play: image.Rect(w-44, w-36, w-9, w-1)}
+	return geom.LibraryTileLayout{Card: image.Rect(0, 0, w, w+73), Art: a, Title: image.Rect(3, w+12, w-3, w+47), Subtitle: image.Rect(3, w+47, w-3, w+68), Play: image.Rect(w-44, w-36, w-9, w-1)}
 }
-func (u *ui) drawVaporwaveGroupTile(g ctx, x, y, w int, group nativeGroup, album bool, id string, d nativeLibraryTileLayout, home bool, catalogNo int) {
+func (u *ui) drawVaporwaveGroupTile(g ctx, x, y, w int, group nativeGroup, album bool, id string, d geom.LibraryTileLayout, home bool, catalogNo int) {
 	c := u.vaporwaveSkin
 	if u.button(g, id, x, y, w, d.Card.Dy(), nil, "", ink{}, group.name) {
 		u.openNativeGroup(group, album)

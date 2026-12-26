@@ -7,6 +7,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget/material"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 	"sort"
 	"strings"
@@ -112,7 +113,7 @@ func (u *ui) lyricsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 	}
 	y += 94
 	h -= 94
-	cells := nativeActionCells(image.Rect(x, y, x+w, y+38), 4, 8)
+	cells := geom.ActionCells(image.Rect(x, y, x+w, y+38), 4, 8)
 	if u.lyricLoaded && u.playbackAction(g, "editlyrics", cells[0], icons.Pencil, "Editar texto", surfaceRaised()) {
 		u.lyricEditing = true
 		return
@@ -178,7 +179,7 @@ func (u *ui) lyricsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 
 func (u *ui) nativeLyricTextEditor(g ctx, x, y, w, h int) {
 	u.cardTitle(g, x, y, w-200, 30, "Editar letra")
-	cells := nativeActionCells(image.Rect(x+w-226, y, x+w, y+36), 2, 8)
+	cells := geom.ActionCells(image.Rect(x+w-226, y, x+w, y+36), 2, 8)
 	if u.playbackAction(g, "cancellyrics", cells[0], nil, "Cancelar", surfaceRaised()) {
 		u.lyricEditing = false
 		u.lyricEditor.SetText(u.lyricData.Text)
@@ -194,7 +195,7 @@ func (u *ui) nativeLyricTextEditor(g ctx, x, y, w, h int) {
 // The viewer and the floating panel share geometry and active state styling.
 // Enhanced LRC still displays its stored words, never fabricates timing marks.
 func (u *ui) drawNativeLyricRow(g ctx, w, h int, l LyricLine, synced, selected bool, position int64) {
-	q := nativeLyricRowGeometry(w, h, synced)
+	q := geom.LyricRowGeometry(w, h, synced)
 	color := muted
 	if selected {
 		box(g, q.Card.Min.X, q.Card.Min.Y, q.Card.Dx(), q.Card.Dy(), radiusLG, blendTheme(panel, coral, 13))

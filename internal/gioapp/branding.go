@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"image"
 	"image/png"
+	visualid "musica-nativa/internal/gioapp/identity"
 	"sync"
 
 	"gioui.org/op/clip"
@@ -37,4 +38,4 @@ func nativeDrawBrand(g ctx, x, y, size int) {
 	drawNativeThemeImage(g, x, y, size, size, nativeBrandCache.image)
 }
 
-func nativeIconLicense() string { return lucideicons.License + "\n\n" + nativeIdentityLicenses() }
+func nativeIconLicense() string { return lucideicons.License + "\n\n" + visualid.Licenses() }

@@ -44,6 +44,10 @@ Las búsquedas de letras por Internet son voluntarias y consultan LRCLIB con met
 
 Si vienes de la edición [Wails de compatibilidad](docs/legacy-wails.md), tienes un perfil separado en `%APPDATA%\MusicaNativa\library.db`. La importación inicial de una instantánea se realiza explícitamente y nunca sobrescribe una biblioteca Gio existente.
 
+## Desarrollo local posterior a 1.2.0
+
+El árbol de trabajo incluye las familias Estándar, Brutalista, Terminal, Mixtape y Vaporwave, con paletas independientes y movimiento nativo acotado. La arquitectura separa geometría, identidad visual, composición de UI y motor. Estos cambios no representan una release publicada. Consulta el [mapa de arquitectura](docs/architecture.md).
+
 ## Desarrollar
 
 Requiere Windows x64, la versión de Go especificada en [go.mod](go.mod) (1.26), GCC MinGW-w64/CGO y PowerShell. No requiere Node.js ni Wails CLI para Gio.

@@ -1,15 +1,16 @@
 //go:build gio
 
-package gioapp
+package identity
 
 import (
 	"gioui.org/font"
+
 	"testing"
 )
 
 func TestMixtapeFontFacesForReadableText(t *testing.T) {
 	var medium, bold bool
-	for _, f := range nativeMixtapeFaces() {
+	for _, f := range ForDesign("mixtape").Faces() {
 		if f.Font.Typeface == "Bricolage Grotesque" {
 			medium = medium || f.Font.Weight == font.Medium
 			bold = bold || f.Font.Weight == font.Bold

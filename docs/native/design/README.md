@@ -17,4 +17,4 @@ Los nombres y fronteras actuales de los módulos están en [arquitectura](../../
 - Reutilizar tokens y componentes; una paleta no debe requerir duplicar la biblioteca ni el reproductor.
 - Mantener diseños responsivos y controlar contenido de textos en ventanas pequeñas.
 - Separar almacenamiento y renderizado; los recursos originales no deben duplicarse en memoria.
-- Cualquier futura escena o animación debe invalidar solo durante su transición o visibilidad, y detenerse en reposo. La separación de temas, paletas y escenas es una evolución propuesta, **no una función disponible en 1.2.0**.
+- Cualquier futura escena o animación debe invalidar solo durante su transición o visibilidad, y detenerse en reposo. En el árbol de desarrollo local posterior a 1.2.0 ya se implementó la separación de cinco familias visuales: Estándar, [Brutalista](../brutalista.md), [Terminal](../terminal.md), [Mixtape](../mixtape.md) y [Vaporwave](../vaporwave.md). La versión pública 1.2.0 no contiene estas cuatro familias adicionales. Los módulos `internal/gioapp/geometry/` e `internal/gioapp/identity/` mantienen la geometría común y los recursos visuales separados de la composición de UI.

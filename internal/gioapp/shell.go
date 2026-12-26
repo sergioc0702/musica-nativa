@@ -11,6 +11,7 @@ import (
 	"gioui.org/op/clip"
 	"gioui.org/widget"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 )
 
 const (
@@ -41,29 +42,6 @@ type nativeShell struct {
 	clock     uint64
 }
 
-func nativeShellGeometry(w int, collapsed bool, rightMode int) (int, int) {
-	left := min(232, w/6)
-	if collapsed || w < 1130 {
-		left = 64
-	}
-	right := 0
-	if rightMode > 0 || (rightMode == 0 && w >= 1130) {
-		right = min(350, w/4, w-left-500)
-		if right < 220 {
-			right = 0
-		}
-	}
-	return left, right
-}
-
-func nativeClampFloating(r image.Rectangle, w, h int) image.Rectangle {
-	aw, ah := max(1, w-16), max(1, h-16)
-	rw := min(aw, max(min(340, aw), r.Dx()))
-	rh := min(ah, max(min(260, ah), r.Dy()))
-	x := max(8, min(w-8-rw, r.Min.X))
-	y := max(8, min(h-8-rh, r.Min.Y))
-	return image.Rect(x, y, x+rw, y+rh)
-}
 func (s *nativeShell) raise(i int) {
 	s.clock++
 	s.panels[i].stamp = s.clock
@@ -111,7 +89,7 @@ func (s *nativeShell) updateFloat(g ctx, i, w, h int) {
 		y := 30 + 30*i
 		p.rect = image.Rect(x, y, x+440, y+430)
 	}
-	p.rect = nativeClampFloating(p.rect, w, h)
+	p.rect = geom.ClampFloating(p.rect, w, h)
 	for _, drag := range []*gesture.Drag{&p.move, &p.resize} {
 		for {
 			e, ok := drag.Update(g.Metric, g.Source, gesture.Both)
@@ -131,7 +109,7 @@ func (s *nativeShell) updateFloat(g ctx, i, w, h int) {
 				} else {
 					p.rect = image.Rectangle{Min: p.origin.Min, Max: p.origin.Max.Add(off)}
 				}
-				p.rect = nativeClampFloating(p.rect, w, h)
+				p.rect = geom.ClampFloating(p.rect, w, h)
 			}
 		}
 	}

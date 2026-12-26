@@ -1,6 +1,6 @@
 //go:build gio
 
-package gioapp
+package identity
 
 import (
 	_ "embed"
@@ -9,13 +9,13 @@ import (
 	"sync"
 )
 
-//go:embed identityfonts/JetBrainsMono-Regular.ttf
+//go:embed fonts/JetBrainsMono-Regular.ttf
 var terminalRegularTTF []byte
 
-//go:embed identityfonts/JetBrainsMono-Bold.ttf
+//go:embed fonts/JetBrainsMono-Bold.ttf
 var terminalBoldTTF []byte
 
-//go:embed identityfonts/LICENSE-JetBrainsMono.txt
+//go:embed fonts/LICENSE-JetBrainsMono.txt
 var nativeTerminalFontLicense string
 
 var nativeTerminalFaces = sync.OnceValue(func() []font.FontFace {
@@ -27,9 +27,9 @@ var nativeTerminalFaces = sync.OnceValue(func() []font.FontFace {
 		}
 		faces = append(faces, f...)
 	}
-	return append(faces, nativeFontFaces()...)
+	return append(faces, standardFaces()...)
 })
-var nativeTerminalIdentity = nativeIdentity{
+var nativeTerminalIdentity = Identity{
 	body: "JetBrains Mono, Go", display: "JetBrains Mono, Go",
 	bodyWeight: font.Normal, strongWeight: font.Bold, displayWeight: font.Bold,
 	faces: nativeTerminalFaces, glyphs: nativeTerminalGlyphs(),

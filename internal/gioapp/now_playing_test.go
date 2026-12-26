@@ -11,6 +11,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget/material"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	"testing"
 )
 
@@ -56,7 +57,7 @@ func TestNativeNowPlayingOnlyContextActions(t *testing.T) {
 		frame()
 	}
 	frame()
-	artwork := nativeNowPlayingGeometry(r).Artwork
+	artwork := geom.NowPlayingGeometry(r).Artwork
 	click(f32.Pt(float32(artwork.Min.X+20), float32(artwork.Min.Y+20)))
 	if u.nowPlayingMenuTrack != track.ID {
 		t.Fatal("cover menu did not open")
@@ -66,7 +67,7 @@ func TestNativeNowPlayingOnlyContextActions(t *testing.T) {
 			t.Fatal("duplicated player control", id)
 		}
 	}
-	cell := nativeNowPlayingActionCells(artwork, 2)[0]
+	cell := geom.NowPlayingActionCells(artwork, 2)[0]
 	click(f32.Pt(float32(cell.Min.X+20), float32(cell.Min.Y+15)))
 	if len(u.jobs) != 1 || !u.queueDirty || u.nowPlayingMenuTrack != "" {
 		t.Fatal("enqueue failed or menu remained open")

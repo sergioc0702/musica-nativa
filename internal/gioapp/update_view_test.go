@@ -11,6 +11,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget/material"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	"testing"
 	"time"
 )
@@ -73,7 +74,7 @@ func TestNativeUpdateNoticeOpensPageWithoutInstalling(t *testing.T) {
 		var router input.Router
 		var ops op.Ops
 		u := &ui{th: material.NewTheme(), page: "Inicio"}
-		side := nativeChromeGeometry(size.X, size.Y, false, 1).Sidebar
+		side := geom.ChromeGeometry(size.X, size.Y, false, 1).Sidebar
 		frame := func() {
 			ops.Reset()
 			u.drawNativeSidebar(layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(size), Now: time.Now()}, side, size.X)

@@ -1,6 +1,6 @@
 //go:build gio
 
-package gioapp
+package identity
 
 import (
 	"sync"
@@ -15,7 +15,7 @@ import (
 // Gio loads entire font tables, not just the glyphs on screen. The desktop
 // design only uses upright regular, bold and medium: keep those exact fonts
 // without parsing nine unused italic, mono and small-cap faces.
-var nativeFontFaces = sync.OnceValue(func() []font.FontFace {
+var standardFaces = sync.OnceValue(func() []font.FontFace {
 	faces := make([]font.FontFace, 0, 3)
 	for _, data := range [][]byte{goregular.TTF, gobold.TTF, gomedium.TTF} {
 		parsed, err := opentype.ParseCollection(data)

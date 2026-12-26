@@ -12,6 +12,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget/material"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 	"slices"
 )
@@ -52,7 +53,7 @@ func (u *ui) drawFloating(g ctx, w, h int, p PlaybackState, cur song) {
 			border = accentBorder()
 		}
 		strokeBox(g, x+1, y+1, ww-2, hh-2, radiusXL-1, 1, border)
-		q := nativeFloatChromeGeometry(r)
+		q := geom.FloatChromeGeometry(r)
 		nativeFloatHit(g, q.Drag, &f.move, pointer.CursorGrab)
 		glyphs := [3][]byte{icons.Library, icons.ListStart, icons.SlidersHorizontal}
 		icon(g, q.Icon.Min.X, q.Icon.Min.Y, q.Icon.Dx(), glyphs[i], coral)
@@ -185,7 +186,7 @@ func (u *ui) floatLyricTextRow(g ctx, w int, lineData LyricLine, synced, selecte
 	d := label.Layout(tg)
 	call := rec.Stop()
 	textH := int(g.Metric.PxToDp(d.Size.Y) + .99)
-	height := nativeFloatLyricHeight(textH)
+	height := geom.FloatLyricHeight(textH)
 	if selected {
 		box(g, 0, 2, w, height-4, radiusLG, blendTheme(panel, coral, 10))
 		box(g, 3, 9, 3, height-18, radiusPill, coral)
@@ -216,7 +217,7 @@ func (u *ui) floatQueue(g ctx, x, y, w, h int, p PlaybackState, f *nativeFloat) 
 		return
 	}
 	rowW := w - 14
-	q := nativeFloatQueueRowGeometry(rowW)
+	q := geom.FloatQueueRowGeometry(rowW)
 	area(g, x, y+30, w, max(1, h-30), func(g ctx) {
 		material.List(u.th, &f.list).Layout(g, len(u.queue), func(g ctx, i int) dim {
 			t := u.queue[i]
@@ -272,7 +273,7 @@ func (u *ui) floatEqualizer(g ctx, x, y, w, h int, p PlaybackState, f *nativeFlo
 	}
 	u.caption(g, x, y+32, w, 22, "Preajuste: "+nativeEQPresetName(p.Equalizer), muted)
 	rowW := w - 14
-	q := nativeFloatEQRowGeometry(rowW)
+	q := geom.FloatEQRowGeometry(rowW)
 	area(g, x, y+54, w, max(1, h-54), func(g ctx) {
 		rows := (len(nativeEQPresets) + 1) / 2
 		material.List(u.th, &f.list).Layout(g, 11+rows, func(g ctx, i int) dim {
@@ -281,7 +282,7 @@ func (u *ui) floatEqualizer(g ctx, x, y, w, h int, p PlaybackState, f *nativeFlo
 				return dim{Size: image.Pt(px(g, rowW), px(g, 32))}
 			}
 			if i > 10 {
-				cells := nativeActionCells(image.Rect(0, 2, rowW, 34), 2, 8)
+				cells := geom.ActionCells(image.Rect(0, 2, rowW, 34), 2, 8)
 				start := (i - 11) * 2
 				for j, c := range cells {
 					if start+j >= len(nativeEQPresets) {

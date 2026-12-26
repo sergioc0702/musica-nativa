@@ -8,12 +8,13 @@ import (
 	"gioui.org/text"
 	"gioui.org/widget/material"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 	"path/filepath"
 )
 
 func (u *ui) folderPanel(g ctx, x, y, w, h int) {
-	cells := nativeActionCells(image.Rect(x, y, x+w, y+38), 3, 8)
+	cells := geom.ActionCells(image.Rect(x, y, x+w, y+38), 3, 8)
 	if u.playbackAction(g, "folders-return", cells[0], icons.ArrowLeft, "Ajustes", line) {
 		u.navigate("Ajustes")
 		return
@@ -139,7 +140,7 @@ func (u *ui) diagnosticPanel(g ctx, x, y, w, h int, p PlaybackState) {
 		u.send(func(s *LibraryService) error { s.RefreshLibrary(); return nil })
 	}
 	u.caption(g, x+126, y, w-324, 36, "Gio "+appVersion+" · Windows x64", muted)
-	cells := nativeActionCells(image.Rect(x, y+48, x+w, y+118), 3, 8)
+	cells := geom.ActionCells(image.Rect(x, y+48, x+w, y+118), 3, 8)
 	labels := []string{"Canciones", "Carpetas", "Salidas de audio"}
 	values := []int{len(u.library.Tracks), len(u.library.Folders), len(u.library.OutputDevices)}
 	for i, r := range cells {

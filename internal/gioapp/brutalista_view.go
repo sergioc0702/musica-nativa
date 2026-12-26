@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"math"
+	geom "musica-nativa/internal/gioapp/geometry"
 	"strings"
 	"time"
 
@@ -15,8 +16,8 @@ import (
 	icons "musica-nativa/internal/lucideicons"
 )
 
-func nativeBrutalistaDetailsGeometry(r image.Rectangle) nativeNowPlayingLayout {
-	n := nativeNowPlayingGeometry(r)
+func nativeBrutalistaDetailsGeometry(r image.Rectangle) geom.NowPlayingLayout {
+	n := geom.NowPlayingGeometry(r)
 	size := min(168, n.Artwork.Dx())
 	delta := n.Artwork.Dx() - size
 	n.Artwork = image.Rect(n.Artwork.Min.X+delta/2, n.Artwork.Min.Y, n.Artwork.Min.X+delta/2+size, n.Artwork.Min.Y+size)

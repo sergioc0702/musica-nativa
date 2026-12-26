@@ -17,6 +17,8 @@ import (
 	"image/color"
 	"image/png"
 	"musica-nativa/internal/core"
+	geom "musica-nativa/internal/gioapp/geometry"
+	visualid "musica-nativa/internal/gioapp/identity"
 	"os"
 	"path/filepath"
 	"testing"
@@ -42,7 +44,7 @@ func TestNativeVisualFixture(t *testing.T) {
 			var batch LyricsBatchProgress
 			svc := core.NewLibraryService(nil, nil)
 			u := &ui{bridge: &bridge{service: svc, playbackSource: func() PlaybackState { return playback }, batchSource: func() LyricsBatchProgress { return batch }, jobs: make(chan command, 64), images: make(chan coverKey, 32), stop: make(chan struct{})}, th: material.NewTheme(), libraryLoaded: true, byID: map[string]song{}, buttons: map[string]*widget.Clickable{}, cache: map[coverKey]paint.ImageOp{}, pending: map[coverKey]bool{}, coverTints: map[coverKey]ink{}}
-			u.th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(nativeFontFaces()))
+			u.th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(visualid.StandardFaces()))
 			u.library.Themes = core.NativeBuiltInThemes()
 			custom := duplicateNativeTheme(u.library.Themes[0])
 			custom.ID = "preview-aurora-violeta"
@@ -180,7 +182,7 @@ func TestNativeVisualFixture(t *testing.T) {
 					nativeUpdateUI.checked = time.Time{}
 					nativeUpdateUI.Unlock()
 				case "Ajustes":
-					bands := nativeSettingsBands(nativeChromeGeometry(wh.X, wh.Y, u.shell.collapsed, u.shell.rightMode).Content.Dx() - 14)
+					bands := geom.SettingsBands(geom.ChromeGeometry(wh.X, wh.Y, u.shell.collapsed, u.shell.rightMode).Content.Dx() - 14)
 					libraryBand := 1
 					if len(bands) == 6 {
 						libraryBand = 2

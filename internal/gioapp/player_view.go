@@ -12,6 +12,7 @@ import (
 	"gioui.org/widget/material"
 	"image"
 	"math"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 )
 
@@ -68,7 +69,7 @@ func (u *ui) drawPlayerBar(g ctx, w, y int, p PlaybackState, cur song) {
 	if w <= 0 {
 		return
 	}
-	c := nativePlayerControlLayout(w, y)
+	c := geom.PlayerControlLayout(w, y)
 	fill := u.playerTint(cur)
 	if u.hasNativeScene() && !u.vaporwaveChrome {
 		fill = surfaceRaised()
@@ -86,7 +87,7 @@ func (u *ui) drawPlayerBar(g ctx, w, y int, p PlaybackState, cur song) {
 	u.drawPlayerTools(g, c, p)
 }
 
-func (u *ui) drawPlayerTrack(g ctx, c nativePlayerLayout, p PlaybackState, cur song) {
+func (u *ui) drawPlayerTrack(g ctx, c geom.PlayerLayout, p PlaybackState, cur song) {
 	a := c.Artwork
 	u.artRounded(g, a.Min.X, a.Min.Y, a.Dx(), cur, 96, radiusLG)
 	r := c.TrackCopy
@@ -120,7 +121,7 @@ func (u *ui) drawPlayerTrack(g ctx, c nativePlayerLayout, p PlaybackState, cur s
 		u.toggleNativeFavorite(cur.ID)
 	}
 }
-func (u *ui) drawPlayerTransport(g ctx, c nativePlayerLayout, p PlaybackState) {
+func (u *ui) drawPlayerTransport(g ctx, c geom.PlayerLayout, p PlaybackState) {
 	r := c.Transport
 	if u.terminalChrome {
 		// Ficha uses an unboxed status-bar transport.
@@ -183,7 +184,7 @@ func nativeTimelineState(p PlaybackState) PlaybackState {
 	}
 	return p
 }
-func (u *ui) drawPlayerTimeline(g ctx, c nativePlayerLayout, p PlaybackState) {
+func (u *ui) drawPlayerTimeline(g ctx, c geom.PlayerLayout, p PlaybackState) {
 	p = nativeTimelineState(p)
 	shown := p.PositionMs
 	if p.DurationMs > 0 && u.seek.Dragging() {
@@ -225,7 +226,7 @@ func (u *ui) drawPlayerTimeline(g ctx, c nativePlayerLayout, p PlaybackState) {
 	u.playerSeek(g, r.Min.X, r.Min.Y, r.Dx(), p)
 }
 
-func (u *ui) drawPlayerTools(g ctx, c nativePlayerLayout, p PlaybackState) {
+func (u *ui) drawPlayerTools(g ctx, c geom.PlayerLayout, p PlaybackState) {
 	eqFill := ink{}
 	if p.EqualizerOn || u.shell.panels[floatEQ].open {
 		eqFill = active

@@ -6,6 +6,7 @@ Ejecuta los scripts desde la raíz del repositorio. Los resultados en `bin/` son
 | --- | --- |
 | `build-native.ps1` | Pruebas unitarias, go vet, grafo Gio-only, recursos Windows y compilación en `bin/musica-nativa-gio.exe`. |
 | `build-native.ps1 -SkipTests -Output <ruta>` | Compila un candidato sin sustituir una copia abierta. Usa SkipTests solamente tras verificar el mismo código. |
+| `archive-native-builds.ps1 [-WhatIf]` | Archiva ejecutables de prueba inactivos en `bin/archive/` con manifiesto SHA-256; no elimina archivos ni toca la instalación o el perfil. |
 | `build-native.ps1 -MemoryProbe -Output <ruta>` | Binario de diagnóstico con etiqueta `gio_memprobe`. No publicar en el canal estable. |
 | `package-native.ps1 -SkipBuild` | Crea el instalador IExpress a partir de un ejecutable Gio compilado. |
 | `install-native.ps1`, `uninstall-native.ps1` | Instalación y desinstalación por usuario de Gio. Conservan la biblioteca; su opción TestRoot se reserva para pruebas aisladas. |

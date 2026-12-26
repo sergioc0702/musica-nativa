@@ -4,6 +4,7 @@ package gioapp
 
 import (
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 )
 
@@ -14,7 +15,7 @@ func (u *ui) drawNativeHeader(g ctx, r image.Rectangle, rightVisible bool) {
 		}
 		r.Max.X -= 50
 	}
-	h := nativeHeaderGeometry(r)
+	h := geom.HeaderGeometry(r)
 	s := h.Search
 	focus := g.Focused(&u.search)
 	searchColor := muted

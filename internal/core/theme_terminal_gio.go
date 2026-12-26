@@ -2,7 +2,9 @@
 
 package core
 
-const NativeTerminalDesign = "terminal"
+import "musica-nativa/internal/designfamily"
+
+const NativeTerminalDesign = designfamily.Terminal
 const NativeTerminalDefaultID = "terminal-fosforo"
 
 func nativeTerminalThemes() []Theme {

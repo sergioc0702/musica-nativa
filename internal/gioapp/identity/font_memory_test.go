@@ -1,14 +1,15 @@
 //go:build gio
 
-package gioapp
+package identity
 
 import (
 	"gioui.org/font/gofont"
+
 	"testing"
 )
 
 func TestNativeFontFacesOnlyLoadsUsedWeights(t *testing.T) {
-	faces := nativeFontFaces()
+	faces := StandardFaces()
 	if len(faces) != 3 {
 		t.Fatalf("native interface needs 3 faces, loaded %d", len(faces))
 	}

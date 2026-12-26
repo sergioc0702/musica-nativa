@@ -1,6 +1,6 @@
 //go:build gio
 
-package gioapp
+package identity
 
 import (
 	_ "embed"
@@ -12,19 +12,19 @@ import (
 	"sync"
 )
 
-//go:embed identityfonts/SpaceGrotesk-Medium.ttf
+//go:embed fonts/SpaceGrotesk-Medium.ttf
 var nativeSpaceMedium []byte
 
-//go:embed identityfonts/SpaceGrotesk-Bold.ttf
+//go:embed fonts/SpaceGrotesk-Bold.ttf
 var nativeSpaceBold []byte
 
-//go:embed identityfonts/VT323-Regular.ttf
+//go:embed fonts/VT323-Regular.ttf
 var nativeVHSTTF []byte
 
-//go:embed identityfonts/LICENSE-SpaceGrotesk.txt
+//go:embed fonts/LICENSE-SpaceGrotesk.txt
 var nativeSpaceLicense string
 
-//go:embed identityfonts/LICENSE-VT323.txt
+//go:embed fonts/LICENSE-VT323.txt
 var nativeVHSLicense string
 
 // The medium and bold static instances are built from the original
@@ -38,9 +38,9 @@ var nativeVaporwaveFaces = sync.OnceValue(func() []font.FontFace {
 		}
 		faces = append(faces, f...)
 	}
-	return append(faces, nativeFontFaces()...)
+	return append(faces, standardFaces()...)
 })
-var nativeVaporwaveIdentity = nativeIdentity{
+var nativeVaporwaveIdentity = Identity{
 	body: "Space Grotesk, Go", display: "Space Grotesk, Go",
 	bodyWeight: font.Medium, strongWeight: font.Bold, displayWeight: font.Bold,
 	faces: nativeVaporwaveFaces, glyphs: nativeVaporwaveGlyphs(),

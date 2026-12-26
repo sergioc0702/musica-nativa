@@ -5,6 +5,7 @@ package gioapp
 import (
 	"gioui.org/widget/material"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	"sort"
 	"strings"
 )
@@ -75,22 +76,15 @@ func (u *ui) openNativeGroup(g nativeGroup, album bool) {
 	u.groupAlbum = album
 	u.navigate("Grupo")
 }
-func nativeCardGrid(w, n, minWidth int) (cols, tile, rows int) {
-	w = max(1, w)
-	cols = max(1, min(7, max(1, n), (w+spaceMD)/(max(1, minWidth)+spaceMD)))
-	tile = min(240, max(1, (w-(cols-1)*spaceMD)/cols))
-	rows = (n + cols - 1) / cols
-	return
-}
 func (u *ui) groupPanel(g ctx, x, y, w, h int) {
 	if len(u.groups) == 0 {
 		u.emptyState(g, x, y, w, "Sin resultados", "Prueba con otra búsqueda.")
 		return
 	}
-	cols, tw, rows := nativeCardGrid(max(1, w-16), len(u.groups), 160)
+	cols, tw, rows := geom.CardGrid(max(1, w-16), len(u.groups), 160)
 	album := u.page == "Álbumes"
 	items := u.groups
-	d := nativeLibraryTileGeometry(tw)
+	d := geom.LibraryTileGeometry(tw)
 	if u.vaporwaveChrome {
 		d = nativeVaporwaveTileGeometry(tw)
 	}

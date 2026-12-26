@@ -8,6 +8,7 @@ import (
 	"gioui.org/text"
 	"gioui.org/widget/material"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 )
 
@@ -107,14 +108,14 @@ func (u *ui) settingsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 	x += (w - contentWidth) / 2
 	area(g, x, y, contentWidth, h, func(g ctx) {
 		width := max(1, contentWidth-14)
-		bands := nativeSettingsBands(width)
+		bands := geom.SettingsBands(width)
 		material.List(u.th, &u.settingsList).Layout(g, len(bands), func(g ctx, i int) dim {
 			band := bands[i]
 			height := 0
 			for j, idx := range band {
 				section := sections[idx]
-				r := nativeSettingsSectionGeometry(width, len(band), j)
-				sectionHeight := nativeSettingsSectionHeight(len(section.entries))
+				r := geom.SettingsSectionGeometry(width, len(band), j)
+				sectionHeight := geom.SettingsSectionHeight(len(section.entries))
 				area(g, r.Min.X, 0, r.Dx(), sectionHeight, func(g ctx) {
 					u.nativeSettingsGroup(g, r.Dx(), section)
 				})
@@ -126,24 +127,24 @@ func (u *ui) settingsPanel(g ctx, x, y, w, h int, p PlaybackState) {
 }
 
 func (u *ui) nativeSettingsGroup(g ctx, w int, section nativeSettingSection) {
-	h := nativeSettingsSectionHeight(len(section.entries))
+	h := geom.SettingsSectionHeight(len(section.entries))
 	framedBox(g, 0, 0, w, h, radiusXL, 1, panel, line)
 	u.text(g, 16, 7, w-32, 25, section.title, nativeTextStyle{Size: typeSubheading, Bold: true})
 	u.caption(g, 16, 32, w-32, 19, section.detail, muted)
 	divider(g, 14, 54, w-28)
 	for i, row := range section.entries {
-		y := nativeSettingsHeaderHeight + i*nativeSettingsRowHeight
-		area(g, 8, y, w-16, nativeSettingsRowHeight, func(g ctx) {
+		y := geom.SettingsHeaderHeight + i*geom.SettingsRowHeight
+		area(g, 8, y, w-16, geom.SettingsRowHeight, func(g ctx) {
 			u.nativeSettingsRow(g, w-16, row)
 		})
 		if i+1 < len(section.entries) {
-			divider(g, 58, y+nativeSettingsRowHeight-1, w-74)
+			divider(g, 58, y+geom.SettingsRowHeight-1, w-74)
 		}
 	}
 }
 
 func (u *ui) nativeSettingsRow(g ctx, w int, row nativeSettingEntry) {
-	q := nativeSettingsRowGeometry(w)
+	q := geom.SettingsRowGeometry(w)
 	if row.selected {
 		box(g, 0, 2, w, q.Card.Dy()-4, radiusMD, blendTheme(panel, coral, 7))
 	}
@@ -201,7 +202,7 @@ func (u *ui) nativeUpdatePanel(g ctx, x, y, w, h int) {
 	u.text(g, x+126, y, w-126, 36, "Canal estable · Windows x64 · GitHub", nativeTextStyle{Size: typeUI, Color: muted})
 	y += 46
 	// The two versions are distinct: no comparison result is invented.
-	cells := nativeActionCells(image.Rect(x, y, x+w, y+78), 2, 10)
+	cells := geom.ActionCells(image.Rect(x, y, x+w, y+78), 2, 10)
 	versions := []string{appVersion, v.Version}
 	if versions[1] == "" {
 		versions[1] = "Sin comprobar"
@@ -259,7 +260,7 @@ func (u *ui) nativeUpdatePanel(g ctx, x, y, w, h int) {
 	if u.updateConfirmVersion != "" && v.Version != "" {
 		box(g, x, y, w, 80, radiusLG, blendTheme(panel, coral, 8))
 		u.caption(g, x+12, y+4, w-24, 28, "Se descargará "+v.Version+", se verificará y Gio se reiniciará. Tu biblioteca se conserva.", fg)
-		a := nativeActionCells(image.Rect(x+12, y+36, x+w-12, y+72), 2, 8)
+		a := geom.ActionCells(image.Rect(x+12, y+36, x+w-12, y+72), 2, 8)
 		if u.playbackAction(g, "updates-cancel", a[0], nil, "Cancelar", surfaceRaised()) {
 			u.updateConfirmVersion = ""
 			g.Execute(op.InvalidateCmd{})
@@ -272,7 +273,7 @@ func (u *ui) nativeUpdatePanel(g ctx, x, y, w, h int) {
 		}
 		return
 	}
-	actions := nativeActionCells(image.Rect(x, y, x+w, y+40), 2, 8)
+	actions := geom.ActionCells(image.Rect(x, y, x+w, y+40), 2, 8)
 	checkTone := coral
 	if v.Version != "" {
 		checkTone = surfaceRaised()

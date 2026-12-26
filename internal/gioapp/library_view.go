@@ -5,6 +5,7 @@ package gioapp
 import (
 	"fmt"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 	"strings"
 	"time"
@@ -98,7 +99,7 @@ func (u *ui) drawNativeSongCollection(g ctx, x, w, bottom int, p PlaybackState) 
 }
 
 func (u *ui) drawNativeLibraryToolbar(g ctx, x, y, w int, remove bool) {
-	l := nativeLibraryToolbarGeometry(w, remove)
+	l := geom.LibraryToolbarGeometry(w, remove)
 	r := l.Play.Add(image.Pt(x, y))
 	playLabel := "Reproducir todo"
 	if r.Dx() < 171 {
@@ -165,7 +166,7 @@ func (u *ui) drawNativeCollectionDetail(g ctx, x, w, bottom int, p PlaybackState
 			}
 		}
 	}
-	geo := nativeLibraryDetailGeometry(w)
+	geo := geom.LibraryDetailGeometry(w)
 	y := 67
 	hero := geo.Hero.Add(image.Pt(x, y))
 	tint := u.nativeLibraryTint(cover)

@@ -8,6 +8,7 @@ import (
 	"gioui.org/widget/material"
 	"image"
 	"musica-nativa/internal/core"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 	"sort"
 	"strings"
@@ -101,7 +102,7 @@ func (u *ui) nativeDesignPanel(g ctx, x, y, w, h int) {
 	u.caption(g, x, y+42, w, 26, "Elige la estructura visual. Cambia los colores por separado.", muted)
 	area(g, x, y+76, w, max(1, h-76), func(g ctx) {
 		width := max(1, w-14)
-		cols, cw := nativeThemeGridGeometry(width)
+		cols, cw := geom.ThemeGridGeometry(width)
 		rows := (len(choices) + cols - 1) / cols
 		material.List(u.th, &u.themeUI.list).Layout(g, rows, func(g ctx, row int) dim {
 			for i := row * cols; i < min(len(choices), (row+1)*cols); i++ {
@@ -112,7 +113,7 @@ func (u *ui) nativeDesignPanel(g ctx, x, y, w, h int) {
 	})
 }
 func (u *ui) nativeDesignCard(g ctx, x, w int, d nativeDesignChoice, current Theme) {
-	q := nativeThemeCardGeometry(w, false)
+	q := geom.ThemeCardGeometry(w, false)
 	origin := image.Pt(x, 0)
 	chosen := d.ID == current.Design
 	preview := d.Preview

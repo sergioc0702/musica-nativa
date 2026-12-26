@@ -1,28 +1,28 @@
 //go:build gio
 
-package gioapp
+package geometry
 
 import "image"
 
-const nativePlayerWideHeight = 78
-const nativePlayerWideBreakpoint = 1200
+const PlayerWideHeight = 78
+const PlayerWideBreakpoint = 1200
 
-func nativePlayerHeightForWidth(w int) int {
-	if w >= nativePlayerWideBreakpoint {
-		return nativePlayerWideHeight
+func PlayerHeightForWidth(w int) int {
+	if w >= PlayerWideBreakpoint {
+		return PlayerWideHeight
 	}
-	return nativePlayerHeight
+	return PlayerHeight
 }
 
-type playerRegions struct{ left, center, right int }
+type PlayerZones struct{ Left, Center, Right int }
 
-func nativePlayerGeometry(w int) playerRegions {
+func PlayerGeometry(w int) PlayerZones {
 	left := min(330, max(245, w/4))
 	right := min(338, max(220, w/4))
-	return playerRegions{left, w - left - right, right}
+	return PlayerZones{left, w - left - right, right}
 }
 
-type nativePlayerLayout struct {
+type PlayerLayout struct {
 	Bar, Track, Transport, Timeline, Seek, Tools, Volume image.Rectangle
 	Artwork, TrackCopy, Favorite                         image.Rectangle
 	Elapsed, Duration                                    image.Rectangle
@@ -35,9 +35,9 @@ type nativePlayerLayout struct {
 func centeredPlayerRect(x, w, cy, h int) image.Rectangle {
 	return image.Rect(x, cy-h/2, x+w, cy-h/2+h)
 }
-func nativePlayerControlLayout(w, y int) nativePlayerLayout {
-	h := nativePlayerHeightForWidth(w)
-	c := nativePlayerLayout{Bar: image.Rect(8, y+3, w-8, y+h-7), Wide: w >= nativePlayerWideBreakpoint}
+func PlayerControlLayout(w, y int) PlayerLayout {
+	h := PlayerHeightForWidth(w)
+	c := PlayerLayout{Bar: image.Rect(8, y+3, w-8, y+h-7), Wide: w >= PlayerWideBreakpoint}
 	cy := (c.Bar.Min.Y + c.Bar.Max.Y) / 2
 	const transportW, toolsW = 232, 112
 	if c.Wide {
@@ -51,8 +51,8 @@ func nativePlayerControlLayout(w, y int) nativePlayerLayout {
 		tx := c.Transport.Max.X + 12
 		c.Timeline = centeredPlayerRect(tx, c.Tools.Min.X-12-tx, cy, 34)
 	} else {
-		regions := nativePlayerGeometry(w)
-		left, right := regions.left, w-regions.right
+		regions := PlayerGeometry(w)
+		left, right := regions.Left, w-regions.Right
 		center := (left + right) / 2
 		c.Track = centeredPlayerRect(18, left-28, cy, 68)
 		c.Transport = image.Rect(center-transportW/2, y+4, center+transportW/2, y+52)

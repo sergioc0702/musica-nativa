@@ -5,6 +5,7 @@ package gioapp
 import (
 	"fmt"
 	"gioui.org/op/paint"
+	geom "musica-nativa/internal/gioapp/geometry"
 )
 
 func (u *ui) draw(g ctx) PlaybackState {
@@ -15,7 +16,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 	if u.terminalChrome {
 		return u.drawTerminalFicha(g, W, H)
 	}
-	chrome := nativeChromeGeometry(W, H, u.shell.collapsed, u.shell.rightMode)
+	chrome := geom.ChromeGeometry(W, H, u.shell.collapsed, u.shell.rightMode)
 	if u.mixtapeChrome {
 		chrome = nativeMixtapeChromeGeometry(W, H, u.shell.collapsed, u.shell.rightMode)
 	}

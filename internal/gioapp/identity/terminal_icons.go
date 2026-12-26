@@ -1,6 +1,6 @@
 //go:build gio
 
-package gioapp
+package identity
 
 import (
 	"golang.org/x/exp/shiny/iconvg"

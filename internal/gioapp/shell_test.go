@@ -9,24 +9,13 @@ import (
 	"gioui.org/layout"
 	"gioui.org/op"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	"testing"
 )
 
-func TestNativeShellGeometry(t *testing.T) {
-	for _, w := range []int{900, 960, 1130, 1600, 2560} {
-		for _, collapse := range []bool{false, true} {
-			for _, right := range []int{-1, 0, 1} {
-				l, r := nativeShellGeometry(w, collapse, right)
-				if l < 60 || r < 0 || w-l-r < 500 {
-					t.Fatalf("shell width %d: %d,%d", w, l, r)
-				}
-			}
-		}
-	}
-}
 func TestNativeFloatingBoundsAndZOrder(t *testing.T) {
 	for _, size := range []image.Point{image.Pt(900, 466), image.Pt(1600, 806)} {
-		r := nativeClampFloating(image.Rect(-100, 500, 2400, 1600), size.X, size.Y)
+		r := geom.ClampFloating(image.Rect(-100, 500, 2400, 1600), size.X, size.Y)
 		if r.Min.X < 8 || r.Min.Y < 8 || r.Max.X > size.X-8 || r.Max.Y > size.Y-8 || r.Dx() < 320 || r.Dy() < 250 {
 			t.Fatalf("bad bounds %v for %v", r, size)
 		}

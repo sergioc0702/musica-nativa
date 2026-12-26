@@ -15,6 +15,7 @@ import (
 	"gioui.org/widget/material"
 	"image"
 	"musica-nativa/internal/core"
+	visualid "musica-nativa/internal/gioapp/identity"
 	icons "musica-nativa/internal/lucideicons"
 	"testing"
 	"time"
@@ -42,10 +43,10 @@ func TestNativeTerminalCatalogAndIdentity(t *testing.T) {
 	if nativeDesignRadius("terminal", 16) != 0 {
 		t.Fatal("terminal geometry")
 	}
-	if len(nativeIdentityForDesign("terminal").glyphs) != 48 {
+	if len(visualid.ForDesign("terminal").Glyphs()) != 48 {
 		t.Fatal("glyph coverage")
 	}
-	for original, data := range nativeIdentityForDesign("terminal").glyphs {
+	for original, data := range visualid.ForDesign("terminal").Glyphs() {
 		if &data[0] == original {
 			t.Fatal("original glyph")
 		}
@@ -53,7 +54,7 @@ func TestNativeTerminalCatalogAndIdentity(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if &nativeIdentityGlyph("terminal", icons.Heart)[0] == &nativeIdentityGlyph("terminal", icons.HeartFilled)[0] {
+	if &visualid.Glyph("terminal", icons.Heart)[0] == &visualid.Glyph("terminal", icons.HeartFilled)[0] {
 		t.Fatal("favorite states")
 	}
 }

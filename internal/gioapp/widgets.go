@@ -16,6 +16,7 @@ import (
 	"gioui.org/widget/material"
 	"image"
 	"image/color"
+	visualid "musica-nativa/internal/gioapp/identity"
 	icons "musica-nativa/internal/lucideicons"
 	"unicode/utf8"
 )
@@ -78,7 +79,7 @@ var symbols = make(map[nativeIconKey]*widget.Icon)
 var symbolFIFO []nativeIconKey
 
 func nativeIconVariant(data []byte, size int, c ink) *widget.Icon {
-	data = nativeIdentityGlyph(nativeActiveDesign, data)
+	data = visualid.Glyph(nativeActiveDesign, data)
 	if len(data) == 0 || size <= 0 || c.A == 0 {
 		return nil
 	}

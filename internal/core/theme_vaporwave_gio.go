@@ -2,7 +2,9 @@
 
 package core
 
-const NativeVaporwaveDesign = "vaporwave"
+import "musica-nativa/internal/designfamily"
+
+const NativeVaporwaveDesign = designfamily.Vaporwave
 const NativeVaporwaveDefaultID = "vaporwave-atardecer-rosa"
 
 func nativeVaporwaveThemes() []Theme {

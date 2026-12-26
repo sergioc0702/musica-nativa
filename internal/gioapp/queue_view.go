@@ -4,6 +4,7 @@ package gioapp
 
 import (
 	"fmt"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 )
 
@@ -29,7 +30,7 @@ func (u *ui) queuePanel(g ctx, x, y, w, h int, p PlaybackState) {
 		u.playbackEmpty(g, x, y, w, "Tu cola está vacía", "Reproduce una canción o añade una lista para comenzar.", icons.ListStart)
 		return
 	}
-	q := nativeQueueHeaderGeometry(w, h)
+	q := geom.QueueHeaderGeometry(w, h)
 	shuffle, at, total := u.service.NativeQueueViewState()
 	note := "Selecciona una pista para reproducirla o cambiar su posición."
 	if u.query != "" {
@@ -59,7 +60,7 @@ func (u *ui) queuePanel(g ctx, x, y, w, h int, p PlaybackState) {
 		u.cardTitle(g, x, y+q.Title.Min.Y, w, q.Title.Dy(), "Orden de reproducción")
 	}
 	u.caption(g, x, y+q.Note.Min.Y, w, q.Note.Dy(), note, muted)
-	cells := nativeActionCells(q.Actions.Add(imagePoint(x, y)), 4, 8)
+	cells := geom.ActionCells(q.Actions.Add(imagePoint(x, y)), 4, 8)
 	labels := []string{"Reproducir", "Subir", "Bajar", "Quitar"}
 	ids := []string{"queue-play", "queue-up", "queue-down", "queue-remove"}
 	actions := []string{"play", "up", "down", "remove"}

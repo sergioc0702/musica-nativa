@@ -1,23 +1,20 @@
 //go:build gio
 
-package gioapp
+package geometry
 
-import (
-	"fmt"
-	"image"
-)
+import "image"
 
-const nativeLibraryRowHeight = 54
+const LibraryRowHeight = 54
 
-type nativeLibraryToolbarLayout struct{ Play, Shuffle, Sort, Remove image.Rectangle }
+type LibraryToolbarLayout struct{ Play, Shuffle, Sort, Remove image.Rectangle }
 
-func nativeLibraryToolbarGeometry(w int, remove bool) nativeLibraryToolbarLayout {
+func LibraryToolbarGeometry(w int, remove bool) LibraryToolbarLayout {
 	play := min(180, max(110, w/3))
 	mix, sortWidth := 122, 132
 	if w < 520 {
 		mix, sortWidth = 42, 100
 	}
-	g := nativeLibraryToolbarLayout{Play: image.Rect(0, 0, play, 42), Shuffle: image.Rect(play+8, 0, play+8+mix, 42)}
+	g := LibraryToolbarLayout{Play: image.Rect(0, 0, play, 42), Shuffle: image.Rect(play+8, 0, play+8+mix, 42)}
 	end := w
 	if remove {
 		rw := 42
@@ -31,11 +28,11 @@ func nativeLibraryToolbarGeometry(w int, remove bool) nativeLibraryToolbarLayout
 	return g
 }
 
-type nativeTrackColumns struct{ Number, Cover, Title, Artist, Album, Duration, Favorite image.Rectangle }
+type TrackColumns struct{ Number, Cover, Title, Artist, Album, Duration, Favorite image.Rectangle }
 
-func nativeLibraryTrackColumns(w int, favorite bool) nativeTrackColumns {
-	h := nativeLibraryRowHeight
-	c := nativeTrackColumns{Number: image.Rect(4, 0, 30, h), Cover: image.Rect(34, 7, 74, 47)}
+func LibraryTrackColumns(w int, favorite bool) TrackColumns {
+	h := LibraryRowHeight
+	c := TrackColumns{Number: image.Rect(4, 0, 30, h), Cover: image.Rect(34, 7, 74, 47)}
 	end := w
 	if favorite {
 		c.Favorite = image.Rect(w-36, 9, w-2, 45)
@@ -57,7 +54,7 @@ func nativeLibraryTrackColumns(w int, favorite bool) nativeTrackColumns {
 }
 
 // Header labels share exact horizontal coordinates with their row cells.
-func nativeTrackHeaderCells(c nativeTrackColumns) [4]image.Rectangle {
+func TrackHeaderCells(c TrackColumns) [4]image.Rectangle {
 	var out [4]image.Rectangle
 	for i, r := range []image.Rectangle{c.Title, c.Artist, c.Album, c.Duration} {
 		if !r.Empty() {
@@ -67,34 +64,34 @@ func nativeTrackHeaderCells(c nativeTrackColumns) [4]image.Rectangle {
 	return out
 }
 
-func nativeTrackTableHeight(available, rows int) int {
+func TrackTableHeight(available, rows int) int {
 	if available <= 0 {
 		return 0
 	}
-	return min(available, 40+max(0, rows)*nativeLibraryRowHeight+4)
+	return min(available, 40+max(0, rows)*LibraryRowHeight+4)
 }
 
-type nativeHomeHeroLayout struct{ Feature, Stats image.Rectangle }
+type HomeHeroLayout struct{ Feature, Stats image.Rectangle }
 
-func nativeHomeHeroGeometry(w int) nativeHomeHeroLayout {
+func HomeHeroGeometry(w int) HomeHeroLayout {
 	const h = 174
 	if w >= 760 {
 		stats := min(280, w/3)
-		return nativeHomeHeroLayout{image.Rect(0, 0, w-stats-spaceMD, h), image.Rect(w-stats, 0, w, h)}
+		return HomeHeroLayout{image.Rect(0, 0, w-stats-SpaceMD, h), image.Rect(w-stats, 0, w, h)}
 	}
-	return nativeHomeHeroLayout{Feature: image.Rect(0, 0, w, h)}
+	return HomeHeroLayout{Feature: image.Rect(0, 0, w, h)}
 }
 
 // Reserve two complete title lines independently of the available width.
 // If the now-playing panel already displays the cover, don't repeat it.
-type nativeHomeHeroContentLayout struct {
+type HomeHeroContentLayout struct {
 	Eyebrow, Title, Detail, Action, Art image.Rectangle
 	TitleSize, LineHeight               int
 }
 
-func nativeHomeHeroContentGeometry(r image.Rectangle, duplicateCover bool) nativeHomeHeroContentLayout {
+func HomeHeroContentGeometry(r image.Rectangle, duplicateCover bool) HomeHeroContentLayout {
 	x, end := r.Min.X+20, r.Max.X-20
-	out := nativeHomeHeroContentLayout{TitleSize: 28, LineHeight: 32}
+	out := HomeHeroContentLayout{TitleSize: 28, LineHeight: 32}
 	if !duplicateCover && r.Dx() >= 480 {
 		n := min(136, r.Dx()/4)
 		out.Art = image.Rect(r.Max.X-14-n, r.Min.Y+(r.Dy()-n)/2, r.Max.X-14, r.Min.Y+(r.Dy()+n)/2)
@@ -111,37 +108,37 @@ func nativeHomeHeroContentGeometry(r image.Rectangle, duplicateCover bool) nativ
 	return out
 }
 
-type nativeHomeStatsRowLayout struct{ Icon, Label, Value image.Rectangle }
+type HomeStatsRowLayout struct{ Icon, Label, Value image.Rectangle }
 
-func nativeHomeStatsRowGeometry(r image.Rectangle, i int) nativeHomeStatsRowLayout {
+func HomeStatsRowGeometry(r image.Rectangle, i int) HomeStatsRowLayout {
 	y := r.Min.Y + 41 + i*30
 	end := r.Max.X - 14
 	v := image.Rect(end-112, y, end, y+29)
-	return nativeHomeStatsRowLayout{
+	return HomeStatsRowLayout{
 		Icon:  image.Rect(r.Min.X+14, y+5, r.Min.X+32, y+23),
 		Label: image.Rect(r.Min.X+42, y, v.Min.X-6, y+29),
 		Value: v,
 	}
 }
 
-const nativeHomeRankRowHeight = 50
+const HomeRankRowHeight = 50
 
-type nativeHomeRankRowLayout struct{ Row, Rank, Art, Title, Artist, Duration image.Rectangle }
+type HomeRankRowLayout struct{ Row, Rank, Art, Title, Artist, Duration image.Rectangle }
 
-func nativeHomeRankRowGeometry(w int) nativeHomeRankRowLayout {
-	return nativeHomeRankRowLayout{
-		Row:      image.Rect(0, 0, w, nativeHomeRankRowHeight),
-		Rank:     image.Rect(2, 0, 34, nativeHomeRankRowHeight),
+func HomeRankRowGeometry(w int) HomeRankRowLayout {
+	return HomeRankRowLayout{
+		Row:      image.Rect(0, 0, w, HomeRankRowHeight),
+		Rank:     image.Rect(2, 0, 34, HomeRankRowHeight),
 		Art:      image.Rect(40, 6, 78, 44),
 		Title:    image.Rect(90, 3, w-72, 26),
 		Artist:   image.Rect(90, 26, w-72, 46),
-		Duration: image.Rect(w-64, 0, w-8, nativeHomeRankRowHeight),
+		Duration: image.Rect(w-64, 0, w-8, HomeRankRowHeight),
 	}
 }
 
-type nativeLibraryDetailLayout struct{ Hero, Art, Copy, Back image.Rectangle }
+type LibraryDetailLayout struct{ Hero, Art, Copy, Back image.Rectangle }
 
-func nativeLibraryDetailGeometry(w int) nativeLibraryDetailLayout {
+func LibraryDetailGeometry(w int) LibraryDetailLayout {
 	h, n := 140, 110
 	if w >= 740 {
 		h, n = 162, 132
@@ -149,13 +146,13 @@ func nativeLibraryDetailGeometry(w int) nativeLibraryDetailLayout {
 	art := image.Rect(14, (h-n)/2, 14+n, (h+n)/2)
 	back := image.Rect(w-116, 12, w-12, 44)
 	copy := image.Rect(art.Max.X+16, 12, back.Min.X-8, h-12)
-	return nativeLibraryDetailLayout{image.Rect(0, 0, w, h), art, copy, back}
+	return LibraryDetailLayout{image.Rect(0, 0, w, h), art, copy, back}
 }
 
-type nativeLibraryTileLayout struct{ Card, Art, Title, Subtitle, Play image.Rectangle }
+type LibraryTileLayout struct{ Card, Art, Title, Subtitle, Play image.Rectangle }
 
-func nativeLibraryTileGeometry(w int) nativeLibraryTileLayout {
-	return nativeLibraryTileLayout{
+func LibraryTileGeometry(w int) LibraryTileLayout {
+	return LibraryTileLayout{
 		Card:     image.Rect(0, 0, w, w+68),
 		Art:      image.Rect(8, 8, w-8, w-8),
 		Title:    image.Rect(10, w+2, w-47, w+30),
@@ -166,8 +163,8 @@ func nativeLibraryTileGeometry(w int) nativeLibraryTileLayout {
 
 // The home shelf has its play control over the artwork, leaving the
 // entire metadata width for two title lines and a full-width subtitle.
-func nativeHomeShelfTileGeometry(w int) nativeLibraryTileLayout {
-	return nativeLibraryTileLayout{
+func HomeShelfTileGeometry(w int) LibraryTileLayout {
+	return LibraryTileLayout{
 		Card:     image.Rect(0, 0, w, w+59),
 		Art:      image.Rect(8, 8, w-8, w-8),
 		Title:    image.Rect(10, w-2, w-10, w+35),
@@ -176,71 +173,46 @@ func nativeHomeShelfTileGeometry(w int) nativeLibraryTileLayout {
 	}
 }
 
-type nativeTrackSummary struct{ Count, Available, Favorites, Seconds int }
-
-func nativeLibraryTrackSummary(rows []song) nativeTrackSummary {
-	out := nativeTrackSummary{Count: len(rows)}
-	for _, t := range rows {
-		out.Seconds += max(0, t.DurationSeconds)
-		if t.Available {
-			out.Available++
-		}
-		if t.Favorite {
-			out.Favorites++
-		}
-	}
-	return out
-}
-func nativeLibraryDuration(seconds int) string {
-	if seconds >= 3600 {
-		return fmt.Sprintf("%d h %02d min", seconds/3600, seconds%3600/60)
-	}
-	if seconds >= 60 {
-		return fmt.Sprintf("%d min", seconds/60)
-	}
-	return fmt.Sprintf("%d s", max(0, seconds))
-}
-
-type nativeHomeMixLayout struct {
+type HomeMixLayout struct {
 	Cards  [3]image.Rectangle
 	Height int
 }
 
 // Keep the action cards on one row only while each has enough room for copy.
-func nativeHomeMixGeometry(w int) nativeHomeMixLayout {
+func HomeMixGeometry(w int) HomeMixLayout {
 	w = max(1, w)
 	const top, height = 36, 64
-	out := nativeHomeMixLayout{}
+	out := HomeMixLayout{}
 	for i := range out.Cards {
 		if w >= 760 {
-			usable := w - 2*spaceMD
-			x := i*usable/3 + i*spaceMD
-			end := (i+1)*usable/3 + i*spaceMD
+			usable := w - 2*SpaceMD
+			x := i*usable/3 + i*SpaceMD
+			end := (i+1)*usable/3 + i*SpaceMD
 			out.Cards[i] = image.Rect(x, top, end, top+height)
 		} else {
-			y := top + i*(height+spaceSM)
+			y := top + i*(height+SpaceSM)
 			out.Cards[i] = image.Rect(0, y, w, y+height)
 		}
 	}
-	out.Height = out.Cards[2].Max.Y + spaceMD
+	out.Height = out.Cards[2].Max.Y + SpaceMD
 	return out
 }
 
-type nativeHomeMixCardLayout struct {
+type HomeMixCardLayout struct {
 	Icon, Art, Title, Subtitle image.Rectangle
 }
 
-func nativeHomeMixCardGeometry(card image.Rectangle, cover bool) nativeHomeMixCardLayout {
-	out := nativeHomeMixCardLayout{}
-	x, end := card.Min.X+spaceMD, card.Max.X-spaceMD
+func HomeMixCardGeometry(card image.Rectangle, cover bool) HomeMixCardLayout {
+	out := HomeMixCardLayout{}
+	x, end := card.Min.X+SpaceMD, card.Max.X-SpaceMD
 	center := (card.Min.Y + card.Max.Y) / 2
 	if card.Dx() >= 206 {
 		out.Icon = image.Rect(x, center-16, x+32, center+16)
-		x = out.Icon.Max.X + spaceMD
+		x = out.Icon.Max.X + SpaceMD
 	}
 	if cover && card.Dx() >= 290 {
 		out.Art = image.Rect(end-52, center-26, end, center+26)
-		end = out.Art.Min.X - spaceMD
+		end = out.Art.Min.X - SpaceMD
 	}
 	end = max(x, end)
 	out.Title = image.Rect(x, center-21, end, center+3)

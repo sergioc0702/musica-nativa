@@ -8,6 +8,7 @@ import (
 	"gioui.org/op/clip"
 	"gioui.org/widget/material"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 	"strings"
 )
@@ -60,7 +61,7 @@ func (u *ui) playlistsPanel(g ctx, x, y, w, h int) {
 		u.emptyState(g, x, y+136, w, "Crea tu primera lista", "Agrupa canciones por género, estado de ánimo o cualquier idea.")
 		return
 	}
-	cols, tw, rows := nativeCardGrid(max(1, w-16), len(u.library.Playlists), 210)
+	cols, tw, rows := geom.CardGrid(max(1, w-16), len(u.library.Playlists), 210)
 	art := min(134, tw-20)
 	height := art + 104
 	area(g, x, y+128, w, h-128, func(g ctx) {

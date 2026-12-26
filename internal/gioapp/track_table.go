@@ -7,6 +7,7 @@ import (
 	"gioui.org/text"
 	"gioui.org/widget/material"
 	"image"
+	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
 )
 
@@ -15,17 +16,17 @@ func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
 		return
 	}
 	rowW := max(1, w-14)
-	c := nativeLibraryTrackColumns(rowW, u.page != "Cola")
+	c := geom.LibraryTrackColumns(rowW, u.page != "Cola")
 	if u.terminalChrome {
 		divider(g, x, y, rowW)
 	} else {
-		framedBox(g, x, y, rowW, nativeTrackTableHeight(h, len(u.rows)), radiusXL, 1, panel, line)
+		framedBox(g, x, y, rowW, geom.TrackTableHeight(h, len(u.rows)), radiusXL, 1, panel, line)
 		box(g, x+1, y+1, rowW-2, 35, radiusMD, surfaceRaised())
 	}
 	divider(g, x+8, y+36, rowW-16)
 	u.playbackAlignedText(g, x+c.Number.Min.X, y, c.Number.Dx(), 36, "#", nativeTextStyle{Size: typeCaption, Color: muted, Align: text.Middle})
 	names := [4]string{"Título", "Artista", "Álbum", "Duración"}
-	for i, r := range nativeTrackHeaderCells(c) {
+	for i, r := range geom.TrackHeaderCells(c) {
 		if r.Empty() {
 			continue
 		}
@@ -66,18 +67,18 @@ func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
 	area(g, x, y+40, w, h-40, func(g ctx) {
 		material.List(u.th, &u.list).Layout(g, len(u.rows), func(g ctx, i int) dim {
 			u.drawNativeTrackRow(g, c, rowW, i, p)
-			return dim{Size: image.Pt(px(g, rowW), px(g, nativeLibraryRowHeight))}
+			return dim{Size: image.Pt(px(g, rowW), px(g, geom.LibraryRowHeight))}
 		})
 	})
 }
 
-func (u *ui) drawNativeTrackRow(g ctx, c nativeTrackColumns, rowW, i int, p PlaybackState) {
+func (u *ui) drawNativeTrackRow(g ctx, c geom.TrackColumns, rowW, i int, p PlaybackState) {
 	t := u.rows[i]
 	now := p.Path != "" && t.Path == p.Path
 	if now {
-		box(g, 4, 2, rowW-8, nativeLibraryRowHeight-4, radiusMD, blendTheme(panel, coral, 10))
+		box(g, 4, 2, rowW-8, geom.LibraryRowHeight-4, radiusMD, blendTheme(panel, coral, 10))
 	} else if i == u.selected {
-		box(g, 4, 2, rowW-8, nativeLibraryRowHeight-4, radiusMD, surfaceRaised())
+		box(g, 4, 2, rowW-8, geom.LibraryRowHeight-4, radiusMD, surfaceRaised())
 	}
 
 	hitW := rowW
@@ -85,7 +86,7 @@ func (u *ui) drawNativeTrackRow(g ctx, c nativeTrackColumns, rowW, i int, p Play
 		hitW = c.Favorite.Min.X - 4
 	}
 	rowID := fmt.Sprintf("row:%d:%s", i, t.ID)
-	if u.button(g, rowID, 4, 2, hitW-4, nativeLibraryRowHeight-4, nil, "", ink{}, t.Title+" - "+t.Artist) {
+	if u.button(g, rowID, 4, 2, hitW-4, geom.LibraryRowHeight-4, nil, "", ink{}, t.Title+" - "+t.Artist) {
 		if u.page == "Cola" {
 			u.selectRow(i)
 		} else {
@@ -93,14 +94,14 @@ func (u *ui) drawNativeTrackRow(g ctx, c nativeTrackColumns, rowW, i int, p Play
 		}
 	}
 	if now {
-		box(g, 4, 10, 3, nativeLibraryRowHeight-20, radiusPill, coral)
+		box(g, 4, 10, 3, geom.LibraryRowHeight-20, radiusPill, coral)
 		status := icons.PauseFilled
 		if p.IsPlaying {
 			status = icons.PlayFilled
 		}
 		icon(g, c.Number.Min.X+7, 18, 16, status, coral)
 	} else {
-		u.playbackAlignedText(g, c.Number.Min.X, 0, c.Number.Dx(), nativeLibraryRowHeight, fmt.Sprint(i+1), nativeTextStyle{Size: typeMicro, Color: muted, Align: text.Middle})
+		u.playbackAlignedText(g, c.Number.Min.X, 0, c.Number.Dx(), geom.LibraryRowHeight, fmt.Sprint(i+1), nativeTextStyle{Size: typeMicro, Color: muted, Align: text.Middle})
 	}
 	a := c.Cover
 	u.artRounded(g, a.Min.X, a.Min.Y, a.Dx(), t, 96, radiusMD)
@@ -116,20 +117,20 @@ func (u *ui) drawNativeTrackRow(g ctx, c nativeTrackColumns, rowW, i int, p Play
 		u.text(g, ti.Min.X, 5, ti.Dx(), 25, t.Title, nativeTextStyle{Size: typeUI, Color: col, Bold: true})
 		u.caption(g, ti.Min.X, 30, ti.Dx(), 18, t.Artist, muted)
 	} else {
-		u.text(g, ti.Min.X, 0, ti.Dx(), nativeLibraryRowHeight, t.Title, nativeTextStyle{Size: typeUI, Color: col, Bold: true})
-		u.text(g, c.Artist.Min.X, 0, c.Artist.Dx(), nativeLibraryRowHeight, t.Artist, nativeTextStyle{Size: typeUI, Color: muted})
-		u.text(g, c.Album.Min.X, 0, c.Album.Dx(), nativeLibraryRowHeight, t.Album, nativeTextStyle{Size: typeUI, Color: muted})
+		u.text(g, ti.Min.X, 0, ti.Dx(), geom.LibraryRowHeight, t.Title, nativeTextStyle{Size: typeUI, Color: col, Bold: true})
+		u.text(g, c.Artist.Min.X, 0, c.Artist.Dx(), geom.LibraryRowHeight, t.Artist, nativeTextStyle{Size: typeUI, Color: muted})
+		u.text(g, c.Album.Min.X, 0, c.Album.Dx(), geom.LibraryRowHeight, t.Album, nativeTextStyle{Size: typeUI, Color: muted})
 	}
 	duration := clock(t.DurationSeconds)
 	if !t.Available {
 		duration = "—"
 	}
-	u.playbackAlignedText(g, c.Duration.Min.X, 0, c.Duration.Dx()-4, nativeLibraryRowHeight, duration, nativeTextStyle{Size: typeCaption, Color: muted, Align: text.End})
+	u.playbackAlignedText(g, c.Duration.Min.X, 0, c.Duration.Dx()-4, geom.LibraryRowHeight, duration, nativeTextStyle{Size: typeCaption, Color: muted, Align: text.End})
 	if !c.Favorite.Empty() {
 		u.drawNativeTrackFavorite(g, c.Favorite, rowID, t, i == u.selected, now)
 	}
 	if i+1 < len(u.rows) {
-		box(g, c.Cover.Min.X, nativeLibraryRowHeight-1, rowW-c.Cover.Min.X-8, 1, 0, withAlpha(line, 145))
+		box(g, c.Cover.Min.X, geom.LibraryRowHeight-1, rowW-c.Cover.Min.X-8, 1, 0, withAlpha(line, 145))
 	}
 
 }
