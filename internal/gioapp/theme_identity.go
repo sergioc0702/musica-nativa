@@ -107,6 +107,7 @@ var nativeBrutalistaIdentity = nativeIdentity{
 var nativeIdentities = map[string]*nativeIdentity{
 	core.NativeBrutalistaDesign: &nativeBrutalistaIdentity,
 	core.NativeTerminalDesign:   &nativeTerminalIdentity,
+	core.NativeVaporwaveDesign:  &nativeVaporwaveIdentity,
 	core.NativeMixtapeDesign:    &nativeMixtapeIdentity,
 }
 
@@ -164,5 +165,5 @@ var nativeArchivoLicense string
 var nativeMaterialIconLicense string
 
 func nativeIdentityLicenses() string {
-	return nativeMaterialIconLicense + "\n\n" + nativeAntonLicense + "\n\n" + nativeArchivoLicense + "\n\n" + nativeTerminalFontLicense + "\n\n" + nativeBricolageLicense + "\n\n" + nativeReenieLicense
+	return nativeMaterialIconLicense + "\n\n" + nativeAntonLicense + "\n\n" + nativeArchivoLicense + "\n\n" + nativeTerminalFontLicense + "\n\n" + nativeBricolageLicense + "\n\n" + nativeReenieLicense + "\n\n" + nativeSpaceLicense + "\n\n" + nativeVHSLicense
 }

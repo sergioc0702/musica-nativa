@@ -14,10 +14,10 @@ func TestNativeDesignPickerSeparatesPalettes(t *testing.T) {
 	custom.Name = "Paleta propia"
 	themes = append(themes, custom)
 	families := nativeDesignChoices(themes)
-	if len(families) != 4 || families[0].ID != "" || families[1].ID != core.NativeBrutalistaDesign {
+	if len(families) != 5 || families[0].ID != "" || families[1].ID != core.NativeBrutalistaDesign {
 		t.Fatalf("families %+v", families)
 	}
-	if families[0].Count != 4 || families[1].Count != 6 || families[2].Count != 7 || families[2].ID != core.NativeMixtapeDesign || families[3].Count != 6 || families[3].ID != core.NativeTerminalDesign {
+	if families[0].Count != 4 || families[1].Count != 6 || families[2].Count != 6 || families[2].ID != core.NativeMixtapeDesign || families[3].Count != 6 || families[3].ID != core.NativeTerminalDesign || families[4].ID != core.NativeVaporwaveDesign || families[4].Count != 7 {
 		t.Fatal(families)
 	}
 	for _, fam := range families {

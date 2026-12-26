@@ -88,7 +88,7 @@ func (u *ui) playbackAlignedText(g ctx, x, y, w, h int, value string, st nativeT
 		if st.Bold {
 			label.Font.Weight = font.Bold
 		}
-		if u.mixtapeChrome {
+		if u.mixtapeChrome || u.vaporwaveChrome {
 			label.Font = u.nativeIdentityFont(label.Font, st.Size, st.Bold)
 		}
 		label.MaxLines = 1

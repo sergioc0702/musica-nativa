@@ -70,8 +70,11 @@ func (u *ui) drawPlayerBar(g ctx, w, y int, p PlaybackState, cur song) {
 	}
 	c := nativePlayerControlLayout(w, y)
 	fill := u.playerTint(cur)
-	if u.hasNativeScene() {
+	if u.hasNativeScene() && !u.vaporwaveChrome {
 		fill = surfaceRaised()
+	}
+	if u.vaporwaveChrome {
+		fill = u.vaporwaveSkin.deck
 	}
 	u.drawThemeChrome(g, c.Bar, fill, true)
 	if p.Path == "" {
@@ -96,7 +99,7 @@ func (u *ui) drawPlayerTrack(g ctx, c nativePlayerLayout, p PlaybackState, cur s
 	if !c.Wide && r.Dx() < 160 {
 		titleSize = typeUI
 	}
-	if u.mixtapeChrome && !c.Wide {
+	if (u.mixtapeChrome || u.vaporwaveChrome) && !c.Wide {
 		u.drawNativeFittedTitle(g, image.Rect(r.Min.X, center-29, r.Max.X, center+10), cur.Title, 15, fg)
 		u.caption(g, r.Min.X, center+11, r.Dx(), 20, cur.Artist, muted)
 	} else {
@@ -123,7 +126,7 @@ func (u *ui) drawPlayerTransport(g ctx, c nativePlayerLayout, p PlaybackState) {
 		// Ficha uses an unboxed status-bar transport.
 	} else if u.mixtapeChrome {
 		// Separate physical keys, no enclosing transport pill.
-	} else if u.hasNativeScene() {
+	} else if u.hasNativeScene() && !u.vaporwaveChrome {
 		framedBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, 1, bg, lineStrong())
 	} else {
 		box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusPill, surfaceSunken())
@@ -187,9 +190,17 @@ func (u *ui) drawPlayerTimeline(g ctx, c nativePlayerLayout, p PlaybackState) {
 		shown = int64(nativeSeekTarget(u.seek.Value, p.DurationMs))
 	}
 	r := c.Elapsed
-	u.playbackAlignedText(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), clock(int(shown/1000)), nativeTextStyle{Size: typeCaption, Color: muted, Align: text.End})
+	if u.vaporwaveChrome {
+		u.vaporwaveVHS(g, r, clock(int(shown/1000)), 20, muted, text.End)
+	} else {
+		u.playbackAlignedText(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), clock(int(shown/1000)), nativeTextStyle{Size: typeCaption, Color: muted, Align: text.End})
+	}
 	r = c.Duration
-	u.playbackAlignedText(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), clock(int(p.DurationMs/1000)), nativeTextStyle{Size: typeCaption, Color: muted, Align: text.Start})
+	if u.vaporwaveChrome {
+		u.vaporwaveVHS(g, r, clock(int(p.DurationMs/1000)), 20, muted, text.Start)
+	} else {
+		u.playbackAlignedText(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), clock(int(p.DurationMs/1000)), nativeTextStyle{Size: typeCaption, Color: muted, Align: text.Start})
+	}
 	r = c.Seek
 	if p.DurationMs <= 0 {
 		u.seekPending = false
@@ -203,7 +214,7 @@ func (u *ui) drawPlayerTimeline(g ctx, c nativePlayerLayout, p PlaybackState) {
 			nativeMixtapeTrack(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0)
 			return
 		}
-		if u.hasNativeScene() {
+		if u.hasNativeScene() && !u.vaporwaveChrome {
 			nativeBrutalistaDrawTrack(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, true)
 			return
 		}
@@ -286,7 +297,7 @@ func (u *ui) playerSeek(g ctx, x, y, w int, p PlaybackState) {
 			semantic.LabelOp("Posición de reproducción").Add(g.Ops)
 			u.seek.Layout(g, layout.Horizontal, 0)
 			nativeMixtapeTrack(g, 0, 0, w, 34, u.seek.Value)
-		} else if u.hasNativeScene() {
+		} else if u.hasNativeScene() && !u.vaporwaveChrome {
 			nativeBrutalistaSlider(g, w, 34, &u.seek, true, "Posición de reproducción")
 		} else {
 			s := material.Slider(u.th, &u.seek)

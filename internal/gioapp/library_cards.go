@@ -53,10 +53,18 @@ func nativeGroupInitials(name string) string {
 }
 
 func (u *ui) drawNativeGroupTile(g ctx, x, y, w int, group nativeGroup, album bool, id string) {
-	u.drawNativeGroupTileLayout(g, x, y, w, group, album, id, nativeLibraryTileGeometry(w), false)
+	d := nativeLibraryTileGeometry(w)
+	if u.vaporwaveChrome {
+		d = nativeVaporwaveTileGeometry(w)
+	}
+	u.drawNativeGroupTileLayout(g, x, y, w, group, album, id, d, false)
 }
 func (u *ui) drawNativeGroupTileLayout(g ctx, x, y, w int, group nativeGroup, album bool, id string, d nativeLibraryTileLayout, homeShelf bool) {
 	cardRect := d.Card.Add(image.Pt(x, y))
+	if u.vaporwaveChrome {
+		u.drawVaporwaveGroupTile(g, x, y, w, group, album, id, d, homeShelf, 0)
+		return
+	}
 	if u.mixtapeChrome {
 		u.drawMixtapeGroupTile(g, x, y, w, group, album, id, d, homeShelf)
 		return

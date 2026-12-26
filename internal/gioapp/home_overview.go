@@ -174,6 +174,9 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 	if u.terminalChrome {
 		sections = []string{"hero", "ficha-records", "mix"}
 	}
+	if u.vaporwaveChrome && len(m.newest) > 0 {
+		sections = []string{"hero", "new", "mix"}
+	}
 	if u.mixtapeChrome && len(m.newest) > 0 {
 		sections = []string{"hero", "mixtape-rack", "mix"}
 	}
@@ -190,7 +193,7 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 	if u.hasNativeScene() {
 		sections = append(sections, "stats")
 	}
-	if len(m.newest) > 0 && !u.mixtapeChrome {
+	if len(m.newest) > 0 && !u.mixtapeChrome && !u.vaporwaveChrome {
 		sections = append(sections, "new")
 	}
 	if len(m.artists) > 0 {
@@ -205,7 +208,9 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 			height := 0
 			switch sections[i] {
 			case "hero":
-				if u.mixtapeChrome && ww >= 300 {
+				if u.vaporwaveChrome && ww >= 280 {
+					height = u.drawVaporwaveHomeHero(g, ww, p, cur, m)
+				} else if u.mixtapeChrome && ww >= 300 {
 					height = u.drawMixtapeHomeHero(g, ww, p, cur, m)
 				} else if u.terminalChrome && ww >= 320 {
 					height = u.drawTerminalHomeHero(g, ww, p, cur, m)
@@ -435,6 +440,10 @@ func (u *ui) homeMixes(g ctx, w int, m *nativeHomeOverview) int {
 
 func (u *ui) homeShelf(g ctx, w int, id, title string, items []nativeGroup, artist, refresh bool) int {
 	cols, n := nativeHomeGrid(w, len(items))
+	if u.vaporwaveChrome && cols > 6 {
+		cols = 6
+		n = max(1, (w-(cols-1)*spaceMD)/cols)
+	}
 	u.sectionTitle(g, 0, 0, max(1, w-108), 36, title)
 	action := "Ver todos"
 	if refresh {
@@ -451,10 +460,18 @@ func (u *ui) homeShelf(g ctx, w int, id, title string, items []nativeGroup, arti
 		}
 	}
 	n = min(n, 200)
-	height := 44 + nativeHomeShelfTileGeometry(n).Card.Dy() + 12
+	d := nativeHomeShelfTileGeometry(n)
+	if u.vaporwaveChrome {
+		d = nativeVaporwaveTileGeometry(n)
+	}
+	height := 44 + d.Card.Dy() + 12
 	for i, a := range items[:min(cols, len(items))] {
 		xx := i * (n + spaceMD)
-		u.drawNativeGroupTileLayout(g, xx, 42, n, a, !artist, "home:"+id+":"+a.key, nativeHomeShelfTileGeometry(n), true)
+		if u.vaporwaveChrome {
+			u.drawVaporwaveGroupTile(g, xx, 42, n, a, !artist, "home:"+id+":"+a.key, d, true, i+1)
+		} else {
+			u.drawNativeGroupTileLayout(g, xx, 42, n, a, !artist, "home:"+id+":"+a.key, d, true)
+		}
 	}
 	return height
 }

@@ -23,7 +23,9 @@ type nativeTerminalMotion struct {
 }
 
 func nativeUsesTerminal(t Theme) bool { return t.Design == core.NativeTerminalDesign }
-func (u *ui) hasNativeScene() bool    { return u.brutalistaChrome || u.terminalChrome || u.mixtapeChrome }
+func (u *ui) hasNativeScene() bool {
+	return u.brutalistaChrome || u.terminalChrome || u.mixtapeChrome || u.vaporwaveChrome
+}
 func nativeTerminalMotionAllowed(visible, playing, scene, disabled bool) bool {
 	return visible && playing && scene && !disabled
 }

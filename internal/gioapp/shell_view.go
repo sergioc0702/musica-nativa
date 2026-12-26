@@ -9,6 +9,9 @@ import (
 
 func (u *ui) draw(g ctx) PlaybackState {
 	W, H := int(g.Metric.PxToDp(g.Constraints.Max.X)), int(g.Metric.PxToDp(g.Constraints.Max.Y))
+	if u.vaporwaveChrome {
+		return u.drawVaporwaveShell(g, W, H)
+	}
 	if u.terminalChrome {
 		return u.drawTerminalFicha(g, W, H)
 	}
@@ -96,6 +99,10 @@ func (u *ui) nativePlaybackSnapshot() (PlaybackState, song) {
 }
 
 func (u *ui) drawNativeContent(g ctx, x, cw, bottom int, p PlaybackState, cur song) {
+	if u.vaporwaveChrome && u.page == "Escena" {
+		u.drawVaporwaveScene(g, x, 66, cw, bottom-76, p, cur)
+		return
+	}
 	if u.mixtapeChrome && u.page == "Escena" {
 		u.drawMixtapeScene(g, x, 66, cw, bottom-76, p, cur)
 		return

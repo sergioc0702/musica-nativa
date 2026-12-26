@@ -46,7 +46,7 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 	if u.brutalistaChrome {
 		n = nativeBrutalistaDetailsGeometry(r)
 	}
-	if u.mixtapeChrome {
+	if u.mixtapeChrome || u.vaporwaveChrome {
 		n = nativeMixtapeDetailsGeometry(r)
 	}
 	// A browsing selection is not the active track when the player has
@@ -82,6 +82,9 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 	u.drawThemeChrome(g, n.Card, panel, false)
 	h := n.Heading
 	label := "Detalles"
+	if u.vaporwaveChrome {
+		label = "En sintonía"
+	}
 	if u.mixtapeChrome {
 		label = "Ficha"
 	}

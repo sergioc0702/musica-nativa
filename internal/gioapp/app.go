@@ -99,6 +99,10 @@ type ui struct {
 	mixtapeChrome                    bool
 	mixtapeSkin                      nativeMixtapeSkin
 	mixtapePhase                     float64
+	vaporwaveChrome                  bool
+	vaporwaveSkin                    nativeVaporwaveSkin
+	vaporwavePhase                   float64
+	vaporwaveBackdrop                nativeVaporwaveBackdrop
 	terminalMotion                   nativeTerminalMotion
 	terminalConsole                  nativeTerminalConsole
 	windowActive                     bool

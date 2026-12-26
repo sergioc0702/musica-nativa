@@ -90,14 +90,22 @@ func (u *ui) groupPanel(g ctx, x, y, w, h int) {
 	cols, tw, rows := nativeCardGrid(max(1, w-16), len(u.groups), 160)
 	album := u.page == "Álbumes"
 	items := u.groups
+	d := nativeLibraryTileGeometry(tw)
+	if u.vaporwaveChrome {
+		d = nativeVaporwaveTileGeometry(tw)
+	}
 	area(g, x, y, w, h, func(g ctx) {
 		material.List(u.th, &u.groupList).Layout(g, rows, func(g ctx, row int) dim {
 			for i := row * cols; i < min(len(items), (row+1)*cols); i++ {
 				a := items[i]
 				xx := (i % cols) * (tw + spaceMD)
-				u.drawNativeGroupTile(g, xx, 2, tw, a, album, "group:"+a.key)
+				if u.vaporwaveChrome {
+					u.drawVaporwaveGroupTile(g, xx, 2, tw, a, album, "group:"+a.key, d, false, i+1)
+				} else {
+					u.drawNativeGroupTile(g, xx, 2, tw, a, album, "group:"+a.key)
+				}
 			}
-			return dim{Size: image.Pt(px(g, w-14), px(g, nativeLibraryTileGeometry(tw).Card.Dy()+12))}
+			return dim{Size: image.Pt(px(g, w-14), px(g, d.Card.Dy()+12))}
 		})
 	})
 }

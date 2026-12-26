@@ -153,7 +153,7 @@ func (u *ui) text(g ctx, x, y, w, h int, s string, st nativeTextStyle) {
 	if s == "" || w <= 0 || h <= 0 || st.Size <= 0 || u.th == nil {
 		return
 	}
-	if u.mixtapeChrome && !st.FixedSize && h >= 22 && st.Lines <= 1 && st.Size >= typeCaption && st.Size <= typeBody {
+	if (u.mixtapeChrome || u.vaporwaveChrome) && !st.FixedSize && h >= 22 && st.Lines <= 1 && st.Size >= typeCaption && st.Size <= typeBody {
 		st.Size++
 	}
 	if st.Color.A == 0 {

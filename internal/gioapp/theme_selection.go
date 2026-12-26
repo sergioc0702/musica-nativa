@@ -23,6 +23,8 @@ func nativeDesignName(id string) string {
 	switch id {
 	case "":
 		return "Estándar"
+	case core.NativeVaporwaveDesign:
+		return "Vaporwave"
 	case core.NativeMixtapeDesign:
 		return "Mixtape"
 	case core.NativeTerminalDesign:
@@ -60,7 +62,7 @@ func nativeDesignChoices(themes []Theme) []nativeDesignChoice {
 			out = append(out, nativeDesignChoice{ID: t.Design, Name: nativeDesignName(t.Design), Preview: t})
 		}
 		i := byID[t.Design]
-		if t.ID == core.NativeAuroraThemeID || t.ID == core.NativeBrutalistaDefaultID || t.ID == core.NativeTerminalDefaultID || t.ID == core.NativeMixtapeDefaultID {
+		if t.ID == core.NativeAuroraThemeID || t.ID == core.NativeBrutalistaDefaultID || t.ID == core.NativeTerminalDefaultID || t.ID == core.NativeMixtapeDefaultID || t.ID == core.NativeVaporwaveDefaultID {
 			out[i].Preview = t
 		}
 	}

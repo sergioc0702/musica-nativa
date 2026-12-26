@@ -232,6 +232,12 @@ func (u *ui) refreshNativeThemePalette() {
 	u.brutalistaChrome = nativeUsesBrutalista(t)
 	u.terminalChrome = nativeUsesTerminal(t)
 	u.mixtapeChrome = nativeUsesMixtape(t)
+	u.vaporwaveChrome = nativeUsesVaporwave(t)
+	if u.vaporwaveChrome {
+		u.vaporwaveSkin = nativeVaporwaveSkinForTheme(t)
+	} else {
+		u.vaporwaveBackdrop = nativeVaporwaveBackdrop{}
+	}
 	if u.mixtapeChrome {
 		u.mixtapeSkin = nativeMixtapeSkinForTheme(t)
 	}

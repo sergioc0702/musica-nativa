@@ -22,5 +22,6 @@ func nativeDesignThemes() []Theme {
 			Background: p.bg, Surface: p.surface, Accent: p.accent, Text: p.text, Muted: p.muted, BuiltIn: true})
 	}
 	out = append(out, nativeTerminalThemes()...)
-	return append(out, nativeMixtapeThemes()...)
+	out = append(out, nativeMixtapeThemes()...)
+	return append(out, nativeVaporwaveThemes()...)
 }

@@ -123,7 +123,7 @@ func (u *ui) buttonLeading(g ctx, id string, x, y, w, h int, data []byte, title 
 
 func (u *ui) buttonLabel(g ctx, title string, c ink, bold bool) dim {
 	size := typeUI
-	if u.mixtapeChrome {
+	if u.mixtapeChrome || u.vaporwaveChrome {
 		size = 15
 	}
 	if u.terminalChrome {
@@ -188,7 +188,7 @@ func (u *ui) buttonLayout(g ctx, id string, x, y, w, h int, data []byte, title s
 					tone.borderW = 1
 					tone.border = blendTheme(fill, tone.fg, 24)
 				}
-			} else if u.hasNativeScene() {
+			} else if u.hasNativeScene() && !u.vaporwaveChrome {
 				tone.radius = 0
 				if fill == active {
 					tone.rest, tone.hover, tone.pressed = coral, blendTheme(coral, fg, 8), blendTheme(coral, bg, 15)
@@ -271,7 +271,11 @@ func (u *ui) artRounded(g ctx, x, y, n int, t song, size, radius int) {
 		if im, ok := u.cache[k]; ok && im.Size().X > 0 {
 			area(g, x, y, n, n, func(g ctx) {
 				defer clip.UniformRRect(image.Rectangle{Max: g.Constraints.Max}, px(g, nativeCornerRadius(n, n, nativeStyledRadius(radius)))).Push(g.Ops).Pop()
-				widget.Image{Src: im, Fit: widget.Cover, Position: layout.Center}.Layout(g)
+				fit := widget.Cover
+				if u.vaporwaveChrome {
+					fit = widget.Contain
+				}
+				widget.Image{Src: im, Fit: fit, Position: layout.Center}.Layout(g)
 			})
 			return
 		} else if !ok && !u.pending[k] {
@@ -294,7 +298,7 @@ func (u *ui) slider(g ctx, x, y, w int, v *widget.Float, name string, value, tot
 		} else if !v.Dragging() {
 			v.Value = float32(value) / float32(max(1, total))
 		}
-		if u.hasNativeScene() {
+		if u.hasNativeScene() && !u.vaporwaveChrome {
 			nativeBrutalistaSlider(g, w, 36, v, false, name)
 		} else {
 			s := material.Slider(u.th, v)
