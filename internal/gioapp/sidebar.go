@@ -43,8 +43,16 @@ func (u *ui) drawNativeSidebar(g ctx, r image.Rectangle, windowWidth int) {
 	if compact {
 		bx = r.Min.X + (r.Dx()-36)/2
 	}
-	nativeDrawBrand(g, bx, r.Min.Y+13, 36)
-	if !compact {
+	if u.mixtapeChrome {
+		if compact {
+			u.drawMixtapeBadge(g, bx, r.Min.Y+13, 36)
+		} else {
+			u.mixtapeHand(g, image.Rect(bx, r.Min.Y+5, r.Max.X-8, r.Min.Y+57), "Mixtape", 43, fg)
+		}
+	} else {
+		nativeDrawBrand(g, bx, r.Min.Y+13, 36)
+	}
+	if !compact && !u.mixtapeChrome {
 		u.text(g, bx+45, r.Min.Y+10, r.Dx()-65, 26, "Música", nativeTextStyle{Size: typeSubheading, Bold: true})
 		u.text(g, bx+45, r.Min.Y+36, r.Dx()-65, 17, "N A T I V A", nativeTextStyle{Size: typeMicro, Color: coral, Bold: true})
 	}
@@ -75,7 +83,11 @@ func (u *ui) drawNativeSidebar(g ctx, r image.Rectangle, windowWidth int) {
 			y += 22
 		}
 		u.drawNativeNavRow(g, r, y, item, chosen, compact)
-		y += 42
+		if u.mixtapeChrome && r.Dy() < 475 {
+			y += 34
+		} else {
+			y += 42
+		}
 	}
 	if u.hasNativeScene() && y+38 <= r.Max.Y-56 {
 		u.drawNativeNavRow(g, r, y, nativeNavItem{"Escena", icons.ChartNoAxesColumnIncreasing}, chosen, compact)
@@ -103,15 +115,19 @@ func (u *ui) drawNativeSidebar(g ctx, r image.Rectangle, windowWidth int) {
 }
 func (u *ui) drawNativeNavRow(g ctx, r image.Rectangle, y int, item nativeNavItem, chosen string, compact bool) {
 	x, w := r.Min.X+6, r.Dx()-12
+	h := 38
+	if u.mixtapeChrome && r.Dy() < 475 {
+		h = 32
+	}
 	fill := ink{}
 	if item.page == chosen {
 		fill = active
 	}
 	clicked := false
 	if compact {
-		clicked = u.button(g, item.page, x, y, w, 38, item.icon, "", fill, item.page)
+		clicked = u.button(g, item.page, x, y, w, h, item.icon, "", fill, item.page)
 	} else {
-		clicked = u.buttonLeading(g, item.page, x, y, w, 38, item.icon, item.page, fill, item.page)
+		clicked = u.buttonLeading(g, item.page, x, y, w, h, item.icon, item.page, fill, item.page)
 	}
 	if item.page == chosen {
 		marker := coral

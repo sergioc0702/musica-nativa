@@ -96,6 +96,9 @@ type ui struct {
 	auroraChrome                     bool
 	brutalistaChrome                 bool
 	terminalChrome                   bool
+	mixtapeChrome                    bool
+	mixtapeSkin                      nativeMixtapeSkin
+	mixtapePhase                     float64
 	terminalMotion                   nativeTerminalMotion
 	terminalConsole                  nativeTerminalConsole
 	windowActive                     bool

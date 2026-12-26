@@ -46,6 +46,9 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 	if u.brutalistaChrome {
 		n = nativeBrutalistaDetailsGeometry(r)
 	}
+	if u.mixtapeChrome {
+		n = nativeMixtapeDetailsGeometry(r)
+	}
 	// A browsing selection is not the active track when the player has
 	// loaded an unrecognized path.
 	if p.Path != "" && cur.Path != p.Path {
@@ -79,6 +82,9 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 	u.drawThemeChrome(g, n.Card, panel, false)
 	h := n.Heading
 	label := "Detalles"
+	if u.mixtapeChrome {
+		label = "Ficha de la cinta"
+	}
 	if u.terminalChrome {
 		label = "TRACK INFO"
 	}
@@ -103,7 +109,11 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 		if u.brutalistaChrome {
 			bucket = nativeBrutalistaCoverBucket(u.page, g.Metric)
 		}
-		u.artRounded(g, a.Min.X, a.Min.Y, a.Dx(), cur, bucket, radiusXL)
+		if u.mixtapeChrome {
+			u.drawMixtapeSleeve(g, a, cur, 256)
+		} else {
+			u.artRounded(g, a.Min.X, a.Min.Y, a.Dx(), cur, bucket, radiusXL)
+		}
 	} else {
 		box(g, a.Min.X, a.Min.Y, a.Dx(), a.Dy(), radiusXL, surfaceRaised())
 		size := min(40, a.Dx()/2)

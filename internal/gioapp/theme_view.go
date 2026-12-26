@@ -30,6 +30,10 @@ func (u *ui) drawNativeThemeSample(g ctx, r image.Rectangle, t Theme, backdrop f
 		shade.A = 155
 		box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusMD, shade)
 	}
+	if nativeUsesMixtape(t) {
+		u.drawMixtapeThemeSample(g, r, t)
+		return
+	}
 	if nativeUsesTerminal(t) {
 		u.drawFichaThemeSample(g, r, b, s, f, m, a)
 		return

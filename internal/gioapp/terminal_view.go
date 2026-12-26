@@ -23,7 +23,7 @@ type nativeTerminalMotion struct {
 }
 
 func nativeUsesTerminal(t Theme) bool { return t.Design == core.NativeTerminalDesign }
-func (u *ui) hasNativeScene() bool    { return u.brutalistaChrome || u.terminalChrome }
+func (u *ui) hasNativeScene() bool    { return u.brutalistaChrome || u.terminalChrome || u.mixtapeChrome }
 func nativeTerminalMotionAllowed(visible, playing, scene, disabled bool) bool {
 	return visible && playing && scene && !disabled
 }
@@ -228,13 +228,13 @@ func (u *ui) drawTerminalScene(g ctx, x, y, w, h int, p PlaybackState, cur song)
 		}
 		divider(g, 0, q.Queue.Min.Y-5, w)
 		box(g, w/2, q.Queue.Min.Y, 1, q.Queue.Dy(), 0, line)
-		u.drawTerminalQueueStrip(g, q.Queue, p, "ficha-scene")
+		u.drawNativeCompactQueue(g, q.Queue, p, "ficha-scene")
 		u.text(g, q.Feedback.Min.X, q.Queue.Min.Y, q.Feedback.Dx(), 20, "CONSOLA / SESIÓN.LOCAL", nativeTextStyle{Size: 12, Color: coral, Bold: true})
 		u.drawTerminalFeedback(g, q.Feedback)
 		u.drawTerminalConsole(g, q.Console, p)
 	})
 }
-func (u *ui) drawTerminalQueueStrip(g ctx, r image.Rectangle, p PlaybackState, key string) {
+func (u *ui) drawNativeCompactQueue(g ctx, r image.Rectangle, p PlaybackState, key string) {
 	if r.Dx() < 100 || r.Dy() < 25 {
 		return
 	}
@@ -305,7 +305,7 @@ func (u *ui) drawTerminalHomeRecords(g ctx, w int, p PlaybackState, m *nativeHom
 				u.text(g, x+42, yy+21, cw-42, 18, a.artist, nativeTextStyle{Size: 12, Color: muted})
 			}
 		case 1:
-			u.drawTerminalQueueStrip(g, image.Rect(x, y+4, r.Max.X-8, r.Max.Y-6), p, "ficha-home")
+			u.drawNativeCompactQueue(g, image.Rect(x, y+4, r.Max.X-8, r.Max.Y-6), p, "ficha-home")
 		case 2:
 			u.text(g, x, y, cw-70, 30, "LISTAS GUARDADAS", nativeTextStyle{Size: 12, Color: coral, Bold: true})
 			if u.button(g, "ficha:lists", r.Max.X-76, y+3, 68, 26, nil, "Ver", ink{}, "Ver playlists") {

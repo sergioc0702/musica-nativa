@@ -30,7 +30,12 @@ func (u *ui) drawNativeLibraryPage(g ctx, x, w, bottom int, p PlaybackState, cur
 		} else {
 			info = "Tu música, a tu ritmo"
 		}
-		u.libraryHeading(g, x, w, nativeGreeting(now), info, nil)
+		heading := nativeGreeting(now)
+		if u.mixtapeChrome {
+			heading = "Mis cintas"
+			info = fmt.Sprintf("%d canciones · Biblioteca local", m.songCount)
+		}
+		u.libraryHeading(g, x, w, heading, info, nil)
 		u.homeOverview(g, x, 143, w, bottom-143, p, cur)
 	case "Canciones", "Favoritos":
 		u.drawNativeSongCollection(g, x, w, bottom, p)

@@ -22,7 +22,7 @@ var (
 // A copy of the unchanged palette retains its visual style; a custom palette
 // with edits uses the regular components rather than ignoring the new colors.
 func nativeUsesAurora(t Theme) bool {
-	if nativeUsesBrutalista(t) || nativeUsesTerminal(t) {
+	if nativeUsesBrutalista(t) || nativeUsesTerminal(t) || nativeUsesMixtape(t) {
 		return false
 	}
 	a := core.NativeAuroraTheme()
@@ -82,6 +82,13 @@ func nativeDrawAuroraSurface(g ctx, r image.Rectangle, radius int, horizontal bo
 }
 
 func (u *ui) drawThemeChrome(g ctx, r image.Rectangle, normal ink, horizontal bool) {
+	if u.mixtapeChrome {
+		framedBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 4, 1, normal, lineStrong())
+		if horizontal {
+			box(g, r.Min.X+6, r.Min.Y, r.Dx()-12, 2, 0, u.mixtapeSkin.stripe)
+		}
+		return
+	}
 	if u.terminalChrome {
 		box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, bg)
 		divider(g, r.Min.X, r.Min.Y, r.Dx())

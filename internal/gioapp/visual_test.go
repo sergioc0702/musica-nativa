@@ -365,6 +365,43 @@ func TestNativeVisualFixture(t *testing.T) {
 			render("Editar-tema-colores")
 			u.themeUI.editorList.ScrollTo(3)
 			render("Editar-tema-fondo")
+			if os.Getenv("MN_GIO_RENDER_MIXTAPE") == "1" {
+				u.library.ActiveTheme = core.NativeMixtapeDefaultID
+				u.refreshNativeThemePalette()
+				u.shell.rightMode = 0
+				u.windowActive = true
+				playback.Path = u.library.Tracks[0].Path
+				playback.IsPlaying = true
+				saved := u.library.Tracks[0]
+				longTitle := saved
+				longTitle.Title = "$UELTA GATITA $UELTA"
+				u.library.Tracks[0] = longTitle
+				u.byID[saved.ID] = longTitle
+				u.homeDirty = true
+				u.queueDirty = true
+				for _, page := range []string{"Inicio", "Escena", "Canciones", "Álbumes", "Artistas", "Favoritos", "Playlists", "Ajustes", "Diseños", "Temas", "Cola", "Ecualizador"} {
+					u.navigate(page)
+					render("Mixtape-" + page)
+				}
+				u.navigate("Escena")
+				playback.IsPlaying = false
+				render("Mixtape-pausa")
+				for _, th := range core.NativeBuiltInThemes() {
+					if nativeUsesMixtape(th) {
+						u.library.ActiveTheme = th.ID
+						u.refreshNativeThemePalette()
+						u.navigate("Inicio")
+						render(th.ID)
+					}
+				}
+				u.library.Tracks[0] = saved
+				u.byID[saved.ID] = saved
+				u.homeDirty = true
+				u.queueDirty = true
+				u.library.ActiveTheme = auroraDesktopThemeID
+				u.refreshNativeThemePalette()
+				u.windowActive = false
+			}
 			if os.Getenv("MN_GIO_RENDER_TERMINAL") == "1" {
 				u.library.ActiveTheme = core.NativeTerminalDefaultID
 				u.refreshNativeThemePalette()

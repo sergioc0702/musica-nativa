@@ -116,6 +116,8 @@ func (u *ui) drawPlayerTransport(g ctx, c nativePlayerLayout, p PlaybackState) {
 	r := c.Transport
 	if u.terminalChrome {
 		// Ficha uses an unboxed status-bar transport.
+	} else if u.mixtapeChrome {
+		// Separate physical keys, no enclosing transport pill.
 	} else if u.hasNativeScene() {
 		framedBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, 1, bg, lineStrong())
 	} else {
@@ -149,6 +151,13 @@ func (u *ui) drawPlayerTransport(g ctx, c nativePlayerLayout, p PlaybackState) {
 	}
 	for i, b := range controls {
 		r := c.Controls[i]
+		if u.mixtapeChrome {
+			b.fill = u.mixtapeSkin.paper
+			if i == 2 || (i == 0 && mode.Shuffle) || (i == 4 && mode.Repeat != RepeatOff) {
+				b.fill = u.mixtapeSkin.key
+			}
+			box(g, r.Min.X, r.Max.Y-3, r.Dx(), 4, 4, blendTheme(bg, fg, 22))
+		}
 		if u.button(g, b.id, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), b.ic, "", b.fill, b.name) {
 			if b.action == "toggle" && p.Path == "" && len(u.rows) > 0 {
 				u.play(0)
@@ -183,6 +192,10 @@ func (u *ui) drawPlayerTimeline(g ctx, c nativePlayerLayout, p PlaybackState) {
 		cy := (r.Min.Y + r.Max.Y) / 2
 		if u.terminalChrome {
 			nativeFichaDrawRuler(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0)
+			return
+		}
+		if u.mixtapeChrome {
+			nativeMixtapeTrack(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0)
 			return
 		}
 		if u.hasNativeScene() {
@@ -264,6 +277,10 @@ func (u *ui) playerSeek(g ctx, x, y, w int, p PlaybackState) {
 			pointer.CursorPointer.Add(g.Ops)
 			u.seek.Layout(g, layout.Horizontal, 0)
 			nativeFichaDrawRuler(g, 0, 0, w, 34, u.seek.Value)
+		} else if u.mixtapeChrome {
+			semantic.LabelOp("Posición de reproducción").Add(g.Ops)
+			u.seek.Layout(g, layout.Horizontal, 0)
+			nativeMixtapeTrack(g, 0, 0, w, 34, u.seek.Value)
 		} else if u.hasNativeScene() {
 			nativeBrutalistaSlider(g, w, 34, &u.seek, true, "Posición de reproducción")
 		} else {

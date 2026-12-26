@@ -174,6 +174,9 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 	if u.terminalChrome {
 		sections = []string{"hero", "ficha-records", "mix"}
 	}
+	if u.mixtapeChrome && len(m.newest) > 0 {
+		sections = []string{"hero", "mixtape-rack", "mix"}
+	}
 	if u.brutalistaChrome && w-16 >= 760 && len(m.recent) > 0 && len(m.top) > 0 {
 		sections = append(sections, "editorial")
 	} else {
@@ -187,7 +190,7 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 	if u.hasNativeScene() {
 		sections = append(sections, "stats")
 	}
-	if len(m.newest) > 0 {
+	if len(m.newest) > 0 && !u.mixtapeChrome {
 		sections = append(sections, "new")
 	}
 	if len(m.artists) > 0 {
@@ -202,13 +205,17 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 			height := 0
 			switch sections[i] {
 			case "hero":
-				if u.terminalChrome && ww >= 320 {
+				if u.mixtapeChrome && ww >= 300 {
+					height = u.drawMixtapeHomeHero(g, ww, p, cur, m)
+				} else if u.terminalChrome && ww >= 320 {
 					height = u.drawTerminalHomeHero(g, ww, p, cur, m)
 				} else if u.brutalistaChrome && ww >= 320 {
 					height = u.drawBrutalistaHomeHero(g, ww, p, cur, m)
 				} else {
 					height = u.drawNativeHomeFeature(g, ww, p, cur, m, duplicateCover)
 				}
+			case "mixtape-rack":
+				height = u.drawMixtapeRack(g, ww, "La estantería", m.newest)
 			case "mix":
 				height = u.homeMixes(g, ww, m)
 			case "ficha-records":

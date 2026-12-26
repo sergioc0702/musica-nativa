@@ -57,6 +57,10 @@ func (u *ui) drawNativeGroupTile(g ctx, x, y, w int, group nativeGroup, album bo
 }
 func (u *ui) drawNativeGroupTileLayout(g ctx, x, y, w int, group nativeGroup, album bool, id string, d nativeLibraryTileLayout, homeShelf bool) {
 	cardRect := d.Card.Add(image.Pt(x, y))
+	if u.mixtapeChrome {
+		u.drawMixtapeGroupTile(g, x, y, w, group, album, id, d, homeShelf)
+		return
+	}
 	if u.terminalChrome {
 		divider(g, cardRect.Min.X, cardRect.Max.Y-1, cardRect.Dx())
 	} else {

@@ -13,6 +13,9 @@ func (u *ui) draw(g ctx) PlaybackState {
 		return u.drawTerminalFicha(g, W, H)
 	}
 	chrome := nativeChromeGeometry(W, H, u.shell.collapsed, u.shell.rightMode)
+	if u.mixtapeChrome {
+		chrome = nativeMixtapeChromeGeometry(W, H, u.shell.collapsed, u.shell.rightMode)
+	}
 	paint.Fill(g.Ops, bg)
 	u.drawNativeThemeBackground(g, chrome.LeftWidth, 0, W-chrome.LeftWidth-chrome.RightWidth, H)
 	if !u.libraryLoaded {
@@ -93,6 +96,10 @@ func (u *ui) nativePlaybackSnapshot() (PlaybackState, song) {
 }
 
 func (u *ui) drawNativeContent(g ctx, x, cw, bottom int, p PlaybackState, cur song) {
+	if u.mixtapeChrome && u.page == "Escena" {
+		u.drawMixtapeScene(g, x, 66, cw, bottom-76, p, cur)
+		return
+	}
 	if u.terminalChrome && u.page == "Escena" {
 		u.drawTerminalScene(g, x, 66, cw, bottom-76, p, cur)
 		return

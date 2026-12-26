@@ -8,6 +8,12 @@ import (
 )
 
 func (u *ui) drawNativeHeader(g ctx, r image.Rectangle, rightVisible bool) {
+	if u.mixtapeChrome && r.Dx() >= 560 {
+		if u.button(g, "mixtape:palette", r.Max.X-42, r.Min.Y+14, 42, 42, icons.Palette, "", line, "Elegir paleta Mixtape") {
+			u.navigate("Temas")
+		}
+		r.Max.X -= 50
+	}
 	h := nativeHeaderGeometry(r)
 	s := h.Search
 	focus := g.Focused(&u.search)

@@ -15,6 +15,9 @@ func nativeDesignRadius(design string, r int) int {
 	if design == core.NativeBrutalistaDesign || design == core.NativeTerminalDesign {
 		return 0
 	}
+	if design == core.NativeMixtapeDesign {
+		return min(6, r)
+	}
 	return r
 }
 

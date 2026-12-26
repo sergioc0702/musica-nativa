@@ -231,6 +231,10 @@ func (u *ui) refreshNativeThemePalette() {
 	u.auroraChrome = nativeUsesAurora(t)
 	u.brutalistaChrome = nativeUsesBrutalista(t)
 	u.terminalChrome = nativeUsesTerminal(t)
+	u.mixtapeChrome = nativeUsesMixtape(t)
+	if u.mixtapeChrome {
+		u.mixtapeSkin = nativeMixtapeSkinForTheme(t)
+	}
 	if nativeActiveDesign != t.Design {
 		u.themeUI.list.ScrollTo(0)
 	}

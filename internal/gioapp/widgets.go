@@ -175,7 +175,17 @@ func (u *ui) buttonLayout(g ctx, id string, x, y, w, h int, data []byte, title s
 			semantic.ClassOp(semantic.Button).Add(g.Ops)
 
 			tone := buttonTone(fill, w, h)
-			if u.hasNativeScene() {
+			if u.mixtapeChrome {
+				tone.radius = 4
+				if fill == u.mixtapeSkin.paper || fill == u.mixtapeSkin.key {
+					tone.fg = onAccent(fill)
+					tone.rest = fill
+					tone.hover = blendTheme(fill, tone.fg, 10)
+					tone.pressed = blendTheme(fill, tone.fg, 18)
+					tone.borderW = 1
+					tone.border = blendTheme(fill, tone.fg, 24)
+				}
+			} else if u.hasNativeScene() {
 				tone.radius = 0
 				if fill == active {
 					tone.rest, tone.hover, tone.pressed = coral, blendTheme(coral, fg, 8), blendTheme(coral, bg, 15)

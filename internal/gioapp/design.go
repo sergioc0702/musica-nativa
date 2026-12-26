@@ -186,6 +186,10 @@ func (u *ui) text(g ctx, x, y, w, h int, s string, st nativeTextStyle) {
 }
 
 func (u *ui) pageTitle(g ctx, x, y, w, h int, s string) {
+	if u.mixtapeChrome {
+		u.mixtapeHand(g, image.Rect(x, y, x+w, y+h), s, 42, fg)
+		return
+	}
 	if u.terminalChrome {
 		u.text(g, x, y, w, h, "> "+s, nativeTextStyle{Size: typePageTitle, Color: coral, Bold: true})
 		return
