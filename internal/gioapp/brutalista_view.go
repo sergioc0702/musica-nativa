@@ -85,7 +85,7 @@ func (u *ui) brutalistaMotionFooter(g ctx, r image.Rectangle, p PlaybackState) {
 		status = "Señal activa"
 	}
 	u.caption(g, r.Min.X+10, r.Min.Y+30, r.Dx()-106, 32, status, muted)
-	label := "Desactivar"
+	label := "Apagar"
 	if u.library.AnimationsDisabled {
 		label = "Activar"
 	}
@@ -190,8 +190,7 @@ func (u *ui) drawBrutalistaHomeHero(g ctx, w int, p PlaybackState, cur song, m *
 	if q.Title.Dx() > 460 {
 		titleSize = 42
 	}
-	u.text(g, q.Title.Min.X, q.Title.Min.Y, q.Title.Dx(), q.Title.Dy(), strings.ToUpper(title),
-		nativeTextStyle{Size: titleSize, Color: on, Bold: true, Lines: 2, LineHeight: unit.Sp(titleSize - 2)})
+	u.drawNativeFittedTitle(g, q.Title, strings.ToUpper(title), titleSize, on)
 	u.text(g, q.Detail.Min.X, q.Detail.Min.Y, q.Detail.Dx(), q.Detail.Dy(), detail, nativeTextStyle{Size: typeUI, Color: on, Lines: 2})
 	a := q.Art
 	box(g, a.Min.X+4, a.Min.Y+4, a.Dx(), a.Dy(), 0, blendTheme(panel, coral, 24))
@@ -257,7 +256,7 @@ func (u *ui) drawBrutalistaScene(g ctx, x, y, w, h int, p PlaybackState, cur son
 			detail = "Elige una canción desde la biblioteca."
 		}
 		size := min(40, max(22, q.Title.Dy()/2))
-		u.text(g, q.Title.Min.X, q.Title.Min.Y, q.Title.Dx(), q.Title.Dy(), strings.ToUpper(title), nativeTextStyle{Size: size, Bold: true, Lines: 2, LineHeight: unit.Sp(size)})
+		u.drawNativeFittedTitle(g, q.Title, strings.ToUpper(title), size, fg)
 		u.text(g, q.Detail.Min.X, q.Detail.Min.Y, q.Detail.Dx(), q.Detail.Dy(), detail, nativeTextStyle{Size: typeUI, Color: muted, Lines: 2})
 		u.text(g, q.Time.Min.X, q.Time.Min.Y, q.Time.Dx(), q.Time.Dy(), clock(int(p.PositionMs/1000))+"  /  "+clock(int(p.DurationMs/1000)), nativeTextStyle{Size: min(28, q.Time.Dy()-4), Color: coral, Bold: true})
 		divider(g, 0, q.Signal.Min.Y-7, w)

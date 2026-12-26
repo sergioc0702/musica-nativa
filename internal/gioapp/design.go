@@ -173,6 +173,7 @@ func (u *ui) text(g ctx, x, y, w, h int, s string, st nativeTextStyle) {
 		if st.Bold {
 			l.Font.Weight = font.Bold
 		}
+		l.Font = u.nativeIdentityFont(l.Font, st.Size, st.Bold)
 		direction := layout.W
 		if st.Top {
 			direction = layout.NW

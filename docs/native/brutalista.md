@@ -37,3 +37,13 @@ Los 0.20 cuadros/s en pausa incluyen la consulta final de medición; se verific�
 ## Selector separado
 
 En Ajustes, **Tema** selecciona la familia de diseño y **Paleta de colores** filtra sus paletas. La última paleta elegida por familia se guarda de forma atómica con la selección activa; no se mezclan las paletas de Estándar y Brutalista. Al borrar una paleta personalizada activa se conserva el diseño, escogiendo su paleta incluida predeterminada. La copia o creación personalizada hereda el diseño actual.
+
+## Identidad visual por diseño
+
+Estándar conserva Go y los iconos Lucide. Brutalista reutiliza las fuentes Anton (titulares) y Archivo SemiBold/ExtraBold (interfaz) del repositorio Android, con 48 roles de iconos Material sólidos. Las fuentes SIL OFL y los iconos Apache 2.0 incluyen sus licencias en `internal/gioapp/identityfonts/` y mediante `--icon-license`. El catálogo de identidades se resuelve por Design, no por ID de paleta; los iconos reutilizan la caché acotada y las fuentes se analizan al entrar en el tema. Solo el cambio de familia reconstruye el shaper.
+
+Inicio y Escena calculan el ajuste de títulos con las métricas de glifos reales y un máximo de dos líneas; la misma utilidad se usa en Inicio Estándar. Se reduce el tamaño y se recorta con elipsis si sigue sin caber, sin recortar verticalmente la segunda línea ni superponer el artista. La medición queda acotada a dos resultados por UI, se recalcula al cambiar texto, tamaño, DPI o identidad.
+
+### Protocolo para las siguientes familias
+
+Cada familia incorporada debe declarar fuentes para cuerpo, énfasis y titulares, un conjunto de iconos por rol semántico y su política geométrica propia; todas sus paletas comparten dichos recursos. Mantener la identidad de Mi Música Android: Kawaii (Fredoka, iconos redondeados), Terminal (JetBrains Mono, símbolos de consola), Mixtape (Reenie Beanie/Barlow Condensed, iconografía de casete), Vaporwave (Space Grotesk/VT323, formas retro) y Cyberpunk (Chakra Petch, iconografía angular). Propuestas pendientes, no diseños implementados. Cada incorporación debe probar nombres largos, caracteres acentuados, dimensiones y DPI distintos, así como el estado favorito y los controles de transporte; no reutilizar indiscriminadamente los pesos o los iconos de Brutalista.

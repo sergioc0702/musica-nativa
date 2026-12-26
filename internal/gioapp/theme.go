@@ -234,6 +234,7 @@ func (u *ui) refreshNativeThemePalette() {
 		u.themeUI.list.ScrollTo(0)
 	}
 	nativeActiveDesign = t.Design
+	u.applyNativeIdentity(t.Design)
 	if !u.brutalistaChrome && u.page == "Escena" {
 		u.page = "Inicio"
 	}

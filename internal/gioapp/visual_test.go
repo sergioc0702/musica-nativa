@@ -373,6 +373,23 @@ func TestNativeVisualFixture(t *testing.T) {
 				u.navigate("Escena")
 				playback.IsPlaying = false
 				render("Brutalista-escena-pausa")
+				saved := u.library.Tracks[0]
+				longTitle := saved
+				longTitle.Title = "$UELTA GATITA $UELTA"
+				u.library.Tracks[0] = longTitle
+				u.byID[longTitle.ID] = longTitle
+				u.queueDirty, u.homeDirty = true, true
+				u.shell.collapsed = false
+				u.shell.rightMode = 1
+				u.navigate("Inicio")
+				u.homeList.ScrollTo(0)
+				render("Brutalista-titulo-largo")
+				u.navigate("Escena")
+				render("Brutalista-escena-titulo-largo")
+				u.library.Tracks[0] = saved
+				u.byID[saved.ID] = saved
+				u.queueDirty, u.homeDirty = true, true
+				u.shell.rightMode = 0
 				playback.IsPlaying = true
 				for _, th := range core.NativeBuiltInThemes() {
 					if nativeUsesBrutalista(th) && th.ID != core.NativeBrutalistaDefaultID {

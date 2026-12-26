@@ -12,7 +12,6 @@ import (
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/paint"
-	"gioui.org/text"
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 	"os"
@@ -32,6 +31,8 @@ type ui struct {
 	updateConfirmVersion                    string
 	*bridge
 	th                               *material.Theme
+	identity                         *nativeIdentity
+	titleFitCache                    [2]nativeTitleFitEntry
 	library                          AppState
 	libraryLoaded                    bool
 	folderRemove                     string
@@ -121,7 +122,7 @@ func Run() {
 		w.Option(app.Title("Música Nativa · Gio"), app.Size(1280, 760), app.MinSize(900, 560), app.Maximized.Option())
 		b := &bridge{Window: w, jobs: make(chan command, 64), images: make(chan coverKey, 32), results: make(chan cover, 32), refresh: make(chan bool, 1), states: make(chan AppState, 2), historyUpdates: make(chan ListeningHistory, 1), scanUpdates: make(chan ScanProgress, 1), errors: make(chan error, 4), stop: make(chan struct{}), done: make(chan struct{})}
 		u := &ui{bridge: b, th: material.NewTheme(), page: "Inicio", buttons: map[string]*widget.Clickable{}, cache: map[coverKey]paint.ImageOp{}, pending: map[coverKey]bool{}, bench: make(chan string, 4), animationSystemReduced: nativeSystemReducedMotion(), currentQueueIndex: -1}
-		u.th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(nativeFontFaces()))
+		u.applyNativeIdentity("")
 		u.list.Axis = layout.Vertical
 		u.playlistList.Axis = layout.Vertical
 		u.settingsList.Axis = layout.Vertical

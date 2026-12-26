@@ -15,7 +15,6 @@ import (
 
 	"gioui.org/layout"
 	"gioui.org/text"
-	"gioui.org/unit"
 	"gioui.org/widget/material"
 	icons "musica-nativa/internal/lucideicons"
 )
@@ -321,7 +320,7 @@ func (u *ui) homeHero(g ctx, r image.Rectangle, p PlaybackState, cur song, m *na
 		u.artRounded(g, c.Art.Min.X, c.Art.Min.Y, c.Art.Dx(), track, 256, radiusXL)
 	}
 	u.text(g, c.Eyebrow.Min.X, c.Eyebrow.Min.Y, c.Eyebrow.Dx(), c.Eyebrow.Dy(), eyebrow, nativeTextStyle{Size: typeMicro, Color: coral, Bold: true})
-	u.text(g, c.Title.Min.X, c.Title.Min.Y, c.Title.Dx(), c.Title.Dy(), title, nativeTextStyle{Size: c.TitleSize, Bold: true, Lines: 2, LineHeight: unit.Sp(c.LineHeight)})
+	u.drawNativeFittedTitle(g, c.Title, title, c.TitleSize, fg)
 	u.text(g, c.Detail.Min.X, c.Detail.Min.Y, c.Detail.Dx(), c.Detail.Dy(), detail, nativeTextStyle{Size: typeUI, Color: fg})
 
 	label, ic := "Continuar", icons.PlayFilled

@@ -77,6 +77,7 @@ var symbols = make(map[nativeIconKey]*widget.Icon)
 var symbolFIFO []nativeIconKey
 
 func nativeIconVariant(data []byte, size int, c ink) *widget.Icon {
+	data = nativeIdentityGlyph(nativeActiveDesign, data)
 	if len(data) == 0 || size <= 0 || c.A == 0 {
 		return nil
 	}
@@ -127,6 +128,7 @@ func (u *ui) buttonLabel(g ctx, title string, c ink, bold bool) dim {
 	if bold {
 		l.Font.Weight = font.Bold
 	}
+	l.Font = u.nativeIdentityFont(l.Font, typeUI, bold)
 	return layout.W.Layout(g, func(g ctx) dim {
 		g.Constraints.Min.Y = 0
 		return l.Layout(g)
