@@ -33,3 +33,7 @@ Diseño aprobado: prototipo HTML Brutalista V2 (25/12/2026). Se traslada a Go + 
 Los 0.20 cuadros/s en pausa incluyen la consulta final de medición; se verificó que la escena no programa otra invalidación estando pausada, con animaciones deshabilitadas, fuera de la vista o con la ventana inactiva. No se midió batería. Muestras de proceso: [CSV](../performance/brutalista-synthetic.csv). La medición corresponde a la compilación del 25/12 previa al retoque de altura del título y no a un release publicado. Capturas de prueba en resoluciones 1600×900 y 900×560, todas las paletas; datos sintéticos, no biblioteca personal.
 
 **Verificación de la candidata final:** compilación, pruebas y vet Gio y legado correctos; 34 capturas específicas de Brutalista, incluida escena, paletas, vistas de biblioteca y ajustes. Se probó apertura del perfil existente previa copia de seguridad consistente: el esquema migró sin pérdida de pistas, letras, escuchas ni playlists. Se restauró la opción de elegir Estándar en la galería. No se publicó un release y el binario oficial 1.2.0 no se sobrescribió.
+
+## Selector separado
+
+En Ajustes, **Tema** selecciona la familia de diseño y **Paleta de colores** filtra sus paletas. La última paleta elegida por familia se guarda de forma atómica con la selección activa; no se mezclan las paletas de Estándar y Brutalista. Al borrar una paleta personalizada activa se conserva el diseño, escogiendo su paleta incluida predeterminada. La copia o creación personalizada hereda el diseño actual.

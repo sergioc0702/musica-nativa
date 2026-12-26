@@ -83,23 +83,25 @@ func (u *ui) drawNativeThemeSample(g ctx, r image.Rectangle, t Theme, backdrop f
 	box(g, mainX+6, r.Max.Y-16, max(1, (mainW-12)*2/3), 3, radiusPill, a)
 }
 func (u *ui) themeListPanel(g ctx, x, y, w, h int) {
-	if u.button(g, "theme:settings", x, y, 112, 38, icons.ArrowLeft, "Ajustes", line) {
-		u.navigate("Ajustes")
+	if u.button(g, "theme:settings", x, y, 112, 38, icons.ArrowLeft, "Temas", line) {
+		u.navigate("Diseños")
 		return
 	}
-	u.caption(g, x+126, y, w-300, 38, "Elige una paleta o crea la tuya.", muted)
-	if u.button(g, "theme:new", x+w-152, y, 152, 38, icons.Plus, "Crear tema", coral) {
-		u.openNativeTheme(newNativeThemeDraft())
+	design := u.activeNativeTheme().Design
+	palettes := nativePalettesForDesign(u.library.Themes, design)
+	u.caption(g, x+126, y, w-300, 38, "Solo paletas de "+nativeDesignName(design), muted)
+	if u.button(g, "theme:new", x+w-152, y, 152, 38, icons.Plus, "Crear paleta", coral) {
+		u.openNativeTheme(u.newNativePaletteDraft())
 		return
 	}
 	area(g, x, y+50, w, h-50, func(g ctx) {
 		width := w - 14
 		cols, cw := nativeThemeGridGeometry(width)
-		rows := (len(u.library.Themes) + cols - 1) / cols
+		rows := (len(palettes) + cols - 1) / cols
 		material.List(u.th, &u.themeUI.list).Layout(g, rows, func(g ctx, row int) dim {
-			for i := row * cols; i < min(len(u.library.Themes), (row+1)*cols); i++ {
+			for i := row * cols; i < min(len(palettes), (row+1)*cols); i++ {
 				xx := (i % cols) * (cw + spaceMD)
-				u.nativeThemeCard(g, xx, 0, cw, u.library.Themes[i])
+				u.nativeThemeCard(g, xx, 0, cw, palettes[i])
 			}
 			return dim{Size: image.Pt(px(g, width), px(g, 240))}
 		})
@@ -127,24 +129,21 @@ func (u *ui) nativeThemeCard(g ctx, x, y, w int, t Theme) {
 	if chosen {
 		nameW -= 88
 	}
-	u.cardTitle(g, r.Min.X, r.Min.Y, nameW, 28, t.Name)
+	u.cardTitle(g, r.Min.X, r.Min.Y, nameW, 28, nativePaletteName(t))
 	if chosen {
 		box(g, r.Max.X-82, r.Min.Y+2, 82, 25, radiusPill, active)
 		u.playbackAlignedText(g, r.Max.X-82, r.Min.Y+2, 82, 25, "EN USO", nativeTextStyle{Size: typeMicro, Color: coral, Bold: true, Align: text.Middle})
 	}
-	status := "Personalizado"
+	status := "Paleta personalizada"
 	if t.BuiltIn {
-		status = "Incluido"
-	}
-	if nativeUsesBrutalista(t) {
-		status += " · Diseño Brutalista"
+		status = "Paleta incluida"
 	}
 	if t.BackgroundImage != "" {
 		status += " · Fondo local"
 	}
 	confirming := u.themeUI.deleteID == t.ID && !t.BuiltIn
 	if confirming {
-		status = "¿Eliminar este tema? Confirma o cancela."
+		status = "¿Eliminar esta paleta? Confirma o cancela."
 	}
 	u.caption(g, r.Min.X, r.Min.Y+28, r.Dx(), 23, status, muted)
 	_, _, _, _, accent := nativeThemePalette(t)
@@ -204,7 +203,7 @@ func (u *ui) themeEditorPanel(g ctx, x, y, w, h int) {
 		u.navigate("Temas")
 		return
 	}
-	label := "Guardar tema"
+	label := "Guardar paleta"
 	if n.busy {
 		label = "Espera..."
 	}

@@ -322,6 +322,9 @@ func (u *ui) navigate(page string) {
 		if page == "Ajustes" {
 			u.settingsList.ScrollTo(0)
 		}
+		if page == "Diseños" || page == "Temas" {
+			u.themeUI.list.ScrollTo(0)
+		}
 		u.extraList.ScrollTo(0)
 		u.themeUI.deleteID = ""
 		if u.page == "Editar tema" {
@@ -353,7 +356,7 @@ func (u *ui) navigate(page string) {
 		}
 	case "Cola":
 		u.all = u.queue
-	case "Ajustes", "Playlists", "Letras", "Carpetas", "Ecualizador", "Atajos", "Diagnóstico", "Temas", "Editar tema", "Actualizaciones", "Escena":
+	case "Ajustes", "Playlists", "Letras", "Carpetas", "Ecualizador", "Atajos", "Diagnóstico", "Temas", "Diseños", "Editar tema", "Actualizaciones", "Escena":
 		u.all = nil
 	case "Lista":
 		u.all = u.playlistRows
@@ -652,7 +655,7 @@ func (u *ui) probe(line string) {
 			u.saveNativeLyrics()
 		}
 	case "theme-new":
-		u.openNativeTheme(newNativeThemeDraft())
+		u.openNativeTheme(u.newNativePaletteDraft())
 	case "theme-edit":
 		if t, ok := u.nativeThemeByID(v); ok {
 			u.openNativeTheme(t)
@@ -680,6 +683,11 @@ func (u *ui) probe(line string) {
 		}
 	case "theme-apply":
 		u.applyNativeTheme(v)
+	case "theme-design":
+		if v == "standard" {
+			v = ""
+		}
+		u.applyNativeDesign(v)
 	case "theme-motion":
 		u.setNativeAnimationsDisabled(v == "off")
 	case "theme-delete":

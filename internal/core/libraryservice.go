@@ -693,16 +693,7 @@ func (s *LibraryService) DeleteTheme(themeID string) (ThemeDeleteResult, error) 
 }
 
 func (s *LibraryService) ApplyTheme(themeID string) error {
-	themes, err := s.store.Themes(context.Background())
-	if err != nil {
-		return err
-	}
-	for _, theme := range themes {
-		if theme.ID == themeID {
-			return s.store.SetPreference(context.Background(), "activeTheme", themeID)
-		}
-	}
-	return fmt.Errorf("no se encontró el tema")
+	return s.store.applyTheme(context.Background(), themeID)
 }
 
 func (s *LibraryService) trackByID(trackID string) (library.Track, error) {

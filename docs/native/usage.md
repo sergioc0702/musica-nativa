@@ -45,10 +45,10 @@ El reproductor publica su sesión multimedia a Windows (SMTC), permitiendo que l
 
 ## Temas y fondos
 
-Abre **Ajustes → Temas y fondos → Galería**. Incluye Nocturno, Aurora verde, Cobalto y Aurora escritorio. Aurora escritorio es el valor inicial de los nuevos perfiles; las preferencias existentes se conservan.
+En la rama de desarrollo, **Ajustes → Tema** permite elegir el diseño Estándar o Brutalista. **Ajustes → Paleta de colores** muestra solamente las paletas del diseño activo. Al cambiar de diseño se recuerda automáticamente la última paleta de cada familia. Estándar conserva Nocturno, Aurora verde, Cobalto y Aurora escritorio; los nuevos perfiles permanecen en Aurora escritorio. La versión publicada 1.2.0 usa la galería única anterior.
 
 - Selecciona un tema para aplicarlo de inmediato.
-- Usa **Crear tema** o duplica un tema incluido para editar una personalización. Los temas incluidos están protegidos contra sobrescritura o eliminación.
+- Usa **Crear paleta** o copia una paleta incluida para personalizar los colores del diseño. Los temas incluidos están protegidos contra sobrescritura o eliminación.
 - Introduce un nombre de 1 a 32 caracteres y colores hexadecimales `#RRGGBB` para fondo, superficie, texto, texto secundario y acento.
 - Si quieres un fondo personalizado, introduce una ruta absoluta local a una imagen JPG, PNG o WebP de hasta 8 MiB y 16 millones de píxeles. Previsualiza, guarda y aplica el tema. El fondo almacenado se conserva dentro del perfil.
 - Puedes retirar la imagen o eliminar un tema propio con confirmación.

@@ -101,8 +101,9 @@ func newNativeThemeDraft() Theme {
 }
 
 func duplicateNativeTheme(t Theme) Theme {
+	name := nativePaletteName(t)
 	t.ID, t.BuiltIn = "", false
-	r := []rune(t.Name)
+	r := []rune(name)
 	if len(r) > 26 {
 		r = r[:26]
 	}
@@ -229,6 +230,9 @@ func (u *ui) refreshNativeThemePalette() {
 	bg, panel, fg, muted, coral = nativeThemePalette(t)
 	u.auroraChrome = nativeUsesAurora(t)
 	u.brutalistaChrome = nativeUsesBrutalista(t)
+	if nativeActiveDesign != t.Design {
+		u.themeUI.list.ScrollTo(0)
+	}
 	nativeActiveDesign = t.Design
 	if !u.brutalistaChrome && u.page == "Escena" {
 		u.page = "Inicio"
@@ -382,7 +386,7 @@ func (u *ui) acceptNativeThemeResult(r nativeThemeResult) {
 		u.msg = "Imagen válida. Guarda el tema para conservarla."
 	} else if r.kind == "save" {
 		u.navigate("Temas")
-		u.msg = "Tema guardado. Pulsa Usar para aplicarlo."
+		u.msg = "Paleta guardada. Pulsa Usar para aplicarla."
 	}
 }
 
@@ -410,7 +414,7 @@ func (u *ui) deleteNativeTheme(id string) {
 func (u *ui) applyNativeTheme(id string) {
 	u.themeUI.deleteID = ""
 	u.changeLibrary(func(s *LibraryService) error { return s.ApplyTheme(id) })
-	u.msg = "Aplicando tema..."
+	u.msg = "Aplicando paleta..."
 }
 
 func (u *ui) nativeThemeByID(id string) (Theme, bool) {

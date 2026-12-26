@@ -321,7 +321,8 @@ func (s *Store) DeleteTheme(ctx context.Context, id string) error {
 	}
 	defer tx.Rollback()
 	var builtIn int
-	err = tx.QueryRowContext(ctx, `SELECT built_in FROM themes WHERE id=?`, id).Scan(&builtIn)
+	var design string
+	err = tx.QueryRowContext(ctx, `SELECT built_in,design FROM themes WHERE id=?`, id).Scan(&builtIn, &design)
 	if errors.Is(err, sql.ErrNoRows) {
 		return fmt.Errorf("no se encontró el tema")
 	}
@@ -334,7 +335,11 @@ func (s *Store) DeleteTheme(ctx context.Context, id string) error {
 	if _, err := tx.ExecContext(ctx, `DELETE FROM themes WHERE id=?`, id); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE preferences SET value='nocturno' WHERE key='activeTheme' AND value=?`, id); err != nil {
+	fallback := "nocturno"
+	if design != "" && themeDefaultPalette(design) != "" {
+		fallback = themeDefaultPalette(design)
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE preferences SET value=? WHERE key IN ('activeTheme',?) AND value=?`, fallback, themePaletteKey(design), id); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM artwork

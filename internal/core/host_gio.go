@@ -4,6 +4,7 @@ package core
 
 import (
 	"context"
+	"fmt"
 )
 
 // Gio's service boundary. UI code never touches service locks, queue internals,
@@ -63,4 +64,28 @@ func (s *LibraryService) NativeSetAnimationsDisabled(disabled bool) error {
 		value = "true"
 	}
 	return s.store.SetPreference(context.Background(), "animationsDisabled", value)
+}
+
+// Select a design without exposing other designs' palettes. If the user has
+// selected a palette before, restore it; a deleted palette falls back safely.
+func (s *LibraryService) NativeApplyDesign(design string) error {
+	ctx := context.Background()
+	themes, err := s.store.Themes(ctx)
+	if err != nil {
+		return err
+	}
+	fallback := themeDefaultPalette(design)
+	if fallback == "" {
+		return fmt.Errorf("diseño no disponible")
+	}
+	active, _ := s.store.Preference(ctx, "activeTheme", "")
+	preferred, _ := s.store.Preference(ctx, themePaletteKey(design), "")
+	for _, id := range []string{active, preferred, fallback} {
+		for _, t := range themes {
+			if id == t.ID && t.Design == design {
+				return s.store.applyTheme(ctx, id)
+			}
+		}
+	}
+	return fmt.Errorf("el diseño no tiene una paleta disponible")
 }

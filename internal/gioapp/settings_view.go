@@ -40,7 +40,9 @@ func (u *ui) nativeSettingsSections(p PlaybackState) []nativeSettingSection {
 	add("library-refresh", "Actualizar biblioteca", "Detecta canciones nuevas y cambios.", "Escanear", icons.RefreshCw, false, func() { u.send(func(s *LibraryService) error { s.RefreshLibrary(); return nil }) })
 	add("lyrics", "Letras", "Búsquedas, sincronización y lotes.", "Configurar", icons.Library, false, u.openNativeLyricSettings)
 	heading("Apariencia", "Personaliza el reproductor")
-	add("theme-edit", "Temas y fondos", u.activeNativeTheme().Name+" · Tema actual", "Galería", icons.Palette, false, func() { u.navigate("Temas") })
+	theme := u.activeNativeTheme()
+	add("theme-design", "Tema", nativeDesignName(theme.Design)+" · Diseño de la interfaz", "Cambiar", icons.Disc3, false, func() { u.navigate("Diseños") })
+	add("theme-edit", "Paleta de colores", nativePaletteName(theme)+" · "+nativeDesignName(theme.Design), "Elegir", icons.Palette, false, func() { u.navigate("Temas") })
 	if u.brutalistaChrome {
 		detail, label := "Se detienen al pausar u ocultar la ventana.", "Desactivar"
 		if u.library.AnimationsDisabled {

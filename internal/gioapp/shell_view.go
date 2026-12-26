@@ -120,10 +120,16 @@ func (u *ui) drawNativeContent(g ctx, x, cw, bottom int, p PlaybackState, cur so
 			title = "Editor de letras"
 			info = "Texto local y archivos LRC"
 		}
+	case "Diseños":
+		title = "Tema"
+		info = fmt.Sprintf("%d diseños disponibles · la paleta se elige por separado", len(nativeDesignChoices(u.library.Themes)))
 	case "Temas":
-		info = fmt.Sprintf("%d temas disponibles", len(u.library.Themes))
+		title = "Paleta de colores"
+		id := u.activeNativeTheme().Design
+		info = fmt.Sprintf("%s · %d paletas disponibles", nativeDesignName(id), len(nativePalettesForDesign(u.library.Themes, id)))
 	case "Editar tema":
-		info = "Personaliza la apariencia"
+		title = "Editar paleta"
+		info = "Personaliza los colores y el fondo del diseño"
 	case "Carpetas":
 		info = fmt.Sprintf("%d carpetas de música", len(u.library.Folders))
 	case "Diagnóstico":
@@ -147,6 +153,8 @@ func (u *ui) drawNativeContent(g ctx, x, cw, bottom int, p PlaybackState, cur so
 		u.shortcutsPanel(g, x, 143, cw, bottom-143)
 	case "Cola":
 		u.queuePanel(g, x, 143, cw, bottom-143, p)
+	case "Diseños":
+		u.nativeDesignPanel(g, x, 143, cw, bottom-143)
 	case "Temas":
 		u.themeListPanel(g, x, 143, cw, bottom-143)
 	case "Editar tema":

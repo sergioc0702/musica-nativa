@@ -126,7 +126,7 @@ func TestNativeVisualFixture(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			for _, page := range []string{"Inicio", "Canciones", "Álbumes", "Artistas", "Favoritos", "Playlists", "Cola", "Ecualizador", "Ajustes", "Temas", "Carpetas", "Diagnóstico", "Atajos", "Actualizaciones", "Letras"} {
+			for _, page := range []string{"Inicio", "Canciones", "Álbumes", "Artistas", "Favoritos", "Playlists", "Cola", "Ecualizador", "Ajustes", "Diseños", "Temas", "Carpetas", "Diagnóstico", "Atajos", "Actualizaciones", "Letras"} {
 				u.navigate(page)
 				if page == "Letras" {
 					u.lyricTrackID = "p0"
@@ -366,7 +366,7 @@ func TestNativeVisualFixture(t *testing.T) {
 				u.homeDirty = true
 				u.shell.rightMode = 0
 				u.windowActive = true
-				for _, page := range []string{"Inicio", "Escena", "Canciones", "Álbumes", "Artistas", "Favoritos", "Playlists", "Ajustes", "Temas", "Cola", "Ecualizador"} {
+				for _, page := range []string{"Inicio", "Escena", "Canciones", "Álbumes", "Artistas", "Favoritos", "Playlists", "Ajustes", "Diseños", "Temas", "Cola", "Ecualizador"} {
 					u.navigate(page)
 					render("Brutalista-" + page)
 				}
