@@ -114,7 +114,9 @@ func (u *ui) drawPlayerTrack(g ctx, c nativePlayerLayout, p PlaybackState, cur s
 }
 func (u *ui) drawPlayerTransport(g ctx, c nativePlayerLayout, p PlaybackState) {
 	r := c.Transport
-	if u.hasNativeScene() {
+	if u.terminalChrome {
+		// Ficha uses an unboxed status-bar transport.
+	} else if u.hasNativeScene() {
 		framedBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, 1, bg, lineStrong())
 	} else {
 		box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusPill, surfaceSunken())
@@ -179,6 +181,10 @@ func (u *ui) drawPlayerTimeline(g ctx, c nativePlayerLayout, p PlaybackState) {
 		u.seekPending = false
 		u.seek.Value = 0
 		cy := (r.Min.Y + r.Max.Y) / 2
+		if u.terminalChrome {
+			nativeFichaDrawRuler(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0)
+			return
+		}
 		if u.hasNativeScene() {
 			nativeBrutalistaDrawTrack(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, true)
 			return
@@ -253,7 +259,12 @@ func (u *ui) playerSeek(g ctx, x, y, w int, p PlaybackState) {
 			u.seek.Value = float32(max(0, p.PositionMs)) / float32(max(1, p.DurationMs))
 			u.seek.Value = max(0, min(1, u.seek.Value))
 		}
-		if u.hasNativeScene() {
+		if u.terminalChrome {
+			semantic.LabelOp("Posición de reproducción").Add(g.Ops)
+			pointer.CursorPointer.Add(g.Ops)
+			u.seek.Layout(g, layout.Horizontal, 0)
+			nativeFichaDrawRuler(g, 0, 0, w, 34, u.seek.Value)
+		} else if u.hasNativeScene() {
 			nativeBrutalistaSlider(g, w, 34, &u.seek, true, "Posición de reproducción")
 		} else {
 			s := material.Slider(u.th, &u.seek)

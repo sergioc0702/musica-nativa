@@ -104,26 +104,15 @@ func (u *ui) drawTerminalConsole(g ctx, r image.Rectangle, p PlaybackState) {
 		u.runTerminalCommand(raw, p)
 	}
 }
-func (u *ui) drawTerminalLog(g ctx, r image.Rectangle) {
-	if r.Dy() < 38 {
+func (u *ui) drawTerminalFeedback(g ctx, r image.Rectangle) {
+	c := &u.terminalConsole
+	if c.count == 0 {
+		u.text(g, r.Min.X, r.Min.Y, r.Dx(), min(r.Dy(), 36), "Escribe help para ver los comandos.", nativeTextStyle{Size: 12, Color: muted, Lines: 2})
 		return
 	}
-	framedBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, 1, panel, lineStrong())
-	u.text(g, r.Min.X+10, r.Min.Y+2, r.Dx()-20, 26, "session.log", nativeTextStyle{Size: typeUI, Color: coral, Bold: true})
-	c := &u.terminalConsole
-	if c.count == 0 {
-		u.text(g, r.Min.X+10, r.Min.Y+29, r.Dx()-20, 40, "Escribe help para ver los comandos.", nativeTextStyle{Size: typeCaption, Color: muted, Lines: 2})
+	n := min(c.count, max(1, r.Dy()/25))
+	for i := 0; i < n; i++ {
+		y := r.Min.Y + i*25
+		u.text(g, r.Min.X, y, r.Dx(), min(25, r.Max.Y-y), c.logs[c.count-n+i], nativeTextStyle{Size: 12, Color: muted})
 	}
-	for i := 0; i < min(c.count, (r.Dy()-30)/36); i++ {
-		u.text(g, r.Min.X+10, r.Min.Y+29+i*36, r.Dx()-20, 36, c.logs[c.count-1-i], nativeTextStyle{Size: typeCaption, Color: fg, Lines: 2})
-	}
-}
-
-// Compact command feedback even when the full log does not fit.
-func (u *ui) terminalLastLog() string {
-	c := &u.terminalConsole
-	if c.count == 0 {
-		return "Escribe help para ver los comandos."
-	}
-	return c.logs[c.count-1]
 }

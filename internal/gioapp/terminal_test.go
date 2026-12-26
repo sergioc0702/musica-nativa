@@ -3,7 +3,14 @@
 package gioapp
 
 import (
+	"fmt"
+	"gioui.org/f32"
+	"gioui.org/io/input"
+	"gioui.org/io/pointer"
+	"gioui.org/layout"
+	"gioui.org/op"
 	"gioui.org/op/paint"
+	"gioui.org/unit"
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 	"image"
@@ -68,11 +75,17 @@ func TestTerminalMotionGateAndReveal(t *testing.T) {
 }
 func TestTerminalPixelCoverCacheBound(t *testing.T) {
 	u := ui{cache: map[coverKey]paint.ImageOp{}}
-	for _, id := range []string{"one", "two", "three", "four", "five"} {
+	for i := 0; i < nativeTerminalPixelCacheLimit+5; i++ {
+		id := fmt.Sprintf("art-%d", i)
 		u.remember(cover{key: coverKey{id, 64}, img: paint.NewImageOp(image.NewNRGBA(image.Rect(0, 0, 64, 64)))})
 	}
-	if len(u.cache) > 4 || len(u.cache) == 0 {
+	if len(u.cache) != nativeTerminalPixelCacheLimit || nativeTerminalPixelCacheLimit*64*64*4 > 2<<20 {
 		t.Fatal("pixel cache not bounded or not retained", len(u.cache))
+	}
+	for _, size := range []int{96, 256, 320, 640} {
+		if nativeTerminalArtworkSize(true, size) != 64 || nativeTerminalArtworkSize(false, size) != size {
+			t.Fatalf("wrong art size %d", size)
+		}
 	}
 }
 
@@ -106,6 +119,70 @@ func TestTerminalSceneGeometryKeepsRegionsSeparate(t *testing.T) {
 			}
 			if q.Art.Overlaps(q.Title) || q.Title.Overlaps(q.Detail) || q.Detail.Overlaps(q.Time) || q.Time.Overlaps(q.Signal) || q.Signal.Overlaps(q.Console) || q.Console.Overlaps(q.Feedback) {
 				t.Fatal("overlap", q)
+			}
+		}
+	}
+}
+
+func TestTerminalFichaLayout(t *testing.T) {
+	for _, w := range []int{640, 850, 900, 1067, 1600, 1920} {
+		for _, h := range []int{514, 560, 600, 900, 1080} {
+			window := image.Rect(0, 0, w, h)
+			for _, mode := range []int{-1, 0, 1} {
+				for _, scene := range []bool{false, true} {
+					q := nativeFichaShellGeometry(w, h, mode, scene)
+					if !q.Body.In(window) || !q.Player.In(window) || q.Body.Overlaps(q.Player) {
+						t.Fatalf("bad Ficha shell %dx%d: %+v", w, h, q)
+					}
+					body := image.Rect(0, 0, q.Body.Dx(), q.Body.Dy())
+					if !q.Content.In(body) || !q.Header.In(body) || q.Content.Overlaps(q.Header) || q.Content.Overlaps(q.Detail) {
+						t.Fatalf("overlap %dx%d: %+v", w, h, q)
+					}
+					if scene && !q.Detail.Empty() {
+						t.Fatal("duplicated scene details")
+					}
+				}
+			}
+		}
+		q := nativeFichaHeroGeometry(w)
+		rs := []image.Rectangle{q.Eyebrow, q.Title, q.Detail, q.Time, q.Action, q.Scene, q.Art, q.ArtLabel}
+		for i, r := range rs {
+			if r.Empty() || !r.In(q.Card) {
+				t.Fatalf("hero %d: %+v", w, q)
+			}
+			for _, other := range rs[:i] {
+				if r.Overlaps(other) {
+					t.Fatalf("hero overlapping %v %v", r, other)
+				}
+			}
+		}
+	}
+}
+
+func TestTerminalFichaNavigationClicks(t *testing.T) {
+	u := &ui{th: material.NewTheme(), terminalChrome: true, page: "Inicio"}
+	u.applyNativeIdentity("terminal")
+	var router input.Router
+	var ops op.Ops
+	for _, w := range []int{900, 1600} {
+		frame := func() {
+			ops.Reset()
+			u.drawTerminalNav(layout.Context{Ops: &ops, Source: router.Source(), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(w, terminalNavHeight))}, w)
+			router.Frame(&ops)
+		}
+		frame()
+		brand := 42
+		if w >= 1050 {
+			brand = 200
+		}
+		for i, page := range []string{"Inicio", "Canciones", "Álbumes", "Artistas", "Favoritos", "Playlists", "Escena", "Ajustes"} {
+			pos := f32.Pt(float32(brand+(2*i+1)*(w-brand-6)/16), 20)
+			router.Queue(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})
+			frame()
+			router.Queue(pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})
+			frame()
+			if u.page != page {
+				t.Fatalf("width %d clicked %s, got %s", w, page, u.page)
 			}
 		}
 	}

@@ -253,7 +253,7 @@ func (u *ui) artRounded(g ctx, x, y, n int, t song, size, radius int) {
 	if n <= 0 {
 		return
 	}
-	k := coverKey{t.CoverID, size}
+	k := coverKey{t.CoverID, nativeTerminalArtworkSize(u.terminalChrome, size)}
 	if k.id != "" {
 		if im, ok := u.cache[k]; ok && im.Size().X > 0 {
 			area(g, x, y, n, n, func(g ctx) {

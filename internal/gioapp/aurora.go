@@ -82,6 +82,11 @@ func nativeDrawAuroraSurface(g ctx, r image.Rectangle, radius int, horizontal bo
 }
 
 func (u *ui) drawThemeChrome(g ctx, r image.Rectangle, normal ink, horizontal bool) {
+	if u.terminalChrome {
+		box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, bg)
+		divider(g, r.Min.X, r.Min.Y, r.Dx())
+		return
+	}
 	if u.hasNativeScene() {
 		framedBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, 1, normal, lineStrong())
 		if horizontal {

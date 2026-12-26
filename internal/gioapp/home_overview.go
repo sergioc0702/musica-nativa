@@ -171,6 +171,9 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 	_, right := nativeShellGeometry(int(g.Metric.PxToDp(g.Constraints.Max.X)), u.shell.collapsed, u.shell.rightMode)
 	duplicateCover := right > 0 && p.Path != "" && cur.ID != ""
 	sections := []string{"hero", "mix"}
+	if u.terminalChrome {
+		sections = []string{"hero", "ficha-records", "mix"}
+	}
 	if u.brutalistaChrome && w-16 >= 760 && len(m.recent) > 0 && len(m.top) > 0 {
 		sections = append(sections, "editorial")
 	} else {
@@ -208,6 +211,8 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 				}
 			case "mix":
 				height = u.homeMixes(g, ww, m)
+			case "ficha-records":
+				height = u.drawTerminalHomeRecords(g, ww, p, m)
 			case "editorial":
 				left := ww * 57 / 100
 				area(g, 0, 0, left, 360, func(g ctx) {
@@ -217,7 +222,11 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 					height = max(height, u.homeTopRanking(g, ww-left-12, p, m.top))
 				})
 			case "stats":
-				height = u.brutalistaCollectionStats(g, ww, m)
+				if u.terminalChrome {
+					height = u.drawTerminalCollectionStats(g, ww, m)
+				} else {
+					height = u.brutalistaCollectionStats(g, ww, m)
+				}
 			case "recent":
 				height = u.homeShelf(g, ww, "recent", "Escuchado recientemente", m.recent, false, false)
 			case "new":
@@ -242,7 +251,9 @@ func (u *ui) homeTopRanking(g ctx, w int, p PlaybackState, tracks []song) int {
 	const top, pad = 38, 6
 	height := 2*pad + n*nativeHomeRankRowHeight
 	u.sectionTitle(g, 0, 0, w, 34, "Lo que más escuchas")
-	framedBox(g, 0, top, w, height, radiusXL, 1, panel, line)
+	if !u.terminalChrome {
+		framedBox(g, 0, top, w, height, radiusXL, 1, panel, line)
+	}
 	area(g, pad, top+pad, w-2*pad, n*nativeHomeRankRowHeight, func(g ctx) {
 		q := nativeHomeRankRowGeometry(w - 2*pad)
 		for i, t := range tracks[:n] {
@@ -370,7 +381,10 @@ func (u *ui) homeMixes(g ctx, w int, m *nativeHomeOverview) int {
 		r := geo.Cards[i]
 		c := nativeHomeMixCardGeometry(r, len(e.tracks) > 0)
 		fill := blendTheme(panel, coral, 8+i*4)
-		if u.hasNativeScene() {
+		if u.terminalChrome {
+			divider(g, r.Min.X, r.Min.Y, r.Dx())
+			divider(g, r.Min.X, r.Max.Y-1, r.Dx())
+		} else if u.brutalistaChrome {
 			framedBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, 1, panel, lineStrong())
 			box(g, r.Min.X, r.Min.Y, 3, r.Dy(), 0, coral)
 		} else {

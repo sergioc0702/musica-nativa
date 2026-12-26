@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"gioui.org/op/paint"
 	"image"
 	"image/color"
 	"image/png"
@@ -28,7 +29,7 @@ func TestNativeArtworkBatchDecodesEachOriginalOnce(t *testing.T) {
 		}
 		return library.Artwork{ID: id, MIME: "image/png", Data: buf.Bytes()}, nil
 	}
-	keys := []coverKey{{"cover", 96}, {"other", 256}, {"cover", 256}, {"missing", 96}, {"cover", 640}, {"missing", 256}}
+	keys := []coverKey{{"cover", 64}, {"cover", 96}, {"other", 256}, {"cover", 256}, {"missing", 96}, {"cover", 640}, {"missing", 256}}
 	result := map[coverKey]cover{}
 	if !decodeNativeCovers(context.Background(), source, keys, func(c cover) bool { result[c.key] = c; return true }) {
 		t.Fatal("batch stopped")
@@ -49,6 +50,9 @@ func TestNativeArtworkBatchDecodesEachOriginalOnce(t *testing.T) {
 		}
 		if sz.X != k.size || sz.Y != k.size*2/3 {
 			t.Fatalf("wrong aspect ratio: %v for %v", sz, k)
+		}
+		if (result[k].img.Filter == paint.FilterNearest) != (k.size == nativeTerminalPixelBucket) {
+			t.Fatalf("incorrect sampling filter for %v", k)
 		}
 	}
 }

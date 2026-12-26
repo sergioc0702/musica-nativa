@@ -18,6 +18,13 @@ func (u *ui) drawNativeLibraryPage(g ctx, x, w, bottom int, p PlaybackState, cur
 		now := time.Now()
 		m := u.nativeHomeModel(now)
 		info := fmt.Sprintf("%d canciones · %d álbumes · %d artistas", m.songCount, m.albumCount, m.artistCount)
+		if u.terminalChrome && u.msg == "" && (u.scanProgress.Phase == "" || u.scanProgress.Phase == "done") {
+			u.text(g, x, 66, min(125, w), 26, "01 / INICIO", nativeTextStyle{Size: 13, Color: coral, Bold: true})
+			u.text(g, x+130, 66, w-130, 26, info, nativeTextStyle{Size: 12, Color: muted})
+			divider(g, x, 94, w)
+			u.homeOverview(g, x, 100, w, bottom-100, p, cur)
+			return true
+		}
 		if w < 776 {
 			info += " · " + nativeLibraryDuration(m.seconds)
 		} else {

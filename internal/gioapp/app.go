@@ -712,7 +712,7 @@ func (u *ui) remember(c cover) {
 	if c.key.size == nativeThemeBackgroundSize && c.key.id != nativeThemeImageID(u.activeNativeTheme().BackgroundImage) {
 		return
 	}
-	limit := map[int]int{64: 4, 96: 64, 256: 32, 320: 1, 640: 1, nativeThemeBackgroundSize: 1, nativeThemePreviewSize: 2}[c.key.size]
+	limit := map[int]int{64: nativeTerminalPixelCacheLimit, 96: 64, 256: 32, 320: 1, 640: 1, nativeThemeBackgroundSize: 1, nativeThemePreviewSize: 2}[c.key.size]
 	if limit == 0 {
 		return
 	}

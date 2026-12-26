@@ -20,7 +20,11 @@ func nativeLibraryGradient(g ctx, r image.Rectangle, a, b ink) {
 	if r.Empty() {
 		return
 	}
-	if nativeActiveDesign == "brutalista" || nativeActiveDesign == "terminal" {
+	if nativeActiveDesign == "terminal" {
+		divider(g, r.Min.X, r.Max.Y-1, r.Dx())
+		return
+	}
+	if nativeActiveDesign == "brutalista" {
 		framedBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, 1, b, lineStrong())
 		box(g, r.Min.X, r.Min.Y, 4, r.Dy(), 0, coral)
 		return
@@ -53,7 +57,11 @@ func (u *ui) drawNativeGroupTile(g ctx, x, y, w int, group nativeGroup, album bo
 }
 func (u *ui) drawNativeGroupTileLayout(g ctx, x, y, w int, group nativeGroup, album bool, id string, d nativeLibraryTileLayout, homeShelf bool) {
 	cardRect := d.Card.Add(image.Pt(x, y))
-	box(g, cardRect.Min.X, cardRect.Min.Y, cardRect.Dx(), cardRect.Dy(), radiusXL, surfaceRaised())
+	if u.terminalChrome {
+		divider(g, cardRect.Min.X, cardRect.Max.Y-1, cardRect.Dx())
+	} else {
+		box(g, cardRect.Min.X, cardRect.Min.Y, cardRect.Dx(), cardRect.Dy(), radiusXL, surfaceRaised())
+	}
 	cover := nativeHomeCover(group)
 	a := d.Art.Add(image.Pt(x, y))
 	if !album && cover.CoverID == "" {
@@ -65,6 +73,9 @@ func (u *ui) drawNativeGroupTileLayout(g ctx, x, y, w int, group nativeGroup, al
 			r = radiusPill
 		}
 		u.artRounded(g, a.Min.X, a.Min.Y, a.Dx(), cover, 96, r)
+		if u.terminalChrome {
+			terminalRegistration(g, a)
+		}
 	}
 	titleLines, subtitleLines := 1, 2
 	if homeShelf {

@@ -9,6 +9,9 @@ import (
 
 func (u *ui) draw(g ctx) PlaybackState {
 	W, H := int(g.Metric.PxToDp(g.Constraints.Max.X)), int(g.Metric.PxToDp(g.Constraints.Max.Y))
+	if u.terminalChrome {
+		return u.drawTerminalFicha(g, W, H)
+	}
 	chrome := nativeChromeGeometry(W, H, u.shell.collapsed, u.shell.rightMode)
 	paint.Fill(g.Ops, bg)
 	u.drawNativeThemeBackground(g, chrome.LeftWidth, 0, W-chrome.LeftWidth-chrome.RightWidth, H)
@@ -21,11 +24,7 @@ func (u *ui) draw(g ctx) PlaybackState {
 	u.drawNativeHeader(g, chrome.Header, chrome.RightWidth > 0)
 	u.drawNativeContent(g, chrome.Content.Min.X, chrome.Content.Dx(), chrome.Player.Min.Y, p, cur)
 	if !chrome.NowPlaying.Empty() {
-		if u.terminalChrome && u.page == "Escena" {
-			u.drawTerminalAside(g, chrome.NowPlaying, p, cur)
-		} else {
-			u.drawNativeNowPlaying(g, chrome.NowPlaying, p, cur)
-		}
+		u.drawNativeNowPlaying(g, chrome.NowPlaying, p, cur)
 	} else {
 		u.nowPlayingMenuTrack = ""
 	}
@@ -95,8 +94,7 @@ func (u *ui) nativePlaybackSnapshot() (PlaybackState, song) {
 
 func (u *ui) drawNativeContent(g ctx, x, cw, bottom int, p PlaybackState, cur song) {
 	if u.terminalChrome && u.page == "Escena" {
-		u.libraryHeading(g, x, cw, "Escena", "Terminal / sesión actual", nil)
-		u.drawTerminalScene(g, x, 143, cw, bottom-153, p, cur)
+		u.drawTerminalScene(g, x, 66, cw, bottom-76, p, cur)
 		return
 	}
 	if u.brutalistaChrome && u.page == "Escena" {

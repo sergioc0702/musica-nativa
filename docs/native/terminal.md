@@ -1,28 +1,27 @@
-# Terminal (Gio)
+# Terminal (Gio) — Ficha
 
 ## Design contract
-- Terminal is a native design family independent of palettes: Fósforo, Ámbar, Azul clásico, Negro, Papel and Púrpura. The store remembers the last palette for each family.
-- JetBrains Mono Regular/Bold, original 7×7 pixel-symbol vector icons (48 roles), rectangular components, command-style headings, and the shared media controls. No WebView, browser, or new dependency.
-- Home and the library keep the regular cover thumbnails. Scene requests the existing artwork loader's 64px bucket and uses nearest-neighbour GPU sampling. Original files are never changed. The bucket retains at most four covers; the loader shares decoded originals within a bounded batch.
-- The reveal is a 640ms overlay; the decorative bars are **not an analyzer of the audio signal**. Scene schedules at most one extra invalidation every 80ms (12.5 frames/sec). No extra timer, worker or continuous cover conversion. The animation gate requires an active window, playing track, visible scene, no overlay, and motion enabled. Pause/minimize/reduced-motion disables extra frames.
-- The console recognizes only help, play, pause, next, prev, home, scene, library, palettes, motion and clear. It dispatches existing application actions; no OS commands or scripting. Input and the five-message log are bounded. Main console exposes latest feedback at compact sizes.
-- Scene shares the bottom player's transport and shows only metadata, cover, timeline text, decorative visual and a compact queue. The shared fitted-title helper measures shaped text and substitutes ellipsis rather than clipping.
-- Font license is included in the native icon/license output. Existing Standard and Brutalista identities remain unchanged; the installed stable channel is not overwritten.
+- Terminal is a native design family independent of palettes: Fósforo, Ámbar, Azul clásico, Negro, Papel and Púrpura. The store remembers the last palette for each family; custom palettes remain editable. Standard and Brutalista keep their existing shells.
+- Ficha is an editorial terminal: numbered horizontal navigation, thin rules, unboxed list/table layouts, a record sheet with pixel artwork and compact local queue/playlist columns. Scene presents a full track dossier, queue and bounded console. The bottom player remains the single transport for active playback, with a tick-mark timeline, shuffle, repeat, favorite, volume, lyrics, queue and equalizer. Optional contextual details remain accessible in the library.
+- JetBrains Mono Regular/Bold, 48 original pixel-symbol vectors, six palettes, flat geometry. Theme and palette card previews match Ficha's horizontal navigation. No WebView, new dependency, blur or full-screen effect.
+- All track, album, artist and playlist artwork uses the existing artwork loader's 64px thumbnail bucket and nearest-neighbour GPU sampling in Terminal, never modifying original images. At most 128 cached 64px images (2 MiB of RGBA pixels; not a process-RAM estimate), with the existing bounded worker and grouped decoding. Standard and Brutalista use their original resolutions.
+- The Scene's 640ms print reveal is finite. It requests at most one invalidation every 80ms while incomplete and only while the window is active, playing, Scene visible, no floating panel and motion enabled. Once complete, no decorative ticker runs. Pause, minimize, or reduced-motion cancels the reveal. Playback's existing position updates remain unchanged.
+- The console recognizes only help, play, pause, next, prev, home, scene, library, palettes, motion and clear. No OS command execution, scripting, new worker or timer. Input and five-message history are bounded; queue interactions use the existing validated snapshot API.
+- Responsive layout and the existing shaped-text fitting component avoid half glyphs and overlaps. Rows and shelves remain virtualized. Font license is included in the native license output.
+- The installed stable channel, playback engine, SQLite schema, original cover data, and Standard/Brutalista code paths are not replaced.
 
 ## Verification
-Run:
-- `go test -tags gio ./...` and `go vet -tags gio ./...`
-- `go test ./...` and `go vet ./...`
-- Set `MN_GIO_RENDER_DIR` and `MN_GIO_RENDER_TERMINAL=1`; run `go test -tags gio ./internal/gioapp -run TestNativeVisualFixture -count=1`.
-- Isolate the runtime smoke test using a disposable APPDATA profile with synthetic audio. Review both 1600×900 and 900×560. The shared title test covers 100/125/150/200% scale.
+- `go test -tags gio ./...`, `go vet -tags gio ./...`, `go test ./...`, `go vet ./...`.
+- Set `MN_GIO_RENDER_DIR`, `MN_GIO_RENDER_TERMINAL=1` and `MN_GIO_RENDER_BRUTALISTA=1`; run `go test -tags gio ./internal/gioapp -run TestNativeVisualFixture -count=1`. Render 1600×900 and 900×560. Includes long title regression, family and palette screenshots. Shared title fitting covers 100/125/150/200% scale; shell layout checks cover 640–1920 logical pixels.
+- Runtime smoke uses a disposable APPDATA profile and 12 silent synthetic tracks (no real library writes), with sequential samples of previous Terminal and Ficha on the same hardware. See below for measured data; battery life is not inferred from short CPU samples.
 
-### Local smoke (2026-12-25)
-12 synthetic tracks; 5.07-5.09 second samples, CPU normalized to one logical core. The initial test fixture was already Brutalista Hielo, so it is not an Aurora baseline.
-| Terminal scenario | CPU one core | Frames/s (total) | Private MiB |
-| --- | ---: | ---: | ---: |
-| Home, playing | 3.38% | 4.13 | 143.01 |
-| Scene, playing | 9.86% | 15.97 | 134.21 |
-| Scene, motion disabled | 4.00% | 4.53 | 134.09 |
-| Scene, paused | 0.31% | 0.20 | 134.13 |
+### Comparative runtime sample (2026-12-25)
+Two sequential six-second samples per view on the Ryzen 5 5500U, using copies of the same 12-track/12-song queue fixture, in Fósforo. The second round reversed execution order and included the updated palette preview. Final polish to the Home stats and console spacing was subsequently covered by the full tests and visual fixture.
 
-The measured total frame rate includes playback progress frames in addition to the decoration's capped scheduling. Samples come from the preview build before the final button-label fit adjustment; they are not a battery-life measurement. All six palettes applied on a live Gio fixture and independent selection persisted across design switches. Final build, all Go tests/vet (Gio and legacy), visual fixtures, and 177-track real-profile startup verified. Real-profile snapshot: 162.1 MiB private at startup, paused Scene; not a stabilized comparative benchmark.
+| Scenario | Previous Terminal CPU (one logical core) | Ficha CPU (one logical core) | Previous frames/s | Ficha frames/s | Previous private MiB | Ficha private MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Home, playing | 3.33–3.58% | 3.58–5.91% | 4.10–4.25 | 4.26–4.28 | 117.68–125.04 | 126.77–127.89 |
+| Scene, playing | 4.36–11.80% | 4.88–5.64% | 15.92–15.93 | 4.11–4.26 | 118.21–121.16 | 126.77–127.90 |
+| Scene, paused | 0.26–1.29% | 0–0.26% | 0.16–1.48 | 0.16 | 118.26–121.18 | 126.82–127.94 |
+
+The average Scene CPU across these two brief samples decreased from 8.08% to 5.26% (35%); CPU varies by sample, so this is not a universal speedup. After a brief reveal, periodic redraws drop about 74%; these are idle/playback redraws, not a cap on interactive frame rate. The new design uses a little more committed private memory (roughly 7–10 MiB in Scene); working-set totals also varied (85–91 MiB versus 139 MiB). The 64px artwork cache has a 2 MiB pixel ceiling; no claim of a measured overall RAM reduction or battery-life improvement. All six palettes, nine navigation destinations and per-design palette recall passed in the isolated native runtime, preserving the 12-track queue.

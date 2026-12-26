@@ -16,8 +16,12 @@ func (u *ui) table(g ctx, x, y, w, h int, p PlaybackState) {
 	}
 	rowW := max(1, w-14)
 	c := nativeLibraryTrackColumns(rowW, u.page != "Cola")
-	framedBox(g, x, y, rowW, nativeTrackTableHeight(h, len(u.rows)), radiusXL, 1, panel, line)
-	box(g, x+1, y+1, rowW-2, 35, radiusMD, surfaceRaised())
+	if u.terminalChrome {
+		divider(g, x, y, rowW)
+	} else {
+		framedBox(g, x, y, rowW, nativeTrackTableHeight(h, len(u.rows)), radiusXL, 1, panel, line)
+		box(g, x+1, y+1, rowW-2, 35, radiusMD, surfaceRaised())
+	}
 	divider(g, x+8, y+36, rowW-16)
 	u.playbackAlignedText(g, x+c.Number.Min.X, y, c.Number.Dx(), 36, "#", nativeTextStyle{Size: typeCaption, Color: muted, Align: text.Middle})
 	names := [4]string{"Título", "Artista", "Álbum", "Duración"}

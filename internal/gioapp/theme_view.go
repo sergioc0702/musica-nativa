@@ -30,6 +30,10 @@ func (u *ui) drawNativeThemeSample(g ctx, r image.Rectangle, t Theme, backdrop f
 		shade.A = 155
 		box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusMD, shade)
 	}
+	if nativeUsesTerminal(t) {
+		u.drawFichaThemeSample(g, r, b, s, f, m, a)
+		return
+	}
 	inset := 8
 	left := min(124, max(42, r.Dx()/5))
 	box(g, r.Min.X+inset, r.Min.Y+inset, left, r.Dy()-2*inset, radiusSM, s)
@@ -56,8 +60,6 @@ func (u *ui) drawNativeThemeSample(g ctx, r image.Rectangle, t Theme, backdrop f
 	cardH := r.Max.Y - cardY - 26
 	if nativeUsesAurora(t) {
 		nativeDrawAuroraGradient(g, image.Rect(mainX, cardY, mainX+mainW, cardY+cardH), radiusSM, true, nativeAuroraHero)
-	} else if nativeUsesTerminal(t) {
-		framedBox(g, mainX, cardY, mainW, cardH, 0, 1, s, a)
 	} else if nativeUsesBrutalista(t) {
 		box(g, mainX, cardY, mainW, cardH, 0, s)
 		box(g, mainX, cardY, mainW*58/100, cardH, 0, a)
@@ -65,9 +67,6 @@ func (u *ui) drawNativeThemeSample(g ctx, r image.Rectangle, t Theme, backdrop f
 		box(g, mainX, cardY, mainW, cardH, radiusSM, s)
 	}
 	title, tone, titleW := "Tu música", f, max(1, mainW-16)
-	if nativeUsesTerminal(t) {
-		title, tone = "> terminal", a
-	}
 	if nativeUsesBrutalista(t) {
 		title, tone, titleW = "TU MÚSICA", onAccent(a), max(1, mainW*58/100-16)
 	}
