@@ -1,6 +1,11 @@
 package vaporwave
 
-import "image/color"
+import (
+	"image/color"
+
+	"musica-nativa/internal/themes"
+	"musica-nativa/internal/themes/colorutil"
+)
 
 type Skin struct{ Sky1, Sky2, Sun1, Sun2, Grid, Floor, Palm, Deck, ChromaA, ChromaB color.NRGBA }
 
@@ -18,3 +23,13 @@ var skins = map[string]Skin{
 }
 
 func LookupSkin(id string) (Skin, bool) { c, ok := skins[id]; return c, ok }
+
+// ResolveSkin aplica la identidad de una paleta integrada o deriva los tonos
+// de escena desde los colores de una paleta Vaporwave personalizada.
+func ResolveSkin(t themes.Theme, b, s, f, a color.NRGBA) Skin {
+	if c, ok := LookupSkin(t.ID); ok && t.BuiltIn {
+		return c
+	}
+	floor := colorutil.Blend(b, rgb(0x100820), 45)
+	return Skin{s, colorutil.Blend(s, a, 45), colorutil.Blend(a, f, 55), a, colorutil.Blend(a, f, 20), floor, floor, s, a, colorutil.Blend(a, f, 40)}
+}

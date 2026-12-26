@@ -1,4 +1,4 @@
-//go:build gio
+//go:build !wails
 
 package gioapp
 
@@ -181,7 +181,7 @@ func vaporwaveGradient(g ctx, r image.Rectangle, a, b ink, horizontal bool) {
 	paint.PaintOp{}.Add(g.Ops)
 }
 func vaporwaveRule(g ctx, r image.Rectangle, c nativeVaporwaveSkin) {
-	vaporwaveGradient(g, r, c.chromaA, c.chromaB, true)
+	vaporwaveGradient(g, r, c.ChromaA, c.ChromaB, true)
 }
 func (u *ui) vaporwaveVHS(g ctx, r image.Rectangle, s string, size int, c ink, align text.Alignment) {
 	if r.Empty() {
@@ -231,19 +231,19 @@ func vaporwaveSun(g ctx, cy, cx, r int, c nativeVaporwaveSkin) {
 	q := image.Rect(cx-r, cy-r, cx+r, cy+r)
 	phys := image.Rect(px(g, q.Min.X), px(g, q.Min.Y), px(g, q.Max.X), px(g, q.Max.Y))
 	defer clip.Ellipse(phys).Push(g.Ops).Pop()
-	vaporwaveGradient(g, q, c.sun1, c.sun2, false)
+	vaporwaveGradient(g, q, c.Sun1, c.Sun2, false)
 	for i := 0; i < 5; i++ {
 		yy := cy + r*(21+i*14)/100
-		rawBox(g, q.Min.X, yy, q.Dx(), max(1, r*(4+i*2)/100), 0, c.sky2)
+		rawBox(g, q.Min.X, yy, q.Dx(), max(1, r*(4+i*2)/100), 0, c.Sky2)
 	}
 }
 func (u *ui) drawVaporwaveMark(g ctx, x, y, n int) {
 	c := u.vaporwaveSkin
-	rawBox(g, x, y, n, n, 7, c.sky1)
+	rawBox(g, x, y, n, n, 7, c.Sky1)
 	vaporwaveSun(g, y+n/2, x+n/2, n*2/5, c)
-	rawBox(g, x, y+n*7/10, n, n*3/10, 3, c.floor)
+	rawBox(g, x, y+n*7/10, n, n*3/10, 3, c.Floor)
 	for i := 0; i < 3; i++ {
-		rawBox(g, x+3, y+n*7/10+i*4, n-6, 1, 0, c.grid)
+		rawBox(g, x+3, y+n*7/10+i*4, n-6, 1, 0, c.Grid)
 	}
 }
 func vaporwavePalm(g ctx, x, y, h int, c ink) {
@@ -286,22 +286,22 @@ func drawVaporwaveLandscape(g ctx, r image.Rectangle, c nativeVaporwaveSkin, pha
 	if !scene {
 		horizon = r.Min.Y + h*72/100
 	}
-	vaporwaveGradient(g, image.Rect(r.Min.X, r.Min.Y, r.Max.X, horizon+2), c.sky1, c.sky2, false)
+	vaporwaveGradient(g, image.Rect(r.Min.X, r.Min.Y, r.Max.X, horizon+2), c.Sky1, c.Sky2, false)
 	for i := 0; i < 18; i++ {
 		x := r.Min.X + 8 + (i*71+13)%max(1, w-16)
 		y := r.Min.Y + 5 + (i*39)%max(1, h*43/100)
 		size := 1 + i%2
 		t := int(42 + 30*math.Sin(phase+float64(i)*.82))
-		rawBox(g, x, y, size, size, size, blendTheme(c.sky1, c.sun1, t))
+		rawBox(g, x, y, size, size, size, blendTheme(c.Sky1, c.Sun1, t))
 	}
 	sr := min(w/7, h*42/100)
 	cx := r.Min.X + w*68/100
 	cy := r.Min.Y + sr + 7
 	vaporwaveSun(g, cy, cx, sr, c)
 	ridge := []image.Point{{r.Min.X, horizon}, {r.Min.X, horizon - h/16}, {r.Min.X + w*12/100, horizon - h/6}, {r.Min.X + w*23/100, horizon - h/14}, {r.Min.X + w*34/100, horizon - h/8}, {r.Min.X + w*48/100, horizon - h/38}, {r.Min.X + w*65/100, horizon - h/12}, {r.Min.X + w*75/100, horizon - h/24}, {r.Min.X + w*89/100, horizon - h/7}, {r.Max.X, horizon - h/13}, {r.Max.X, horizon}}
-	vaporwavePolygon(g, c.floor, ridge...)
-	rawBox(g, r.Min.X, horizon, w, r.Max.Y-horizon, 0, c.floor)
-	grid := blendTheme(c.floor, c.grid, 56)
+	vaporwavePolygon(g, c.Floor, ridge...)
+	rawBox(g, r.Min.X, horizon, w, r.Max.Y-horizon, 0, c.Floor)
+	grid := blendTheme(c.Floor, c.Grid, 56)
 	vx := r.Min.X + w*59/100
 	for i := 0; i <= 14; i++ {
 		x := r.Min.X - w + (i*3*w)/14
@@ -316,12 +316,12 @@ func drawVaporwaveLandscape(g ctx, r image.Rectangle, c nativeVaporwaveSkin, pha
 		yy := horizon + int(float64(depth)*f*f)
 		rawBox(g, r.Min.X, yy, w, 1, 0, grid)
 	}
-	rawBox(g, r.Min.X, horizon, w, 2, 0, c.grid)
+	rawBox(g, r.Min.X, horizon, w, 2, 0, c.Grid)
 	ph := h * 48 / 100
-	vaporwavePalm(g, r.Min.X+w*91/100, horizon-ph+8, ph, c.palm)
-	vaporwavePalm(g, r.Min.X+w*80/100, horizon-ph*3/4+6, ph*3/4, c.palm)
+	vaporwavePalm(g, r.Min.X+w*91/100, horizon-ph+8, ph, c.Palm)
+	vaporwavePalm(g, r.Min.X+w*80/100, horizon-ph*3/4+6, ph*3/4, c.Palm)
 	if scene {
-		vaporwavePalm(g, r.Min.X+w/9, horizon-ph+8, ph, c.palm)
+		vaporwavePalm(g, r.Min.X+w/9, horizon-ph+8, ph, c.Palm)
 	}
 }
 func (u *ui) vaporwaveLandscape(g ctx, r image.Rectangle, p PlaybackState, scene bool) {
@@ -438,11 +438,11 @@ func (u *ui) drawVaporwaveThemeSample(g ctx, r image.Rectangle, t Theme) {
 	if q.Dx() < 70 || q.Dy() < 40 {
 		return
 	}
-	rawBox(g, q.Min.X, q.Min.Y, q.Dx(), 13, 3, c.deck)
+	rawBox(g, q.Min.X, q.Min.Y, q.Dx(), 13, 3, c.Deck)
 	vaporwaveRule(g, image.Rect(q.Min.X, q.Min.Y+12, q.Max.X, q.Min.Y+14), c)
 	landscape := image.Rect(q.Min.X, q.Min.Y+17, q.Max.X, q.Max.Y-19)
 	drawVaporwaveLandscape(g, landscape, c, 0, false)
 	u.text(g, q.Min.X+6, q.Min.Y+20, q.Dx()/2, 23, "Vaporwave", nativeTextStyle{Size: 12, Bold: true, Color: rgb(0xfff0fb)})
-	rawBox(g, q.Min.X, q.Max.Y-15, q.Dx(), 15, 4, c.deck)
+	rawBox(g, q.Min.X, q.Max.Y-15, q.Dx(), 15, 4, c.Deck)
 	vaporwaveRule(g, image.Rect(q.Min.X+9, q.Max.Y-8, q.Max.X-9, q.Max.Y-6), c)
 }

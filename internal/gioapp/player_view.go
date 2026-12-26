@@ -1,4 +1,4 @@
-//go:build gio
+//go:build !wails
 
 package gioapp
 
@@ -76,7 +76,7 @@ func (u *ui) drawPlayerBar(g ctx, w, y int, p PlaybackState, cur song) {
 		fill = surfaceRaised()
 	}
 	if u.vaporwaveChrome {
-		fill = u.vaporwaveSkin.deck
+		fill = u.vaporwaveSkin.Deck
 	}
 	u.drawThemeChrome(g, c.Bar, fill, true)
 	if p.Path == "" {
@@ -162,9 +162,9 @@ func (u *ui) drawPlayerTransport(g ctx, c geom.PlayerLayout, p PlaybackState) {
 	for i, b := range controls {
 		r := c.Controls[i]
 		if u.mixtapeChrome {
-			b.fill = u.mixtapeSkin.paper
+			b.fill = u.mixtapeSkin.Paper
 			if i == 2 || (i == 0 && mode.Shuffle) || (i == 4 && mode.Repeat != RepeatOff) {
-				b.fill = u.mixtapeSkin.key
+				b.fill = u.mixtapeSkin.Key
 			}
 			box(g, r.Min.X, r.Max.Y-3, r.Dx(), 4, 4, blendTheme(bg, fg, 22))
 		}

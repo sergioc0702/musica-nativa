@@ -1,4 +1,4 @@
-//go:build gio
+//go:build !wails
 
 package gioapp
 
@@ -41,9 +41,9 @@ func (u *ui) mixtapeHand(g ctx, r image.Rectangle, s string, size int, c ink) {
 }
 func (u *ui) drawMixtapeBadge(g ctx, x, y, n int) {
 	c := u.mixtapeSkin
-	rawBox(g, x, y+4, n, n-8, 4, c.paper)
-	rawBox(g, x, y+n-9, n, 5, 0, c.stripe)
-	icon(g, x+6, y+6, n-12, icons.Disc3, c.ink)
+	rawBox(g, x, y+4, n, n-8, 4, c.Paper)
+	rawBox(g, x, y+n-9, n, 5, 0, c.Stripe)
+	icon(g, x+6, y+6, n-12, icons.Disc3, c.Ink)
 }
 func nativeMixtapeCircle(g ctx, x, y, r int, c ink) {
 	if r > 0 {
@@ -68,13 +68,13 @@ func drawMixtapeCassette(g ctx, r image.Rectangle, c nativeMixtapeSkin, progress
 	put := func(x, y, a, b, rad int, col ink) {
 		rawBox(g, xx(x), yy(y), max(1, a*w/420), max(1, b*h/258), max(0, rad*w/420), col)
 	}
-	put(0, 0, 420, 258, 16, blendTheme(c.shell, c.deckInk, 25))
-	put(2, 2, 416, 254, 15, c.shell)
-	put(15, 15, 390, 228, 11, blendTheme(c.shell, c.deck, 14))
-	put(29, 29, 362, 158, 5, c.paper)
-	put(29, 53, 362, 6, 0, c.stripe)
-	put(29, 64, 362, 3, 0, c.stripe)
-	put(83, 82, 254, 77, 17, c.glass)
+	put(0, 0, 420, 258, 16, blendTheme(c.Shell, c.DeckInk, 25))
+	put(2, 2, 416, 254, 15, c.Shell)
+	put(15, 15, 390, 228, 11, blendTheme(c.Shell, c.Deck, 14))
+	put(29, 29, 362, 158, 5, c.Paper)
+	put(29, 53, 362, 6, 0, c.Stripe)
+	put(29, 64, 362, 3, 0, c.Stripe)
+	put(83, 82, 254, 77, 17, c.Glass)
 	put(112, 100, 196, 40, 6, rgb(0x38291e))
 	for i, cx := range [2]int{126, 294} {
 		x, y := xx(cx), yy(121)
@@ -85,8 +85,8 @@ func drawMixtapeCassette(g ctx, r image.Rectangle, c nativeMixtapeSkin, progress
 		radius := max(4, int(float64(w)/420*(22+14*max(0, min(1, pack)))))
 		nativeMixtapeCircle(g, x, y, radius, rgb(0x38291e))
 		hub := max(3, 20*w/420)
-		nativeMixtapeCircle(g, x, y, hub, c.paper)
-		nativeMixtapeCircle(g, x, y, max(2, hub/2), c.ink)
+		nativeMixtapeCircle(g, x, y, hub, c.Paper)
+		nativeMixtapeCircle(g, x, y, max(2, hub/2), c.Ink)
 		angle := phase
 		if i == 1 {
 			angle *= 1.23
@@ -95,23 +95,23 @@ func drawMixtapeCassette(g ctx, r image.Rectangle, c nativeMixtapeSkin, progress
 			a := angle + float64(j)*math.Pi/3
 			sx := x + int(math.Round(float64(hub)*.73*math.Cos(a)))
 			sy := y + int(math.Round(float64(hub)*.73*math.Sin(a)))
-			nativeMixtapeCircle(g, sx, sy, max(1, hub/5), c.ink)
+			nativeMixtapeCircle(g, sx, sy, max(1, hub/5), c.Ink)
 		}
 	}
-	put(165, 94, 90, 54, 4, blendTheme(c.glass, c.paper, 45))
-	put(173, 106, 74, 2, 0, c.ink)
-	put(173, 136, 74, 2, 0, c.ink)
+	put(165, 94, 90, 54, 4, blendTheme(c.Glass, c.Paper, 45))
+	put(173, 106, 74, 2, 0, c.Ink)
+	put(173, 136, 74, 2, 0, c.Ink)
 	for i := 0; i < 7; i++ {
-		put(48, 171+i*2, 324, 1, 0, blendTheme(c.paper, c.ink, 12))
+		put(48, 171+i*2, 324, 1, 0, blendTheme(c.Paper, c.Ink, 12))
 	}
-	put(116, 201, 188, 42, 4, c.deck)
-	put(184, 213, 52, 14, 3, c.ink)
+	put(116, 201, 188, 42, 4, c.Deck)
+	put(184, 213, 52, 14, 3, c.Ink)
 	for _, pt := range [4]image.Point{{17, 18}, {403, 18}, {17, 237}, {403, 237}} {
 		x, y := xx(pt.X), yy(pt.Y)
 		n := max(1, w*5/420)
-		nativeMixtapeCircle(g, x, y, n, c.deck)
-		rawBox(g, x-n/2, y, max(1, n), 1, 0, c.glass)
-		rawBox(g, x, y-n/2, 1, max(1, n), 0, c.glass)
+		nativeMixtapeCircle(g, x, y, n, c.Deck)
+		rawBox(g, x-n/2, y, max(1, n), 1, 0, c.Glass)
+		rawBox(g, x, y-n/2, 1, max(1, n), 0, c.Glass)
 	}
 }
 func (u *ui) mixtapeCassette(g ctx, r image.Rectangle, p PlaybackState) {
@@ -136,31 +136,31 @@ func (u *ui) mixtapeCassette(g ctx, r image.Rectangle, p PlaybackState) {
 			return image.Rect(ox+x*w/420, oy+y*h/258, ox+x2*w/420, oy+y2*h/258)
 		}
 		a := rect(43, 30, 285, 53)
-		u.text(g, a.Min.X, a.Min.Y, a.Dx(), a.Dy(), "MIXTAPE / TYPE I", nativeTextStyle{Size: max(9, min(15, w/28)), Color: u.mixtapeSkin.ink, Bold: true})
+		u.text(g, a.Min.X, a.Min.Y, a.Dx(), a.Dy(), "MIXTAPE / TYPE I", nativeTextStyle{Size: max(9, min(15, w/28)), Color: u.mixtapeSkin.Ink, Bold: true})
 		a = rect(315, 30, 374, 53)
-		u.text(g, a.Min.X, a.Min.Y, a.Dx(), a.Dy(), "A · 60", nativeTextStyle{Size: max(9, min(15, w/28)), Color: u.mixtapeSkin.ink, Bold: true})
+		u.text(g, a.Min.X, a.Min.Y, a.Dx(), a.Dy(), "A · 60", nativeTextStyle{Size: max(9, min(15, w/28)), Color: u.mixtapeSkin.Ink, Bold: true})
 		a = rect(48, 157, 372, 184)
-		u.mixtapeHand(g, a, "lado A · mi colección", max(14, min(28, w/17)), u.mixtapeSkin.ink)
+		u.mixtapeHand(g, a, "lado A · mi colección", max(14, min(28, w/17)), u.mixtapeSkin.Ink)
 	}
 }
 func (u *ui) drawMixtapeHomeHero(g ctx, w int, p PlaybackState, cur song, m *nativeHomeOverview) int {
 	q := mixtapegio.HeroGeometry(w)
 	c := u.mixtapeSkin
 	_, title, detail, _ := u.nativeHomeHeroCopy(p, cur, m)
-	rawBox(g, 0, 0, w, q.Card.Dy(), 8, c.deck)
-	rawBox(g, 8, 0, (w-16)/3, 3, 1, c.stripe)
-	rawBox(g, 8+(w-16)/3, 0, (w-16)/3, 3, 0, c.meter)
-	rawBox(g, 8+2*(w-16)/3, 0, (w-16)/3, 3, 0, c.paper)
-	u.text(g, 12, 4, q.Deck.Dx(), 22, "STEREO / CASSETTE DECK", nativeTextStyle{Size: 12, Bold: true, Color: c.deckInk})
+	rawBox(g, 0, 0, w, q.Card.Dy(), 8, c.Deck)
+	rawBox(g, 8, 0, (w-16)/3, 3, 1, c.Stripe)
+	rawBox(g, 8+(w-16)/3, 0, (w-16)/3, 3, 0, c.Meter)
+	rawBox(g, 8+2*(w-16)/3, 0, (w-16)/3, 3, 0, c.Paper)
+	u.text(g, 12, 4, q.Deck.Dx(), 22, "STEREO / CASSETTE DECK", nativeTextStyle{Size: 12, Bold: true, Color: c.DeckInk})
 	u.mixtapeCassette(g, q.Deck, p)
-	u.text(g, q.Copy.Min.X, 8, q.Copy.Dx(), 32, "En el tocacintas", nativeTextStyle{Size: 19, Color: c.deckInk, Bold: true})
-	u.drawNativeFittedTitle(g, q.Title, title, min(43, max(23, q.Title.Dx()/10)), c.deckInk)
-	u.text(g, q.Detail.Min.X, q.Detail.Min.Y, q.Detail.Dx(), q.Detail.Dy(), detail, nativeTextStyle{Size: typeUI, Lines: 2, Color: c.deckInk})
-	if u.button(g, "mixtape:scene", q.Action.Min.X, q.Action.Min.Y, q.Action.Dx(), q.Action.Dy(), icons.Disc3, "Escena", c.paper, "Ver escena") {
+	u.text(g, q.Copy.Min.X, 8, q.Copy.Dx(), 32, "En el tocacintas", nativeTextStyle{Size: 19, Color: c.DeckInk, Bold: true})
+	u.drawNativeFittedTitle(g, q.Title, title, min(43, max(23, q.Title.Dx()/10)), c.DeckInk)
+	u.text(g, q.Detail.Min.X, q.Detail.Min.Y, q.Detail.Dx(), q.Detail.Dy(), detail, nativeTextStyle{Size: typeUI, Lines: 2, Color: c.DeckInk})
+	if u.button(g, "mixtape:scene", q.Action.Min.X, q.Action.Min.Y, q.Action.Dx(), q.Action.Dy(), icons.Disc3, "Escena", c.Paper, "Ver escena") {
 		u.navigate("Escena")
 	}
 	if q.Counter.Dx() >= 50 {
-		u.playbackAlignedText(g, q.Counter.Min.X, q.Counter.Min.Y, q.Counter.Dx(), q.Counter.Dy(), clock(int(p.PositionMs/1000)), nativeTextStyle{Size: 22, Color: c.deckInk, Align: text.End, Bold: true})
+		u.playbackAlignedText(g, q.Counter.Min.X, q.Counter.Min.Y, q.Counter.Dx(), q.Counter.Dy(), clock(int(p.PositionMs/1000)), nativeTextStyle{Size: 22, Color: c.DeckInk, Align: text.End, Bold: true})
 	}
 	return q.Card.Dy() + spaceLG
 }
@@ -176,15 +176,15 @@ func (u *ui) drawMixtapeScene(g ctx, x, y, w, h int, p PlaybackState, cur song) 
 	}
 	u.text(g, x, y, w, 43, "Lado A", nativeTextStyle{Size: 30, Bold: true, Color: fg})
 	r := image.Rect(x, y+44, x+w, y+min(h, 510))
-	rawBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 8, c.deck)
-	rawBox(g, r.Min.X+9, r.Min.Y, r.Dx()-18, 3, 1, c.stripe)
-	u.text(g, r.Min.X+12, r.Min.Y+7, r.Dx()-24, 22, "STEREO / REPRODUCCIÓN ANALÓGICA", nativeTextStyle{Size: 12, Color: c.deckInk, Bold: true})
+	rawBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 8, c.Deck)
+	rawBox(g, r.Min.X+9, r.Min.Y, r.Dx()-18, 3, 1, c.Stripe)
+	u.text(g, r.Min.X+12, r.Min.Y+7, r.Dx()-24, 22, "STEREO / REPRODUCCIÓN ANALÓGICA", nativeTextStyle{Size: 12, Color: c.DeckInk, Bold: true})
 	cassette := image.Rect(r.Min.X+14, r.Min.Y+31, r.Max.X-14, r.Max.Y-105)
 	u.mixtapeCassette(g, cassette, p)
 	t := image.Rect(r.Min.X+15, r.Max.Y-100, r.Max.X-95, r.Max.Y-40)
-	u.drawNativeFittedTitle(g, t, title, min(39, max(22, t.Dx()/12)), c.deckInk)
-	u.text(g, t.Min.X, r.Max.Y-40, t.Dx(), 32, detail, nativeTextStyle{Size: typeUI, Color: c.deckInk, Lines: 2})
-	u.playbackAlignedText(g, r.Max.X-92, r.Max.Y-90, 78, 43, clock(int(p.PositionMs/1000)), nativeTextStyle{Size: 23, Bold: true, Color: c.deckInk, Align: text.End})
+	u.drawNativeFittedTitle(g, t, title, min(39, max(22, t.Dx()/12)), c.DeckInk)
+	u.text(g, t.Min.X, r.Max.Y-40, t.Dx(), 32, detail, nativeTextStyle{Size: typeUI, Color: c.DeckInk, Lines: 2})
+	u.playbackAlignedText(g, r.Max.X-92, r.Max.Y-90, 78, 43, clock(int(p.PositionMs/1000)), nativeTextStyle{Size: 23, Bold: true, Color: c.DeckInk, Align: text.End})
 	if left := y + h - r.Max.Y; left >= 85 {
 		q := image.Rect(x, r.Max.Y+12, x+w, r.Max.Y+left)
 		u.drawNativeCompactQueue(g, q, p, "mixtape-scene")
@@ -195,10 +195,10 @@ func (u *ui) drawMixtapeSleeve(g ctx, r image.Rectangle, t song, size int) {
 		return
 	}
 	c := u.mixtapeSkin
-	rawBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 4, c.paper)
+	rawBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 4, c.Paper)
 	pad := max(3, r.Dx()/25)
 	u.artRounded(g, r.Min.X+pad, r.Min.Y+pad, r.Dx()-2*pad, t, size, 2)
-	rawBox(g, r.Min.X, r.Max.Y-3, r.Dx(), 3, 0, c.stripe)
+	rawBox(g, r.Min.X, r.Max.Y-3, r.Dx(), 3, 0, c.Stripe)
 }
 func (u *ui) drawMixtapeRack(g ctx, w int, title string, items []nativeGroup) int {
 	c := u.mixtapeSkin
@@ -212,11 +212,11 @@ func (u *ui) drawMixtapeRack(g ctx, w int, title string, items []nativeGroup) in
 		x := i * (width + 10)
 		y := 35
 		rawBox(g, x, y, width, 94, 5, panel)
-		rawBox(g, x+6, y+6, width-12, 60, 3, c.paper)
-		rawBox(g, x+6, y+6, 4, 60, 0, c.stripe)
+		rawBox(g, x+6, y+6, width-12, 60, 3, c.Paper)
+		rawBox(g, x+6, y+6, 4, 60, 0, c.Stripe)
 		u.artRounded(g, x+14, y+11, 50, nativeHomeCover(a), 96, 2)
-		u.text(g, x+72, y+9, width-84, 38, a.name, nativeTextStyle{Size: 17, Bold: true, Color: c.ink, Lines: 2})
-		u.text(g, x+72, y+46, width-84, 15, "TYPE I / A", nativeTextStyle{Size: 11, Color: c.ink})
+		u.text(g, x+72, y+9, width-84, 38, a.name, nativeTextStyle{Size: 17, Bold: true, Color: c.Ink, Lines: 2})
+		u.text(g, x+72, y+46, width-84, 15, "TYPE I / A", nativeTextStyle{Size: 11, Color: c.Ink})
 		u.caption(g, x+10, y+67, width-48, 24, a.artist, muted)
 		if u.button(g, "mixtape:rack:"+a.key, x, y, width, 94, nil, "", ink{}, a.name) {
 			u.openNativeGroup(a, true)
@@ -240,7 +240,7 @@ func (u *ui) drawMixtapeGroupTile(g ctx, x, y, w int, group nativeGroup, album b
 		u.openNativeGroup(group, album)
 	}
 	p := d.Play.Add(image.Pt(x, y))
-	if u.button(g, id+":play", p.Min.X, p.Min.Y, p.Dx(), p.Dy(), icons.PlayFilled, "", c.key, "Reproducir "+group.name) {
+	if u.button(g, id+":play", p.Min.X, p.Min.Y, p.Dx(), p.Dy(), icons.PlayFilled, "", c.Key, "Reproducir "+group.name) {
 		u.playNativeMix(group.tracks)
 	}
 }
@@ -259,17 +259,17 @@ func (u *ui) drawMixtapeThemeSample(g ctx, r image.Rectangle, t Theme) {
 	c := nativeMixtapeSkinForTheme(t)
 	q := r.Inset(7)
 	left := max(24, q.Dx()/6)
-	rawBox(g, q.Min.X, q.Min.Y, left, q.Dy(), 2, c.shell)
+	rawBox(g, q.Min.X, q.Min.Y, left, q.Dy(), 2, c.Shell)
 	for i := 0; i < 5; i++ {
-		rawBox(g, q.Min.X+5, q.Min.Y+8+i*10, left-10, 4, 1, c.paper)
+		rawBox(g, q.Min.X+5, q.Min.Y+8+i*10, left-10, 4, 1, c.Paper)
 	}
 	d := image.Rect(q.Min.X+left+6, q.Min.Y, q.Max.X, q.Max.Y-18)
-	rawBox(g, d.Min.X, d.Min.Y, d.Dx(), d.Dy(), 4, c.deck)
+	rawBox(g, d.Min.X, d.Min.Y, d.Dx(), d.Dy(), 4, c.Deck)
 	drawMixtapeCassette(g, image.Rect(d.Min.X+4, d.Min.Y+3, d.Min.X+d.Dx()*62/100, d.Max.Y-3), c, .35, 0)
-	u.text(g, d.Min.X+d.Dx()*63/100, d.Min.Y+5, d.Dx()*35/100, 20, "Mixtape", nativeTextStyle{Size: 12, Color: c.deckInk, Bold: true})
-	rawBox(g, q.Min.X+left+6, q.Max.Y-14, q.Dx()-left-6, 14, 2, c.deck)
+	u.text(g, d.Min.X+d.Dx()*63/100, d.Min.Y+5, d.Dx()*35/100, 20, "Mixtape", nativeTextStyle{Size: 12, Color: c.DeckInk, Bold: true})
+	rawBox(g, q.Min.X+left+6, q.Max.Y-14, q.Dx()-left-6, 14, 2, c.Deck)
 	for i := 0; i < 5; i++ {
-		rawBox(g, q.Min.X+left+12+i*13, q.Max.Y-11, 10, 8, 2, c.paper)
+		rawBox(g, q.Min.X+left+12+i*13, q.Max.Y-11, 10, 8, 2, c.Paper)
 	}
 
 }

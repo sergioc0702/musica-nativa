@@ -1,4 +1,4 @@
-//go:build gio
+//go:build !wails
 
 package gioapp
 
@@ -182,7 +182,7 @@ func (u *ui) buttonLayout(g ctx, id string, x, y, w, h int, data []byte, title s
 			tone := buttonTone(fill, w, h)
 			if u.mixtapeChrome {
 				tone.radius = 4
-				if fill == u.mixtapeSkin.paper || fill == u.mixtapeSkin.key {
+				if fill == u.mixtapeSkin.Paper || fill == u.mixtapeSkin.Key {
 					tone.fg = onAccent(fill)
 					tone.rest = fill
 					tone.hover = blendTheme(fill, tone.fg, 10)

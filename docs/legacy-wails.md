@@ -21,9 +21,9 @@ La interfaz utiliza React, TypeScript, Motion, CSS, Wails 3 y WebView2. El motor
 ```powershell
 # Windows x64, Go, Node.js/npm, GCC MinGW-w64, Wails 3 CLI, WebView2
 npm --prefix frontend ci
-wails3 task dev
-wails3 task build
-wails3 task package
+wails3 task legacy:dev
+wails3 task legacy:build
+wails3 task legacy:package
 ```
 
 El ejecutable queda en `bin/musica-nativa.exe`, y el instalador en `bin/Musica-Nativa-Setup-*.exe`. Para preparar los activos locales de publicación utiliza `scripts/prepare-release.ps1 -Version 1.2.0`. Los detalles de la publicación de ambos canales, sus pruebas y el versionado sincronizado están en la [guía de desarrollo](development.md).
@@ -36,7 +36,7 @@ Ambas ediciones publican metadatos y controles a Windows mediante SMTC. Para com
 
 ```powershell
 $env:MUSICA_NATIVA_SMTC_TEST = '1'
-go test -run '^TestWindowsMediaSessionEndToEnd$' -v ./internal/core
+go test -tags wails -run '^TestWindowsMediaSessionEndToEnd$' -v ./internal/core
 Remove-Item Env:MUSICA_NATIVA_SMTC_TEST
 ```
 

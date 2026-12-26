@@ -33,9 +33,9 @@ dev_mode:
       type: background
     - cmd: go mod tidy
       type: blocking
-    - cmd: wails3 task build
+    - cmd: wails3 task legacy:build
       type: blocking
-    - cmd: wails3 task run
+    - cmd: wails3 task legacy:run
       type: primary
 
 fileAssociations:

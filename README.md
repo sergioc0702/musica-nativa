@@ -67,6 +67,7 @@ El script compila y comprueba las pruebas y el grafo de dependencias nativo. Con
 | [Instalación y actualizaciones](docs/native/install-update.md) | Instalación, migración, verificación, respaldo y recuperación. |
 | [Letras y sincronización](docs/native/lyrics.md) | Editor de letras, LRC y búsquedas. |
 | [Diseño e identidad](docs/native/design/README.md) | Interfaz Aurora, principios visuales y recursos. |
+| [Cómo leer el código](docs/leer-el-codigo.md) | Sigue una canción desde el clic hasta los altavoces y localiza dónde hacer cambios. |
 | [Arquitectura](docs/architecture.md) | Capas, responsabilidades, datos, eventos y rendimiento. |
 | [Desarrollo y releases](docs/development.md) | Entorno, pruebas, CI y publicación controlada. |
 | [Rendimiento](docs/performance/README.md) | Resultados, metodología y límites. |

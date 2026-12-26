@@ -1,4 +1,4 @@
-//go:build gio && !gio_memprobe
+//go:build !wails && !gio_memprobe
 
 package gioapp
 

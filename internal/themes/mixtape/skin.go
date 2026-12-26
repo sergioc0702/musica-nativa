@@ -1,6 +1,11 @@
 package mixtape
 
-import "image/color"
+import (
+	"image/color"
+
+	"musica-nativa/internal/themes"
+	"musica-nativa/internal/themes/colorutil"
+)
 
 type Skin struct{ Shell, Paper, Ink, Stripe, Glass, Deck, DeckInk, Key, KeyInk, Meter color.NRGBA }
 
@@ -18,3 +23,14 @@ var skins = map[string]Skin{
 }
 
 func LookupSkin(id string) (Skin, bool) { c, ok := skins[id]; return c, ok }
+
+// ResolveSkin aplica los colores propios de Mixtape a una paleta integrada o
+// deriva una carcasa coherente para una paleta personalizada de la familia.
+func ResolveSkin(t themes.Theme, b, s, f, a color.NRGBA) Skin {
+	if c, ok := LookupSkin(t.ID); ok && t.BuiltIn {
+		return c
+	}
+	paper := colorutil.Blend(f, rgb(0xf5ead3), 76)
+	deck := colorutil.Blend(b, rgb(0x101014), 60)
+	return Skin{colorutil.Blend(s, deck, 40), paper, colorutil.OnAccent(paper), a, colorutil.Blend(paper, s, 35), deck, colorutil.OnAccent(deck), a, colorutil.OnAccent(a), colorutil.Blend(a, f, 45)}
+}

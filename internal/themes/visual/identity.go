@@ -1,4 +1,4 @@
-//go:build gio
+//go:build !wails
 
 // Package visual defines native visual identity without importing the application.
 package visual

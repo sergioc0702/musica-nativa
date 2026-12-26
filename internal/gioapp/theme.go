@@ -1,4 +1,4 @@
-//go:build gio
+//go:build !wails
 
 package gioapp
 
@@ -10,6 +10,7 @@ import (
 	"image"
 	"io"
 	"musica-nativa/internal/core"
+	"musica-nativa/internal/themes/colorutil"
 	"os"
 	"path/filepath"
 	"strings"
@@ -211,9 +212,7 @@ func (u *ui) activeNativeTheme() Theme {
 }
 
 func blendTheme(a, b ink, weight int) ink {
-	return ink{R: uint8((int(a.R)*(100-weight) + int(b.R)*weight) / 100),
-		G: uint8((int(a.G)*(100-weight) + int(b.G)*weight) / 100),
-		B: uint8((int(a.B)*(100-weight) + int(b.B)*weight) / 100), A: 255}
+	return colorutil.Blend(a, b, weight)
 }
 
 func nativeThemePalette(t Theme) (background, surface, text, subtle, accent ink) {

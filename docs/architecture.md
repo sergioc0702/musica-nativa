@@ -32,7 +32,7 @@ flowchart TD
 
 | Ruta | Responsabilidad |
 | --- | --- |
-| `main_gio.go`, `main.go` | Entradas seleccionadas mediante build tag `gio`; Wails incorpora `frontend/dist`. |
+| `main_gio.go`, `main.go` | Gio es la entrada predeterminada. La etiqueta `wails` selecciona la edición de compatibilidad; Wails incorpora `frontend/dist`. |
 | `internal/core/` | Servicio: coordinación de biblioteca, reproducción, cola, historial, letras, SMTC y contratos públicos de ambas interfaces. |
 | `internal/core/audio/` | Motor PCM, decodificación, WASAPI, ecualizador DSP y pruebas; no depende de SQLite ni de Gio. |
 | `internal/core/storage/` | SQLite, migraciones, datos de catálogo, letras, listas, historial, preferencias, temas y copia consistente de perfil. No importa el servicio. |
@@ -56,7 +56,7 @@ flowchart TD
 
 ## Interfaz Gio
 
-- `app.go`: composición, ciclo de eventos de Gio, estado de UI y aplicación de snapshots. `app_navigation.go`, `app_input.go`, `app_probe.go` separan navegación, teclado y sondeo optativo. Los comandos de reproducción están en `player_actions.go` y la política de retención de portadas en `artwork_cache.go`.
+- `app.go` abre la ventana y procesa los eventos de Gio. `app_setup.go` prepara los controles y canales, `app_state.go` agrupa el estado por función y `app_events.go` incorpora los resultados del motor. `app_navigation.go`, `app_input.go`, `app_probe.go` separan navegación, teclado y sondeo optativo. Los comandos de reproducción están en `player_actions.go` y la política de retención de portadas en `artwork_cache.go`.
 - `bridge.go`: servicio de biblioteca, colas de comandos y resultados asíncronos. Los controladores de la UI encolan trabajo y responden a eventos, sin bloquearse leyendo archivos o consultando la red.
 - `core_contract.go`: contrato compartido con `core/host_gio.go` y `core/queue_gio.go`. No se accede directamente a campos y locks internos del motor.
 - `shell.go`, `shell_view.go`, `sidebar.go`, `header.go`: estructura principal y paneles. Los cálculos de tamaño y posición viven en `geometry/`, con pruebas colocadas junto a su implementación.
@@ -82,7 +82,8 @@ SQLite almacena pistas, referencias de carátulas, listas, preferencias, temas, 
 
 - `store_schema.go`: migraciones de esquema y normalización de imágenes.
 - `store_catalog.go`, `store_artwork.go`, `store_playlists.go`, `store_lyrics.go`, `store_preferences.go`, `store_themes.go`: operaciones de persistencia por dominio.
-- `libraryservice.go`: servicio, estado y ciclo de vida. `service_scan.go`, `service_catalog.go`, `service_playback.go`, `service_audio_settings.go`, `service_themes.go`, `service_events.go`: orquestación por responsabilidad. La API pública y las etiquetas JSON no cambian.
+- `scan_controller.go` controla el inicio, la cancelación y el reinicio del escaneo.
+- `libraryservice.go` coordina el servicio y su ciclo de vida. `service_scan.go`, `service_catalog.go`, `service_playback.go`, `service_audio_settings.go`, `service_themes.go`, `service_events.go`: orquestación por responsabilidad. La API pública y las etiquetas JSON no cambian.
 
 La UI recibe los modelos mediante el servicio; no ejecuta SQL directamente.
 

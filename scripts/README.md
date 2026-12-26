@@ -12,7 +12,7 @@ Ejecuta los scripts desde la raíz del repositorio. Los resultados en `bin/` son
 | `install-native.ps1`, `uninstall-native.ps1` | Instalación y desinstalación por usuario de Gio. Conservan la biblioteca; su opción TestRoot se reserva para pruebas aisladas. |
 | `test-native-install.ps1 -Executable <ruta>` | Prueba instalador, reinstalación, marcador, desinstalación y perfil sintético. |
 | `prepare-native-release.ps1 -Version X.Y.Z` | Genera tres activos de Gio con un manifiesto SHA-256, sin publicar. `-SkipBuild` reutiliza una compilación existente. |
-| `wails3 task dev/build/package` | Desarrollo, compilación y empaquetado de la edición Wails. |
+| `wails3 task legacy:dev`, `legacy:build`, `legacy:package` | Desarrollo, compilación y empaquetado de la edición Wails. |
 | `package.ps1`, `install.ps1`, `uninstall.ps1` | Empaquetado e instalación/desinstalación del canal Wails. |
 | `prepare-release.ps1 -Version X.Y.Z` | Genera tres activos de Wails con SHA-256. |
 | `set-version.ps1 -Version X.Y.Z` | Sincroniza `internal/core/version.go`, `build/config.yml` y el instalador Wails. |

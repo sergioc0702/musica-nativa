@@ -1,4 +1,4 @@
-//go:build gio
+//go:build !wails
 
 package gioapp
 
@@ -62,9 +62,9 @@ func renderVaporwaveBackdrop(key vaporwaveBackdropKey) *image.RGBA {
 		}
 	}
 	for y := 0; y < h; y++ {
-		col := c.floor
+		col := c.Floor
 		if y < horizon {
-			col = blendTheme(c.sky1, c.sky2, 100*y/max(1, horizon))
+			col = blendTheme(c.Sky1, c.Sky2, 100*y/max(1, horizon))
 		}
 		span(y, 0, w, col)
 	}
@@ -73,7 +73,7 @@ func renderVaporwaveBackdrop(key vaporwaveBackdropKey) *image.RGBA {
 		y := 5 + (i*39)%max(1, h*43/100)
 		size := 1 + i%2
 		for j := 0; j < size; j++ {
-			span(y+j, x, x+size, blendTheme(c.sky1, c.sun1, 53))
+			span(y+j, x, x+size, blendTheme(c.Sky1, c.Sun1, 53))
 		}
 	}
 	sr := min(w/7, h*42/100)
@@ -84,11 +84,11 @@ func renderVaporwaveBackdrop(key vaporwaveBackdropKey) *image.RGBA {
 			continue
 		}
 		n := int(math.Sqrt(float64(sr*sr - dy*dy)))
-		col := blendTheme(c.sun1, c.sun2, (dy+sr)*100/max(1, 2*sr))
+		col := blendTheme(c.Sun1, c.Sun2, (dy+sr)*100/max(1, 2*sr))
 		for i := 0; i < 5; i++ {
 			yy := sr * (21 + i*14) / 100
 			if dy >= yy && dy < yy+max(1, sr*(4+i*2)/100) {
-				col = c.sky2
+				col = c.Sky2
 				break
 			}
 		}
@@ -107,14 +107,14 @@ func renderVaporwaveBackdrop(key vaporwaveBackdropKey) *image.RGBA {
 		z.ClosePath()
 	}
 	polygon(image.Pt(0, horizon), image.Pt(0, horizon-h/16), image.Pt(w*12/100, horizon-h/6), image.Pt(w*23/100, horizon-h/14), image.Pt(w*34/100, horizon-h/8), image.Pt(w*48/100, horizon-h/38), image.Pt(w*65/100, horizon-h/12), image.Pt(w*75/100, horizon-h/24), image.Pt(w*89/100, horizon-h/7), image.Pt(w, horizon-h/13), image.Pt(w, horizon))
-	z.Draw(im, im.Bounds(), image.NewUniform(c.floor), image.Point{})
+	z.Draw(im, im.Bounds(), image.NewUniform(c.Floor), image.Point{})
 	// The ground occludes the sun below the horizon. Perspective ribs
 	// are rasterized once as bounded scanline spans, including shallow rays.
 	for y := horizon; y < h; y++ {
-		span(y, 0, w, c.floor)
+		span(y, 0, w, c.Floor)
 	}
 	vx := w * 59 / 100
-	grid := blendTheme(c.floor, c.grid, 56)
+	grid := blendTheme(c.Floor, c.Grid, 56)
 	for i := 0; i <= 14; i++ {
 		target := -w + i*3*w/14
 		prev := vx
@@ -124,8 +124,8 @@ func renderVaporwaveBackdrop(key vaporwaveBackdropKey) *image.RGBA {
 			prev = at
 		}
 	}
-	span(horizon, 0, w, c.grid)
-	span(horizon+1, 0, w, c.grid)
+	span(horizon, 0, w, c.Grid)
+	span(horizon+1, 0, w, c.Grid)
 	z.Reset(w, h)
 	palm := func(x, y, n int) {
 		p := func(a, b int) image.Point { return image.Pt(x+a*n/100, y+b*n/100) }
@@ -154,7 +154,7 @@ func renderVaporwaveBackdrop(key vaporwaveBackdropKey) *image.RGBA {
 	if key.scene {
 		palm(w/9, horizon-n+8, n)
 	}
-	z.Draw(im, im.Bounds(), image.NewUniform(c.palm), image.Point{})
+	z.Draw(im, im.Bounds(), image.NewUniform(c.Palm), image.Point{})
 	return im
 }
 func (u *ui) drawCachedVaporwaveLandscape(g ctx, r image.Rectangle, scene bool) {
@@ -172,7 +172,7 @@ func (u *ui) drawCachedVaporwaveLandscape(g ctx, r image.Rectangle, scene bool) 
 	c := u.vaporwaveSkin
 	horizon := r.Min.Y + vaporwaveRasterHorizon(r.Dy(), scene)
 	depth := r.Max.Y - horizon
-	grid := blendTheme(c.floor, c.grid, 56)
+	grid := blendTheme(c.Floor, c.Grid, 56)
 	for i := 0; i < 8; i++ {
 		f := math.Mod(float64(i)/8+u.vaporwavePhase/15, 1)
 		if f < 0 {
@@ -185,6 +185,6 @@ func (u *ui) drawCachedVaporwaveLandscape(g ctx, r image.Rectangle, scene bool) 
 		x := r.Min.X + r.Dx()*(14+i*9)/100
 		y := r.Min.Y + 8 + r.Dy()*(5+i*3)/100
 		t := int(42 + 30*math.Sin(u.vaporwavePhase+float64(i)*.82))
-		rawBox(g, x, y, 2, 2, 1, blendTheme(c.sky1, c.sun1, t))
+		rawBox(g, x, y, 2, 2, 1, blendTheme(c.Sky1, c.Sun1, t))
 	}
 }

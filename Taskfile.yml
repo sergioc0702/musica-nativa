@@ -11,41 +11,68 @@ includes:
 
 tasks:
   build:
-    summary: Builds Música Nativa for Windows
+    desc: Compila Música Nativa con Gio
+    cmds:
+      - task: native:build
+
+  package:
+    desc: Genera el instalador de Gio
+    cmds:
+      - task: native:package
+
+  run:
+    desc: Abre el ejecutable de Gio ya compilado
+    cmds:
+      - bin/musica-nativa-gio.exe
+
+  dev:
+    desc: Ejecuta Gio desde el código fuente
+    cmds:
+      - go run .
+
+  test:
+    desc: Ejecuta las pruebas de Gio
+    cmds:
+      - go test ./...
+
+  legacy:build:
+    desc: Compila la edición Wails
     cmds:
       - task: windows:build
 
-  package:
-    summary: Creates the Windows installer
+  legacy:package:
+    desc: Genera el instalador de Wails
     cmds:
       - task: windows:package
 
-  run:
-    summary: Runs the Windows application
+  legacy:run:
+    desc: Abre el ejecutable de Wails
     cmds:
       - task: windows:run
 
-  dev:
-    summary: Starts Wails with Vite hot reload
+  legacy:dev:
+    desc: Inicia Wails con recarga automática de Vite
     cmds:
       - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
 
   native:build:
-    summary: Builds the experimental native Gio edition without WebView2
+    desc: Compila Gio sin WebView2
     cmds:
       - powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1
 
   native:test:
+    desc: Ejecuta las pruebas y el análisis estático de Gio
     cmds:
-      - go test -tags gio ./...
-      - go vet -tags gio ./...
+      - go test ./...
+      - go vet ./...
 
   native:package:
-    summary: Creates an isolated native Gio installer without publishing
+    desc: Genera el instalador local de Gio sin publicarlo
     cmds:
       - powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-native.ps1
 
   native:verify-install:
+    desc: Verifica la instalación en un perfil de prueba
     deps: [native:build]
     cmds:
       - powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-native-install.ps1 -Executable bin/musica-nativa-gio.exe

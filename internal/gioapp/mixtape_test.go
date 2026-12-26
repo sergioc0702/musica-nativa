@@ -1,4 +1,4 @@
-//go:build gio
+//go:build !wails
 
 package gioapp
 
@@ -73,14 +73,14 @@ func TestMixtapeSixPalettesAndIdentity(t *testing.T) {
 	for _, p := range nativePalettesForDesign(u.library.Themes, core.NativeMixtapeDesign) {
 		u.library.ActiveTheme = p.ID
 		u.refreshNativeThemePalette()
-		if !u.mixtapeChrome || u.terminalChrome || u.brutalistaChrome || u.auroraChrome || u.mixtapeSkin.paper.A != 255 {
+		if !u.mixtapeChrome || u.terminalChrome || u.brutalistaChrome || u.auroraChrome || u.mixtapeSkin.Paper.A != 255 {
 			t.Fatalf("bad palette %s", p.ID)
 		}
 		if shaper != nil && u.th.Shaper != shaper {
 			t.Fatal("palette re-created shaper")
 		}
 		shaper = u.th.Shaper
-		if contrastRatio(u.mixtapeSkin.paper, u.mixtapeSkin.ink) < 4.5 || contrastRatio(u.mixtapeSkin.deck, u.mixtapeSkin.deckInk) < 4.5 {
+		if contrastRatio(u.mixtapeSkin.Paper, u.mixtapeSkin.Ink) < 4.5 || contrastRatio(u.mixtapeSkin.Deck, u.mixtapeSkin.DeckInk) < 4.5 {
 			t.Fatalf("skin contrast %s", p.ID)
 		}
 	}

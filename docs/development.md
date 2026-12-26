@@ -24,6 +24,8 @@ gcc --version
 
 ## Compilar y ejecutar Gio
 
+Gio es la opción predeterminada. Con Go y GCC configurados, usa `go build .` para una compilación rápida. Si tienes Task, `task build` prepara el ejecutable con recursos y `task package` genera el instalador. Los comandos antiguos con `-tags gio` siguen funcionando. Para Wails usa [las tareas de compatibilidad](legacy-wails.md).
+
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1
 .\bin\musica-nativa-gio.exe
@@ -39,10 +41,10 @@ Para evitar que una copia de desarrollo use el perfil de la instalación, config
 
 ```powershell
 # Edición nativa y motor
-go test -tags gio ./...
-go vet -tags gio ./...
-go test -tags gio ./internal/gioapp -run TestNativeUpdate -count=1
-go test -tags gio ./internal/core
+go test ./...
+go vet ./...
+go test ./internal/gioapp -run TestNativeUpdate -count=1
+go test ./internal/core
 
 # Instalación, reinstalación y desinstalación con un perfil de prueba
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-native-install.ps1 -Executable bin/musica-nativa-gio.exe
@@ -68,11 +70,11 @@ Para verificar la compatibilidad Wails sin instalarla:
 
 ```powershell
 npm --prefix frontend ci
-wails3 generate bindings -f '-tags production' -clean=true -ts
+wails3 generate bindings -f '-tags wails,production' -clean=true -ts
 npm --prefix frontend run build
 npm --prefix frontend test
-go test ./...
-go vet ./...
+go test -tags wails ./...
+go vet -tags wails ./...
 ```
 
 El ejecutable Wails incorpora `frontend/dist` y no compila sin los recursos frontend generados. Las pruebas normales de Gio no dependen de esos recursos.

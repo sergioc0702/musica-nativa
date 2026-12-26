@@ -1,20 +1,17 @@
-//go:build gio
+//go:build !wails
 
 package gioapp
 
-import "musica-nativa/internal/themes/mixtape"
+import (
+	"musica-nativa/internal/themes"
+	mixtapetheme "musica-nativa/internal/themes/mixtape"
+)
 
-// Exact original Mi Música color surfaces. Custom palettes derive their
-// cassette colors from the edited theme rather than silently ignoring edits.
-type nativeMixtapeSkin struct{ shell, paper, ink, stripe, glass, deck, deckInk, key, keyInk, meter ink }
+// El paquete de familia es dueño de la receta de color; gioapp solo conserva
+// este alias para componer la vista con sus primitivas de dibujo.
+type nativeMixtapeSkin = mixtapetheme.Skin
 
 func nativeMixtapeSkinForTheme(t Theme) nativeMixtapeSkin {
-	if c, ok := mixtape.LookupSkin(t.ID); ok && t.BuiltIn {
-		return nativeMixtapeSkin{c.Shell, c.Paper, c.Ink, c.Stripe, c.Glass, c.Deck, c.DeckInk, c.Key, c.KeyInk, c.Meter}
-	}
 	b, s, f, _, a := nativeThemePalette(t)
-	paper := blendTheme(f, rgb(0xf5ead3), 76)
-	ink := onAccent(paper)
-	deck := blendTheme(b, rgb(0x101014), 60)
-	return nativeMixtapeSkin{blendTheme(s, deck, 40), paper, ink, a, blendTheme(paper, s, 35), deck, onAccent(deck), a, onAccent(a), blendTheme(a, f, 45)}
+	return mixtapetheme.ResolveSkin(themes.Theme(t), b, s, f, a)
 }

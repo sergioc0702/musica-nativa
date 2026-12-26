@@ -37,7 +37,7 @@ if ($Version -ne $projectVersion -or $Version -ne $configMatch.Groups[1].Value -
 if (-not $SkipBuild) {
     Push-Location $projectRoot
     try {
-        & $wails task package
+        & $wails task legacy:package
         if ($LASTEXITCODE -ne 0) {
             throw "La compilación y el empaquetado terminaron con código $LASTEXITCODE."
         }

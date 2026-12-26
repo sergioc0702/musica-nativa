@@ -1,4 +1,4 @@
-//go:build gio
+//go:build !wails
 
 // Package identity resolves native visual identities by persisted family ID.
 package identity

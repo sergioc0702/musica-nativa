@@ -1,4 +1,4 @@
-//go:build gio
+//go:build !wails
 
 package gioapp
 
@@ -92,7 +92,7 @@ func (u *ui) drawThemeChrome(g ctx, r image.Rectangle, normal ink, horizontal bo
 	if u.mixtapeChrome {
 		framedBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 4, 1, normal, lineStrong())
 		if horizontal {
-			box(g, r.Min.X+6, r.Min.Y, r.Dx()-12, 2, 0, u.mixtapeSkin.stripe)
+			box(g, r.Min.X+6, r.Min.Y, r.Dx()-12, 2, 0, u.mixtapeSkin.Stripe)
 		}
 		return
 	}

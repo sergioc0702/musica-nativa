@@ -1,4 +1,4 @@
-//go:build gio && !windows
+//go:build !wails && !windows
 
 package gioapp
 

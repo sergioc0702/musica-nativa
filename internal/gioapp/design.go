@@ -1,4 +1,4 @@
-//go:build gio
+//go:build !wails
 
 package gioapp
 
@@ -14,6 +14,7 @@ import (
 	"image"
 	geom "musica-nativa/internal/gioapp/geometry"
 	icons "musica-nativa/internal/lucideicons"
+	"musica-nativa/internal/themes/colorutil"
 	"strings"
 )
 
@@ -63,17 +64,8 @@ func withAlpha(c ink, a uint8) ink {
 	return c
 }
 
-// AccentForeground picks a dark or light ink that stays legible on top of an
-// accent color, so custom themes with dark accents keep working.
-func colorLuma(c ink) int {
-	return (299*int(c.R) + 587*int(c.G) + 114*int(c.B) + 500) / 1000
-}
-
 func onAccent(c ink) ink {
-	if colorLuma(c) >= 128 {
-		return blendTheme(rgb(0), c, 10)
-	}
-	return blendTheme(rgb(0xffffff), c, 6)
+	return colorutil.OnAccent(c)
 }
 
 // Derived palette colors. They are computed from the active theme globals on

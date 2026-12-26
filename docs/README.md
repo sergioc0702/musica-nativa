@@ -12,6 +12,7 @@ Versión vigente: **1.3.0** (Windows x64). El [release oficial](https://github.c
 
 ## Para desarrolladores
 
+- [Cómo leer el código paso a paso](leer-el-codigo.md)
 - [Arquitectura del proyecto](architecture.md)
 - [Desarrollo, pruebas, compilación y publicación](development.md)
 - [Referencia de scripts Windows](../scripts/README.md)

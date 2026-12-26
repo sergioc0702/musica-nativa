@@ -28,14 +28,10 @@ type LibraryService struct {
 	// scanLibrary walks the music folders; it is library.ScanRoots.
 	scanLibrary func(context.Context, []string, library.ScanOptions) ([]library.Track, []error)
 
-	mu        sync.Mutex
-	scanBusy  bool
-	scanAgain bool
-	scanStop  context.CancelFunc
-	closing   bool
-	scans     sync.WaitGroup
-	queue     *playQueue
-	updateMu  sync.Mutex
+	mu       sync.Mutex
+	scanner  scanController
+	queue    *playQueue
+	updateMu sync.Mutex
 	// lrclib finds lyrics on lrclib.net when the song brings none.
 	lrclib *lrclibClient
 	// plays counts listened songs; resumeSaved is when the resume point was last saved.
@@ -52,7 +48,13 @@ type LibraryService struct {
 }
 
 func NewLibraryService(store *Store, player *AudioPlayer) *LibraryService {
-	return &LibraryService{store: store, player: player, scanLibrary: library.ScanRoots, queue: newPlayQueue(), lrclib: newLRCLIBClient(lrclibURL)}
+	return &LibraryService{
+		store:       store,
+		player:      player,
+		scanLibrary: library.ScanRoots,
+		queue:       newPlayQueue(),
+		lrclib:      newLRCLIBClient(lrclibURL),
+	}
 }
 
 func (s *LibraryService) ServiceName() string { return "LibraryService" }
@@ -125,9 +127,7 @@ func (s *LibraryService) AppState() (AppState, error) {
 	}
 	activeTheme, _ := s.store.Preference(ctx, "activeTheme", "nocturno")
 	animationsDisabled, _ := s.store.Preference(ctx, "animationsDisabled", "false")
-	s.mu.Lock()
-	scanning := s.scanBusy
-	s.mu.Unlock()
+	scanning := s.scanner.isBusy()
 	return AppState{Version: appVersion, Tracks: tracks, Folders: folders, Playlists: playlists, Themes: themes,
 		OutputDevices: s.player.Devices(), ActiveTheme: activeTheme, AnimationsDisabled: animationsDisabled == "true", Playback: s.player.State(), Scanning: scanning}, nil
 }

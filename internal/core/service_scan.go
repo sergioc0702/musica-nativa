@@ -97,65 +97,24 @@ func (s *LibraryService) RefreshLibrary() bool {
 // startScan scans the music folders in the background unless a scan is
 // already running.
 func (s *LibraryService) startScan() bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.scanBusy || s.closing {
-		return false
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	s.scanBusy, s.scanStop, s.scanAgain = true, cancel, false
-	s.scans.Add(1)
-	go s.scanLoop(ctx)
-	return true
+	return s.scanner.start(s.scanOnce, func() {
+		s.emitScan(ScanProgress{Phase: "cancelled", Message: "Escaneo detenido."})
+	})
 }
 
 // scanFoldersAgain makes the current folder list get scanned: a running scan
 // stops and starts over with the new list. With startIfIdle false, nothing
 // happens while no scan is running.
 func (s *LibraryService) scanFoldersAgain(startIfIdle bool) {
-	s.mu.Lock()
-	if s.scanBusy {
-		s.scanAgain = true
-		s.scanStop()
-		s.mu.Unlock()
-		return
-	}
-	s.mu.Unlock()
-	if startIfIdle {
-		s.startScan()
-	}
+	s.scanner.requestAgain(startIfIdle, s.scanOnce, func() {
+		s.emitScan(ScanProgress{Phase: "cancelled", Message: "Escaneo detenido."})
+	})
 }
 
 // stopScanning stops a running scan, waits until it has saved what it found
 // and refuses new scans. It runs when the app closes.
 func (s *LibraryService) stopScanning() {
-	s.mu.Lock()
-	s.closing = true
-	if s.scanStop != nil {
-		s.scanStop()
-	}
-	s.mu.Unlock()
-	s.scans.Wait()
-}
-
-func (s *LibraryService) scanLoop(ctx context.Context) {
-	defer s.scans.Done()
-	for {
-		completed := s.scanOnce(ctx)
-		s.mu.Lock()
-		s.scanStop()
-		if !s.scanAgain || s.closing {
-			s.scanBusy, s.scanStop, s.scanAgain = false, nil, false
-			s.mu.Unlock()
-			if !completed {
-				s.emitScan(ScanProgress{Phase: "cancelled", Message: "Escaneo detenido."})
-			}
-			return
-		}
-		s.scanAgain = false
-		ctx, s.scanStop = context.WithCancel(context.Background())
-		s.mu.Unlock()
-	}
+	s.scanner.stop()
 }
 
 // scanOnce scans the music folders, saving tracks as it finds them, and reports
