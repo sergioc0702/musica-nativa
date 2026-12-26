@@ -1,4 +1,4 @@
-# Manual de uso de Música Nativa Gio 1.2.0
+# Manual de uso de Música Nativa Gio 1.3.0
 
 Música Nativa es un reproductor de archivos locales para Windows. Puede funcionar sin Internet una vez instalado; las consultas de nuevas versiones y las búsquedas de letras en línea necesitan conexión.
 
@@ -45,7 +45,7 @@ El reproductor publica su sesión multimedia a Windows (SMTC), permitiendo que l
 
 ## Temas y fondos
 
-En la rama de desarrollo, **Ajustes → Tema** permite elegir el diseño Estándar o Brutalista. **Ajustes → Paleta de colores** muestra solamente las paletas del diseño activo. Al cambiar de diseño se recuerda automáticamente la última paleta de cada familia. Estándar conserva Nocturno, Aurora verde, Cobalto y Aurora escritorio; los nuevos perfiles permanecen en Aurora escritorio. La versión publicada 1.2.0 usa la galería única anterior.
+**Ajustes → Tema** permite elegir Estándar, Brutalista, Terminal, Mixtape o Vaporwave. **Ajustes → Paleta de colores** muestra solamente las paletas del diseño activo. Al cambiar de diseño se recuerda automáticamente la última paleta de cada familia. Estándar conserva Nocturno, Aurora verde, Cobalto y Aurora escritorio; los nuevos perfiles permanecen en Aurora escritorio. Las cuatro familias adicionales incluyen seis paletas cada una.
 
 - Selecciona un tema para aplicarlo de inmediato.
 - Usa **Crear paleta** o copia una paleta incluida para personalizar los colores del diseño. Los temas incluidos están protegidos contra sobrescritura o eliminación.
@@ -53,7 +53,7 @@ En la rama de desarrollo, **Ajustes → Tema** permite elegir el diseño Estánd
 - Si quieres un fondo personalizado, introduce una ruta absoluta local a una imagen JPG, PNG o WebP de hasta 8 MiB y 16 millones de píxeles. Previsualiza, guarda y aplica el tema. El fondo almacenado se conserva dentro del perfil.
 - Puedes retirar la imagen o eliminar un tema propio con confirmación.
 
-Aurora escritorio usa degradados estáticos. En la rama de desarrollo de Brutalista se incorpora un diseño nativo independiente de su paleta: Aurora industrial, Grafito / Cal, Impacto, Hielo / Acero, Óxido y Monocromo. Selecciona cualquiera en la galería; aparece **Escena** en el menú o en Inicio. El movimiento es decorativo, no representa el audio real, y se puede desactivar en Ajustes. El sistema no dibuja continuamente la escena en pausa o cuando la ventana está inactiva. Consulta [Brutalista](brutalista.md). La edición publicada 1.2.0 conserva el comportamiento estándar anterior.
+Aurora escritorio usa degradados estáticos. Brutalista incorpora un diseño nativo independiente de su paleta: Aurora industrial, Grafito / Cal, Impacto, Hielo / Acero, Óxido y Monocromo. Selecciona cualquiera en la galería; aparece **Escena** en el menú o en Inicio. El movimiento es decorativo, no representa el audio real, y se puede desactivar en Ajustes. El sistema no dibuja continuamente la escena en pausa o cuando la ventana está inactiva. Consulta [Brutalista](brutalista.md). También existen escenas de [Terminal](terminal.md), [Mixtape](mixtape.md) y [Vaporwave](vaporwave.md).
 
 ## Letras
 

@@ -4,8 +4,8 @@ Mixtape es una familia nativa independiente del selector de colores. Su identida
 
 ## Arquitectura
 
-- El catálogo vive en `internal/core/theme_mixtape_gio.go`; las preferencias existentes recuerdan la última paleta de cada familia y permiten duplicarlas y editarlas.
-- `mixtape_palette.go`, `identity/mixtape.go` y `mixtape_view.go` separan las superficies, fuentes/iconos y geometría/renderizado. Los controles de audio, cola, buscador, letras, ecualizador y actualizador siguen usando el motor compartido.
+- El catálogo vive en `internal/themes/mixtape/palettes.go`; las preferencias existentes recuerdan la última paleta de cada familia y permiten duplicarlas y editarlas.
+- `mixtape_palette.go`, `internal/themes/mixtape/gio/identity.go` y `mixtape_view.go` separan las superficies, fuentes/iconos y geometría/renderizado. Los controles de audio, cola, buscador, letras, ecualizador y actualizador siguen usando el motor compartido.
 - Las carátulas se enmarcan como estuches sin alterar los archivos originales ni aplicar filtros. Se usan las miniaturas y límites de caché existentes (96 y 256 px).
 - El casete se dibuja con operaciones vectoriales de Gio. El movimiento se calcula con la posición de reproducción existente, sin temporizador adicional ni renderizado decorativo a 60 FPS. Se detiene al pausar, minimizar, perder foco, cubrir la escena o activar movimiento reducido. No se usa WebView, canvas web, vídeo, ni trabajadores adicionales.
 - Las fuentes se incluyen con licencia OFL y se analizan solo al seleccionar la familia; cambiar de paleta no reconstruye el shaper.

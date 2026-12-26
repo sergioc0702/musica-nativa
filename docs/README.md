@@ -1,6 +1,6 @@
 # Documentación de Música Nativa
 
-Versión vigente: **1.2.0** (Windows x64). El [release oficial](https://github.com/sergioc0702/musica-nativa/releases/tag/v1.2.0) incluye el ejecutable y el instalador Gio, sus sumas SHA-256 y los activos independientes de la edición Wails de compatibilidad.
+Versión vigente: **1.3.0** (Windows x64). El [release oficial](https://github.com/sergioc0702/musica-nativa/releases/tag/v1.3.0) incluye el ejecutable y el instalador Gio, sus sumas SHA-256 y los activos independientes de la edición Wails de compatibilidad.
 
 ## Para usuarios
 
@@ -22,6 +22,7 @@ Versión vigente: **1.2.0** (Windows x64). El [release oficial](https://github.c
 
 - [Resumen y metodología de rendimiento](performance/README.md)
 - [Verificación de la publicación y actualización 1.2.0](releases/verification-1.2.0.md)
+- [Notas de 1.3.0](releases/v1.3.0.md)
 - [Notas de 1.2.0](releases/v1.2.0.md)
 
 ### Registro histórico
@@ -30,6 +31,7 @@ Las notas y mediciones anteriores no se reescriben como resultados de 1.2.0; des
 
 | Versión | Notas |
 | --- | --- |
+| 1.3.0 | [Release](releases/v1.3.0.md) |
 | 1.2.0 | [Release](releases/v1.2.0.md) |
 | 1.1.0 | [Release](releases/v1.1.0.md) |
 | 1.0.6 | [Release](releases/v1.0.6.md) |

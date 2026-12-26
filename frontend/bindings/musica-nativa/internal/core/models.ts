@@ -17,6 +17,7 @@ export class AppState {
     "themes": Theme[];
     "outputDevices": AudioDevice[];
     "activeTheme": string;
+    "animationsDisabled": boolean;
     "playback": PlaybackState;
     "scanning": boolean;
 
@@ -43,6 +44,9 @@ export class AppState {
         if (!("activeTheme" in $$source)) {
             this["activeTheme"] = "";
         }
+        if (!("animationsDisabled" in $$source)) {
+            this["animationsDisabled"] = false;
+        }
         if (!("playback" in $$source)) {
             this["playback"] = (new PlaybackState());
         }
@@ -62,7 +66,7 @@ export class AppState {
         const $$createField3_0 = $$createType4;
         const $$createField4_0 = $$createType6;
         const $$createField5_0 = $$createType8;
-        const $$createField7_0 = $$createType9;
+        const $$createField8_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("tracks" in $$parsedSource) {
             $$parsedSource["tracks"] = $$createField1_0($$parsedSource["tracks"]);
@@ -80,7 +84,7 @@ export class AppState {
             $$parsedSource["outputDevices"] = $$createField5_0($$parsedSource["outputDevices"]);
         }
         if ("playback" in $$parsedSource) {
-            $$parsedSource["playback"] = $$createField7_0($$parsedSource["playback"]);
+            $$parsedSource["playback"] = $$createField8_0($$parsedSource["playback"]);
         }
         return new AppState($$parsedSource as Partial<AppState>);
     }
@@ -575,7 +579,11 @@ export class ScanProgress {
     }
 }
 
+/**
+ * Theme remains a named core type for the legacy binding contract.
+ */
 export class Theme {
+    "design"?: string;
     "id": string;
     "name": string;
     "background": string;

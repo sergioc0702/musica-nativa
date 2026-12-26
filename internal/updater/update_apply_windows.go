@@ -370,6 +370,9 @@ func ReportHealth(args []string) {
 	if e != nil {
 		return
 	}
-	_, _ = f.WriteString("ready\n")
-	_ = f.Close()
+	_, writeErr := f.WriteString("ready\n")
+	closeErr := f.Close()
+	if writeErr == nil && closeErr == nil {
+		go refreshNativeShell(target)
+	}
 }

@@ -1,10 +1,10 @@
 # Edición de compatibilidad Wails
 
-La edición principal de Música Nativa desde 1.1.0 es Gio. La [versión 1.2.0](https://github.com/sergioc0702/musica-nativa/releases/tag/v1.2.0) sigue publicando la edición Wails separada para quienes necesitan su interfaz de compatibilidad; usa WebView2 y no contiene todas las mejoras visuales específicas de Gio. Si quieres la interfaz Aurora nativa, consulta el [manual Gio](native/usage.md).
+La edición principal de Música Nativa desde 1.1.0 es Gio. La [versión 1.3.0](https://github.com/sergioc0702/musica-nativa/releases/tag/v1.3.0) sigue publicando la edición Wails separada para quienes necesitan su interfaz de compatibilidad; usa WebView2 y no contiene todas las mejoras visuales específicas de Gio. Si quieres la interfaz Aurora nativa, consulta el [manual Gio](native/usage.md).
 
 ## Instalación
 
-Descarga `Musica-Nativa-Setup-v1.2.0.exe` (sin «Gio») del release oficial. La instalación es por usuario y no requiere permisos de administrador. Si falta Microsoft Edge WebView2 Runtime, el instalador intenta instalarlo. Abre **Música Nativa** desde Inicio.
+Descarga `Musica-Nativa-Setup-v1.3.0.exe` (sin «Gio») del release oficial. La instalación es por usuario y no requiere permisos de administrador. Si falta Microsoft Edge WebView2 Runtime, el instalador intenta instalarlo. Abre **Música Nativa** desde Inicio.
 
 El ejecutable de actualización Wails es `musica-nativa-windows-amd64.exe` y su manifiesto es `SHA256SUMS`. No intercambies activos nativos y Wails. Los ejecutables no tienen firma Authenticode; verifica el origen y los SHA-256.
 
@@ -40,4 +40,4 @@ go test -run '^TestWindowsMediaSessionEndToEnd$' -v ./internal/core
 Remove-Item Env:MUSICA_NATIVA_SMTC_TEST
 ```
 
-La versión 1.2.0 aprobó la compilación de Wails y sus 59 pruebas frontend, junto con las pruebas Go. La actualización real de esta entrega se verificó en **Gio**, no mediante el instalador Wails. Consulta [el registro de verificación](releases/verification-1.2.0.md).
+La versión 1.3.0 aprobó la compilación de Wails y sus 59 pruebas frontend, junto con las pruebas Go. La actualización real de esta entrega se verificó en **Gio**, no mediante el instalador Wails. Consulta [el registro de verificación](releases/verification-1.2.0.md).

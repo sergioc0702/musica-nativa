@@ -1,6 +1,6 @@
 # Desarrollo, pruebas y publicación
 
-Guía para contribuir a Música Nativa 1.2.0. La rama `master` mantiene el código de ambas ediciones. Las releases publicadas apuntan a una etiqueta estable y sus binarios se generan en CI.
+Guía para contribuir a Música Nativa 1.3.0. La rama `master` mantiene el código de ambas ediciones. Las releases publicadas apuntan a una etiqueta estable y sus binarios se generan en CI.
 
 ## Entorno de desarrollo
 
@@ -98,10 +98,10 @@ Con la versión correcta declarada en el código:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-native-release.ps1 -Version 1.2.0 -SkipBuild
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-native-release.ps1 -Version 1.3.0 -SkipBuild
 ```
 
-Los resultados aparecen en `bin/native-releases/v1.2.0/`. El script no sobrescribe un conjunto terminado. Para Wails, `scripts/prepare-release.ps1 -Version 1.2.0` prepara `bin/releases/v1.2.0/`; requiere Wails CLI y recursos frontend. `scripts/verify-release-assets.ps1 -Version 1.2.0` comprueba los dos conjuntos.
+Los resultados aparecen en `bin/native-releases/v1.3.0/`. El script no sobrescribe un conjunto terminado. Para Wails, `scripts/prepare-release.ps1 -Version 1.3.0` prepara `bin/releases/v1.3.0/`; requiere Wails CLI y recursos frontend. `scripts/verify-release-assets.ps1 -Version 1.3.0` comprueba los dos conjuntos.
 
 La creación de archivos locales no publica nada en GitHub.
 

@@ -7,7 +7,7 @@ import { displayError } from '../lib/errors'
 import { setPlayback } from '../lib/playback'
 
 const emptyState: AppState = {
-  version: '', tracks: [], folders: [], playlists: [], themes: [], outputDevices: [], activeTheme: 'nocturno',
+  version: '', tracks: [], folders: [], playlists: [], themes: [], outputDevices: [], activeTheme: 'nocturno', animationsDisabled: false,
   playback: { path: '', isPlaying: false, positionMs: 0, durationMs: 0, volume: 72, outputMode: 'shared', deviceID: '', outputReady: false, equalizerOn: false, equalizer: eqBands.map(() => 0) },
   scanning: false,
 }

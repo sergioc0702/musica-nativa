@@ -2,7 +2,7 @@
 
 Reproductor de música local para Windows 10 y 11 de 64 bits. Música Nativa Gio utiliza una interfaz gráfica nativa en Go, sin WebView2, y está diseñado para organizar y escuchar tu colección con una experiencia ligera, personalizable y sin conexión obligatoria.
 
-**Versión estable: [1.2.0](https://github.com/sergioc0702/musica-nativa/releases/tag/v1.2.0)** · [Descargar instalador Gio](https://github.com/sergioc0702/musica-nativa/releases/download/v1.2.0/Musica-Nativa-Gio-Setup-v1.2.0.exe) · [Notas de la versión](docs/releases/v1.2.0.md)
+**Versión estable: [1.3.0](https://github.com/sergioc0702/musica-nativa/releases/tag/v1.3.0)** · [Descargar instalador Gio](https://github.com/sergioc0702/musica-nativa/releases/download/v1.3.0/Musica-Nativa-Gio-Setup-v1.3.0.exe) · [Notas de la versión](docs/releases/v1.3.0.md)
 
 ## Qué puedes hacer
 
@@ -11,14 +11,14 @@ Reproductor de música local para Windows 10 y 11 de 64 bits. Música Nativa Gio
 | Biblioteca | MP3, WAV y FLAC; canciones, álbumes, artistas, carpetas, búsqueda, favoritos, playlists, historial, mezcla diaria y recomendaciones locales. |
 | Reproducción | WASAPI compartido o exclusivo, selección de dispositivo, volumen, aleatorio, repetición, cola editable y ecualizador de diez bandas con preajustes. |
 | Interfaz | Tema Aurora escritorio, navegación plegable, diseño responsivo, controles inferiores y paneles flotantes de letras, cola y ecualizador. |
-| Personalización | Cuatro temas incluidos, editor de colores, duplicación de temas, imágenes de fondo locales y marco de ventana coordinado con el tema cuando Windows lo admite. |
+| Personalización | Cinco familias visuales y 28 paletas incluidas, editor de colores, duplicación de temas, imágenes de fondo locales y marco de ventana coordinado con el tema cuando Windows lo admite. |
 | Letras | Lectura local y sincronizada, edición y marcado por línea o palabra, exportación LRC y búsqueda voluntaria en LRCLIB por pista o por lotes. |
 | Integración | Controles multimedia de Windows mediante SMTC, compatibles con aplicaciones como Frame-Rust que consulten las sesiones del sistema. |
 | Mantenimiento | Diagnóstico, consulta de nuevas versiones al iniciar la edición instalada, instalación voluntaria y recuperación del ejecutable anterior si falla el arranque. |
 
 ## Instalar o actualizar
 
-1. Descarga `Musica-Nativa-Gio-Setup-v1.2.0.exe` desde la [release oficial](https://github.com/sergioc0702/musica-nativa/releases/tag/v1.2.0).
+1. Descarga `Musica-Nativa-Gio-Setup-v1.3.0.exe` desde la [release oficial](https://github.com/sergioc0702/musica-nativa/releases/tag/v1.3.0).
 2. Ejecuta el instalador por usuario y abre **Música Nativa Gio** desde Inicio.
 3. Pulsa **Añadir música** y selecciona las carpetas donde tienes tus canciones.
 
@@ -44,9 +44,9 @@ Las búsquedas de letras por Internet son voluntarias y consultan LRCLIB con met
 
 Si vienes de la edición [Wails de compatibilidad](docs/legacy-wails.md), tienes un perfil separado en `%APPDATA%\MusicaNativa\library.db`. La importación inicial de una instantánea se realiza explícitamente y nunca sobrescribe una biblioteca Gio existente.
 
-## Desarrollo local posterior a 1.2.0
+## Familias visuales en 1.3.0
 
-El árbol de trabajo incluye las familias Estándar, Brutalista, Terminal, Mixtape y Vaporwave, con paletas independientes y movimiento nativo acotado. La arquitectura separa geometría, identidad visual, composición de UI y motor. Estos cambios no representan una release publicada. Consulta el [mapa de arquitectura](docs/architecture.md).
+La versión 1.3.0 incluye las familias Estándar, Brutalista, Terminal, Mixtape y Vaporwave, con paletas independientes y movimiento nativo acotado. La arquitectura separa geometría, identidad visual, composición de UI y motor. Consulta el [mapa de arquitectura](docs/architecture.md).
 
 ## Desarrollar
 

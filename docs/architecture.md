@@ -1,6 +1,6 @@
 # Arquitectura de Música Nativa Gio
 
-La versión publicada permanece en 1.2.0. El mapa siguiente describe el árbol de desarrollo tras las cinco familias visuales y la reorganización local del 26 de diciembre de 2026; no implica una release nueva.
+El mapa siguiente describe Música Nativa 1.3.0, tras incorporar las cinco familias visuales y la reorganización del 26 de diciembre de 2026.
 
 El motor está escrito en Go. Gio es la interfaz de escritorio principal; Wails conserva su propio punto de entrada y frontend de compatibilidad. Ambos comparten modelos y lógica de dominio, pero no el perfil activo. El grafo de dependencias de Gio no incorpora Wails ni WebView2.
 
@@ -104,7 +104,7 @@ Los modelos de bibliotecas y carátulas residen en `internal/library`; el contra
 - Inicio, biblioteca y paneles se actualizan cuando cambia su estado. Las listas muestran elementos visibles, se liberan agrupaciones que ya no se usan y el renderizado está ligado a eventos.
 - Los degradados Aurora son estáticos, ligeros y nativos. No se emplea un temporizador permanente de animación.
 
-En la release 1.2.0 el modelo `Theme` combina colores, nombre e imagen. En el árbol local de desarrollo, `Design` separa familia visual de paleta: Estándar, Brutalista, Terminal, Mixtape y Vaporwave. Cada familia conserva sus paletas y última selección, fuentes y glifos dentro de la carpeta de su propia familia, y escenas nativas ligeras. La geometría común no depende del motor o del renderer; `TestNativeArchitectureBoundaries` comprueba estas fronteras. Kawaii y Cyberpunk quedan aplazados. Ninguno de estos cambios posteriores implica una nueva release.
+En la release 1.2.0 el modelo `Theme` combina colores, nombre e imagen. En 1.3.0, `Design` separa familia visual de paleta: Estándar, Brutalista, Terminal, Mixtape y Vaporwave. Cada familia conserva sus paletas y última selección, fuentes y glifos dentro de la carpeta de su propia familia, y escenas nativas ligeras. La geometría común no depende del motor o del renderer; `TestNativeArchitectureBoundaries` comprueba estas fronteras. Kawaii y Cyberpunk quedan aplazados.
 
 ## Datos locales y actualizaciones
 
