@@ -22,6 +22,7 @@ Versión vigente: **1.3.0** (Windows x64). El [release oficial](https://github.c
 
 - [Resumen y metodología de rendimiento](performance/README.md)
 - [Verificación de la publicación y actualización 1.2.0](releases/verification-1.2.0.md)
+- [Verificación de la publicación 1.3.0](releases/verification-1.3.0.md)
 - [Notas de 1.3.0](releases/v1.3.0.md)
 - [Notas de 1.2.0](releases/v1.2.0.md)
 
