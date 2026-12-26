@@ -51,6 +51,9 @@ func nativeCornerRadius(w, h, r int) int {
 	return max(0, min(r, w/2, h/2))
 }
 func box(g ctx, x, y, w, h, r int, c ink) {
+	rawBox(g, x, y, w, h, nativeStyledRadius(r), c)
+}
+func rawBox(g ctx, x, y, w, h, r int, c ink) {
 	if w < 1 || h < 1 || c.A == 0 {
 		return
 	}
@@ -161,6 +164,16 @@ func (u *ui) buttonLayout(g ctx, id string, x, y, w, h int, data []byte, title s
 			semantic.ClassOp(semantic.Button).Add(g.Ops)
 
 			tone := buttonTone(fill, w, h)
+			if u.brutalistaChrome {
+				tone.radius = 0
+				if fill == active {
+					tone.rest, tone.hover, tone.pressed = coral, blendTheme(coral, fg, 8), blendTheme(coral, bg, 15)
+					tone.fg, tone.primary = accentOn(), true
+				}
+				if fill.A != 0 && tone.borderW == 0 {
+					tone.borderW, tone.border = 1, lineStrong()
+				}
+			}
 			// Invisible hit areas (album tiles, unselected table rows) paint no
 			// rest state. Square ones are artwork tiles and do not get a hover
 			// veil either; rows still highlight under the pointer.
@@ -233,7 +246,7 @@ func (u *ui) artRounded(g ctx, x, y, n int, t song, size, radius int) {
 	if k.id != "" {
 		if im, ok := u.cache[k]; ok && im.Size().X > 0 {
 			area(g, x, y, n, n, func(g ctx) {
-				defer clip.UniformRRect(image.Rectangle{Max: g.Constraints.Max}, px(g, nativeCornerRadius(n, n, radius))).Push(g.Ops).Pop()
+				defer clip.UniformRRect(image.Rectangle{Max: g.Constraints.Max}, px(g, nativeCornerRadius(n, n, nativeStyledRadius(radius)))).Push(g.Ops).Pop()
 				widget.Image{Src: im, Fit: widget.Cover, Position: layout.Center}.Layout(g)
 			})
 			return
@@ -257,9 +270,13 @@ func (u *ui) slider(g ctx, x, y, w int, v *widget.Float, name string, value, tot
 		} else if !v.Dragging() {
 			v.Value = float32(value) / float32(max(1, total))
 		}
-		s := material.Slider(u.th, v)
-		s.Color = coral
-		s.Layout(g)
+		if u.brutalistaChrome {
+			nativeBrutalistaSlider(g, w, 36, v, false, name)
+		} else {
+			s := material.Slider(u.th, v)
+			s.Color = coral
+			s.Layout(g)
+		}
 	})
 }
 func parseInk(s string, fallback ink) ink {

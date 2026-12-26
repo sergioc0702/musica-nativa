@@ -53,7 +53,7 @@ Abre **Ajustes → Temas y fondos → Galería**. Incluye Nocturno, Aurora verde
 - Si quieres un fondo personalizado, introduce una ruta absoluta local a una imagen JPG, PNG o WebP de hasta 8 MiB y 16 millones de píxeles. Previsualiza, guarda y aplica el tema. El fondo almacenado se conserva dentro del perfil.
 - Puedes retirar la imagen o eliminar un tema propio con confirmación.
 
-Aurora escritorio usa degradados estáticos. En 1.2.0 las paletas personalizadas forman parte del tema; no existe todavía un catálogo independiente de escenas, animaciones ni fondos animados. Los colores personalizados distintos de la paleta Aurora exacta utilizan el estilo configurable estándar.
+Aurora escritorio usa degradados estáticos. En la rama de desarrollo de Brutalista se incorpora un diseño nativo independiente de su paleta: Aurora industrial, Grafito / Cal, Impacto, Hielo / Acero, Óxido y Monocromo. Selecciona cualquiera en la galería; aparece **Escena** en el menú o en Inicio. El movimiento es decorativo, no representa el audio real, y se puede desactivar en Ajustes. El sistema no dibuja continuamente la escena en pausa o cuando la ventana está inactiva. Consulta [Brutalista](brutalista.md). La edición publicada 1.2.0 conserva el comportamiento estándar anterior.
 
 ## Letras
 

@@ -16,6 +16,14 @@ const (
 
 var nativeDwmSetAttribute = windows.NewLazySystemDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute")
 
+// Respect Windows' animation preference without polling it during playback.
+func nativeSystemReducedMotion() bool {
+	proc := windows.NewLazySystemDLL("user32.dll").NewProc("SystemParametersInfoW")
+	var enabled uint32
+	ok, _, _ := proc.Call(0x1042, 0, uintptr(unsafe.Pointer(&enabled)), 0)
+	return ok != 0 && enabled == 0
+}
+
 func (c *nativeWindowChrome) view(e app.ViewEvent, theme Theme) {
 	if win, ok := e.(app.Win32ViewEvent); ok {
 		if win.HWND != c.hwnd {

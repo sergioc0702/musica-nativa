@@ -24,15 +24,16 @@ type ScanProgress struct {
 }
 
 type AppState struct {
-	Version       string          `json:"version"`
-	Tracks        []library.Track `json:"tracks"`
-	Folders       []string        `json:"folders"`
-	Playlists     []Playlist      `json:"playlists"`
-	Themes        []Theme         `json:"themes"`
-	OutputDevices []AudioDevice   `json:"outputDevices"`
-	ActiveTheme   string          `json:"activeTheme"`
-	Playback      PlaybackState   `json:"playback"`
-	Scanning      bool            `json:"scanning"`
+	Version            string          `json:"version"`
+	Tracks             []library.Track `json:"tracks"`
+	Folders            []string        `json:"folders"`
+	Playlists          []Playlist      `json:"playlists"`
+	Themes             []Theme         `json:"themes"`
+	OutputDevices      []AudioDevice   `json:"outputDevices"`
+	ActiveTheme        string          `json:"activeTheme"`
+	AnimationsDisabled bool            `json:"animationsDisabled"`
+	Playback           PlaybackState   `json:"playback"`
+	Scanning           bool            `json:"scanning"`
 }
 
 type AudioDevicesChanged struct {
@@ -162,11 +163,12 @@ func (s *LibraryService) AppState() (AppState, error) {
 		return AppState{}, err
 	}
 	activeTheme, _ := s.store.Preference(ctx, "activeTheme", "nocturno")
+	animationsDisabled, _ := s.store.Preference(ctx, "animationsDisabled", "false")
 	s.mu.Lock()
 	scanning := s.scanBusy
 	s.mu.Unlock()
 	return AppState{Version: appVersion, Tracks: tracks, Folders: folders, Playlists: playlists, Themes: themes,
-		OutputDevices: s.player.Devices(), ActiveTheme: activeTheme, Playback: s.player.State(), Scanning: scanning}, nil
+		OutputDevices: s.player.Devices(), ActiveTheme: activeTheme, AnimationsDisabled: animationsDisabled == "true", Playback: s.player.State(), Scanning: scanning}, nil
 }
 
 // addFolders adds music folders and makes sure they get scanned, even when a

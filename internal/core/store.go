@@ -16,6 +16,7 @@ import (
 )
 
 type Theme struct {
+	Design     string `json:"design,omitempty"`
 	ID         string `json:"id"`
 	Name       string `json:"name"`
 	Background string `json:"background"`
@@ -94,7 +95,7 @@ func (s *Store) migrate(ctx context.Context) error {
 			id TEXT PRIMARY KEY, name TEXT NOT NULL, background TEXT NOT NULL, accent TEXT NOT NULL,
 			surface TEXT NOT NULL, text_color TEXT NOT NULL, muted TEXT NOT NULL,
 			background_image TEXT NOT NULL DEFAULT '', built_in INTEGER NOT NULL DEFAULT 0,
-			background_image_id TEXT NOT NULL DEFAULT ''
+			background_image_id TEXT NOT NULL DEFAULT '', design TEXT NOT NULL DEFAULT ''
 		)`,
 		`CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
 		// One row per listen, for the home page's history.
@@ -122,6 +123,10 @@ func (s *Store) migrate(ctx context.Context) error {
 		return err
 	}
 	if _, err := s.ensureColumn(ctx, "themes", "background_image_id", `TEXT NOT NULL DEFAULT ''`); err != nil {
+		return err
+	}
+	// Existing profiles do not specify a design family: leave them standard.
+	if _, err := s.ensureColumn(ctx, "themes", "design", `TEXT NOT NULL DEFAULT ''`); err != nil {
 		return err
 	}
 	// Versions before 1.0.3 did not keep disc numbers. Forgetting the
@@ -219,21 +224,21 @@ func auroraDesktopTheme() Theme {
 }
 
 func builtInThemes() []Theme {
-	return []Theme{
+	return append([]Theme{
 		{ID: "nocturno", Name: "Nocturno", Background: "#121214", Accent: "#ff7a59", Surface: "#1d1d21", Text: "#f4f4f6", Muted: "#a1a1aa", BuiltIn: true},
 		{ID: "aurora", Name: "Aurora verde", Background: "#111413", Accent: "#7fd1a0", Surface: "#1b201d", Text: "#eef3ef", Muted: "#9aa79f", BuiltIn: true},
 		{ID: "cobalto", Name: "Cobalto", Background: "#101218", Accent: "#7aa2ff", Surface: "#1a1d25", Text: "#f0f2f7", Muted: "#9aa1b2", BuiltIn: true},
 		auroraDesktopTheme(),
-	}
+	}, nativeDesignThemes()...)
 }
 
 // saveBuiltInTheme writes an included theme, refreshing the colors stored by
 // earlier versions of the app.
 func (s *Store) saveBuiltInTheme(ctx context.Context, theme Theme) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO themes(id,name,background,accent,surface,text_color,muted,background_image,built_in)
-		VALUES(?,?,?,?,?,?,?,'',1) ON CONFLICT(id) DO UPDATE SET name=excluded.name,background=excluded.background,
-		accent=excluded.accent,surface=excluded.surface,text_color=excluded.text_color,muted=excluded.muted
-		WHERE themes.built_in=1`, theme.ID, theme.Name, theme.Background, theme.Accent, theme.Surface, theme.Text, theme.Muted)
+	_, err := s.db.ExecContext(ctx, `INSERT INTO themes(id,name,background,accent,surface,text_color,muted,background_image,built_in,design)
+		VALUES(?,?,?,?,?,?,?,'',1,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,background=excluded.background,
+		accent=excluded.accent,surface=excluded.surface,text_color=excluded.text_color,muted=excluded.muted,design=excluded.design
+		WHERE themes.built_in=1`, theme.ID, theme.Name, theme.Background, theme.Accent, theme.Surface, theme.Text, theme.Muted, theme.Design)
 	return err
 }
 
@@ -291,11 +296,11 @@ func (s *Store) SaveTheme(ctx context.Context, theme Theme) (Theme, error) {
 			return Theme{}, err
 		}
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO themes(id,name,background,accent,surface,text_color,muted,background_image,background_image_id,built_in)
-		VALUES(?,?,?,?,?,?,?,'',?,0) ON CONFLICT(id) DO UPDATE SET name=excluded.name,background=excluded.background,
+	_, err = tx.ExecContext(ctx, `INSERT INTO themes(id,name,background,accent,surface,text_color,muted,background_image,background_image_id,built_in,design)
+		VALUES(?,?,?,?,?,?,?,'',?,0,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,background=excluded.background,
 		accent=excluded.accent,surface=excluded.surface,text_color=excluded.text_color,muted=excluded.muted,
-		background_image='',background_image_id=excluded.background_image_id`, theme.ID, theme.Name, theme.Background,
-		theme.Accent, theme.Surface, theme.Text, theme.Muted, imageID)
+		background_image='',background_image_id=excluded.background_image_id,design=excluded.design`, theme.ID, theme.Name, theme.Background,
+		theme.Accent, theme.Surface, theme.Text, theme.Muted, imageID, theme.Design)
 	if err != nil {
 		return Theme{}, err
 	}
@@ -341,7 +346,7 @@ func (s *Store) DeleteTheme(ctx context.Context, id string) error {
 }
 
 func (s *Store) Themes(ctx context.Context) ([]Theme, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id,name,background,accent,surface,text_color,muted,background_image_id,built_in FROM themes ORDER BY built_in DESC,name COLLATE NOCASE`)
+	rows, err := s.db.QueryContext(ctx, `SELECT id,name,background,accent,surface,text_color,muted,background_image_id,built_in,design FROM themes ORDER BY built_in DESC,name COLLATE NOCASE`)
 	if err != nil {
 		return nil, err
 	}
@@ -351,7 +356,7 @@ func (s *Store) Themes(ctx context.Context) ([]Theme, error) {
 		var theme Theme
 		var imageID string
 		var builtIn int
-		if err := rows.Scan(&theme.ID, &theme.Name, &theme.Background, &theme.Accent, &theme.Surface, &theme.Text, &theme.Muted, &imageID, &builtIn); err != nil {
+		if err := rows.Scan(&theme.ID, &theme.Name, &theme.Background, &theme.Accent, &theme.Surface, &theme.Text, &theme.Muted, &imageID, &builtIn, &theme.Design); err != nil {
 			return nil, err
 		}
 		theme.BackgroundImage = artworkURL(imageID)

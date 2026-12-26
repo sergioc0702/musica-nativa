@@ -20,6 +20,11 @@ func nativeLibraryGradient(g ctx, r image.Rectangle, a, b ink) {
 	if r.Empty() {
 		return
 	}
+	if nativeActiveDesign == "brutalista" {
+		framedBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, 1, b, lineStrong())
+		box(g, r.Min.X, r.Min.Y, 4, r.Dy(), 0, coral)
+		return
+	}
 	defer clip.UniformRRect(image.Rect(px(g, r.Min.X), px(g, r.Min.Y), px(g, r.Max.X), px(g, r.Max.Y)), px(g, nativeCornerRadius(r.Dx(), r.Dy(), radiusXL))).Push(g.Ops).Pop()
 	paint.LinearGradientOp{Stop1: f32.Pt(float32(px(g, r.Min.X)), float32(px(g, r.Min.Y))), Stop2: f32.Pt(float32(px(g, r.Max.X)), float32(px(g, r.Max.Y))), Color1: a, Color2: b}.Add(g.Ops)
 	paint.PaintOp{}.Add(g.Ops)

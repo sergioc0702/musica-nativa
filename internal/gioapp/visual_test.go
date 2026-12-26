@@ -360,6 +360,32 @@ func TestNativeVisualFixture(t *testing.T) {
 			render("Editar-tema-colores")
 			u.themeUI.editorList.ScrollTo(3)
 			render("Editar-tema-fondo")
+			if os.Getenv("MN_GIO_RENDER_BRUTALISTA") == "1" {
+				u.library.ActiveTheme = core.NativeBrutalistaDefaultID
+				u.refreshNativeThemePalette()
+				u.homeDirty = true
+				u.shell.rightMode = 0
+				u.windowActive = true
+				for _, page := range []string{"Inicio", "Escena", "Canciones", "Álbumes", "Artistas", "Favoritos", "Playlists", "Ajustes", "Temas", "Cola", "Ecualizador"} {
+					u.navigate(page)
+					render("Brutalista-" + page)
+				}
+				u.navigate("Escena")
+				playback.IsPlaying = false
+				render("Brutalista-escena-pausa")
+				playback.IsPlaying = true
+				for _, th := range core.NativeBuiltInThemes() {
+					if nativeUsesBrutalista(th) && th.ID != core.NativeBrutalistaDefaultID {
+						u.library.ActiveTheme = th.ID
+						u.refreshNativeThemePalette()
+						u.navigate("Inicio")
+						render(th.ID)
+					}
+				}
+				u.library.ActiveTheme = auroraDesktopThemeID
+				u.refreshNativeThemePalette()
+				u.windowActive = false
+			}
 			u.library.Tracks = nil
 			u.library.Folders = nil
 			u.byID = map[string]song{}

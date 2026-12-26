@@ -27,8 +27,8 @@ func (u *ui) drawNativeHeader(g ctx, r image.Rectangle, rightVisible bool) {
 		u.caption(g, b.Min.X+8, b.Min.Y, b.Dx()-10, b.Dy(), "Ctrl K", muted)
 	}
 	if u.search.Text() != u.query {
-		if u.page == "Inicio" {
-			u.page = "Canciones"
+		if u.page == "Inicio" || u.page == "Escena" {
+			u.navigate("Canciones")
 		}
 		u.filter()
 	}

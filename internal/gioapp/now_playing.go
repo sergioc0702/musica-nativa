@@ -43,6 +43,9 @@ func nativeNowPlayingFileInfo(t song) string {
 
 func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur song) {
 	n := nativeNowPlayingGeometry(r)
+	if u.brutalistaChrome {
+		n = nativeBrutalistaDetailsGeometry(r)
+	}
 	// A browsing selection is not the active track when the player has
 	// loaded an unrecognized path.
 	if p.Path != "" && cur.Path != p.Path {
@@ -69,13 +72,16 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 	end := n.FileInfo.Max.Y + 12
 	if cur.ID == "" {
 		end = m.Min.Y + titleHeight + 26 + 12
-	} else if info == "" {
+	} else if info == "" && !u.brutalistaChrome {
 		end = m.Max.Y - compact + 12
 	}
 	n.Card.Max.Y = min(n.Card.Max.Y, end)
 	u.drawThemeChrome(g, n.Card, panel, false)
 	h := n.Heading
 	label := "Detalles"
+	if u.brutalistaChrome {
+		label = "Ficha técnica"
+	}
 	if h.Dx() < 226 {
 		label = "Pista"
 	}
@@ -90,7 +96,11 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 
 	a := n.Artwork
 	if cur.ID != "" {
-		u.artRounded(g, a.Min.X, a.Min.Y, a.Dx(), cur, nativeNowPlayingBucket(px(g, a.Dx())), radiusXL)
+		bucket := nativeNowPlayingBucket(px(g, a.Dx()))
+		if u.brutalistaChrome {
+			bucket = nativeBrutalistaCoverBucket(u.page, g.Metric)
+		}
+		u.artRounded(g, a.Min.X, a.Min.Y, a.Dx(), cur, bucket, radiusXL)
 	} else {
 		box(g, a.Min.X, a.Min.Y, a.Dx(), a.Dy(), radiusXL, surfaceRaised())
 		size := min(40, a.Dx()/2)
@@ -100,7 +110,9 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 	if cur.ID != "" {
 		u.nowPlayingGroupLink(g, image.Rect(m.Min.X, m.Min.Y+titleHeight+1, m.Max.X, m.Min.Y+titleHeight+22), cur, false)
 		u.nowPlayingGroupLink(g, image.Rect(m.Min.X, m.Min.Y+titleHeight+23, m.Max.X, m.Max.Y-compact), cur, true)
-		if info != "" {
+		if u.brutalistaChrome {
+			u.brutalistaTrackInfo(g, n.FileInfo, cur, p)
+		} else if info != "" {
 			q := n.FileInfo
 			divider(g, q.Min.X, q.Min.Y-5, q.Dx())
 			u.caption(g, q.Min.X, q.Min.Y, q.Dx(), q.Dy(), info, muted)
@@ -123,7 +135,13 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 		u.caption(g, m.Min.X, m.Min.Y+titleHeight+1, m.Dx(), 25, "Elige música de tu biblioteca", muted)
 	}
 	related := u.nativeRelatedSnapshot(cur)
-	u.drawNativeRelated(g, nativeRelatedGeometry(r, n.Card, related.count), cur, related)
+	bounds := r
+	if u.brutalistaChrome && u.page != "Escena" && r.Max.Y-n.Card.Max.Y >= 150 {
+		footer := image.Rect(r.Min.X, r.Max.Y-72, r.Max.X, r.Max.Y)
+		bounds.Max.Y = footer.Min.Y - 4
+		u.brutalistaMotionFooter(g, footer, p)
+	}
+	u.drawNativeRelated(g, nativeRelatedGeometry(bounds, n.Card, related.count), cur, related)
 }
 
 // Draw once using Gio's actual shaped text height, not a character estimate.

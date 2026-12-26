@@ -228,8 +228,16 @@ func (u *ui) refreshNativeThemePalette() {
 	t := u.activeNativeTheme()
 	bg, panel, fg, muted, coral = nativeThemePalette(t)
 	u.auroraChrome = nativeUsesAurora(t)
+	u.brutalistaChrome = nativeUsesBrutalista(t)
+	nativeActiveDesign = t.Design
+	if !u.brutalistaChrome && u.page == "Escena" {
+		u.page = "Inicio"
+	}
 	u.windowChrome.sync(t)
 	line = blendTheme(panel, fg, 10)
+	if u.brutalistaChrome {
+		line = blendTheme(panel, fg, 21)
+	}
 	active = blendTheme(panel, coral, 30)
 	if u.th != nil {
 		u.th.Palette = material.Palette{Bg: bg, Fg: fg, ContrastBg: coral, ContrastFg: bg}

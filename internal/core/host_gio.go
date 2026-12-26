@@ -57,3 +57,10 @@ func NewLibraryServiceWithLyricsEndpoint(store *Store, player *AudioPlayer, endp
 	s.lrclib = newLRCLIBClient(endpoint)
 	return s
 }
+func (s *LibraryService) NativeSetAnimationsDisabled(disabled bool) error {
+	value := "false"
+	if disabled {
+		value = "true"
+	}
+	return s.store.SetPreference(context.Background(), "animationsDisabled", value)
+}

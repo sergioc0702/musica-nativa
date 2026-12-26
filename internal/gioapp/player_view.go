@@ -4,7 +4,11 @@ package gioapp
 
 import (
 	"fmt"
+	"gioui.org/io/pointer"
+	"gioui.org/io/semantic"
+	"gioui.org/layout"
 	"gioui.org/text"
+	"gioui.org/widget"
 	"gioui.org/widget/material"
 	"image"
 	"math"
@@ -65,7 +69,11 @@ func (u *ui) drawPlayerBar(g ctx, w, y int, p PlaybackState, cur song) {
 		return
 	}
 	c := nativePlayerControlLayout(w, y)
-	u.drawThemeChrome(g, c.Bar, u.playerTint(cur), true)
+	fill := u.playerTint(cur)
+	if u.brutalistaChrome {
+		fill = surfaceRaised()
+	}
+	u.drawThemeChrome(g, c.Bar, fill, true)
 	if p.Path == "" {
 		cur = song{Title: "Nada en reproducción", Artist: "Elige una canción"}
 	}
@@ -106,7 +114,11 @@ func (u *ui) drawPlayerTrack(g ctx, c nativePlayerLayout, p PlaybackState, cur s
 }
 func (u *ui) drawPlayerTransport(g ctx, c nativePlayerLayout, p PlaybackState) {
 	r := c.Transport
-	box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusPill, surfaceSunken())
+	if u.brutalistaChrome {
+		framedBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, 1, bg, lineStrong())
+	} else {
+		box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusPill, surfaceSunken())
+	}
 	mode := u.service.PlayMode()
 	play := icons.PlayFilled
 	if p.IsPlaying {
@@ -167,6 +179,10 @@ func (u *ui) drawPlayerTimeline(g ctx, c nativePlayerLayout, p PlaybackState) {
 		u.seekPending = false
 		u.seek.Value = 0
 		cy := (r.Min.Y + r.Max.Y) / 2
+		if u.brutalistaChrome {
+			nativeBrutalistaDrawTrack(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, true)
+			return
+		}
 		box(g, r.Min.X+6, cy-1, r.Dx()-12, 2, radiusPill, lineStrong())
 		box(g, r.Min.X+4, cy-4, 8, 8, radiusPill, muted)
 		return
@@ -237,8 +253,45 @@ func (u *ui) playerSeek(g ctx, x, y, w int, p PlaybackState) {
 			u.seek.Value = float32(max(0, p.PositionMs)) / float32(max(1, p.DurationMs))
 			u.seek.Value = max(0, min(1, u.seek.Value))
 		}
-		s := material.Slider(u.th, &u.seek)
-		s.Color = coral
-		s.Layout(g)
+		if u.brutalistaChrome {
+			nativeBrutalistaSlider(g, w, 34, &u.seek, true, "Posición de reproducción")
+		} else {
+			s := material.Slider(u.th, &u.seek)
+			s.Color = coral
+			s.Layout(g)
+		}
 	})
+}
+
+// Keep Gio's actual Float input gesture (including seek-on-release); only its
+// presentation changes. The track is bounded to at most 32 rectangles.
+func nativeBrutalistaSlider(g ctx, w, h int, v *widget.Float, segmented bool, label string) {
+	if w < 1 || h < 1 {
+		return
+	}
+	semantic.LabelOp(label).Add(g.Ops)
+	pointer.CursorPointer.Add(g.Ops)
+	v.Layout(g, layout.Horizontal, 0)
+	nativeBrutalistaDrawTrack(g, 0, 0, w, h, v.Value, segmented)
+}
+func nativeBrutalistaDrawTrack(g ctx, x, y, w, h int, value float32, segmented bool) {
+	value = max(0, min(1, value))
+	if segmented {
+		cells, n := nativeBrutalistaSegments(w)
+		at := float32(n) * value
+		for i, r := range cells[:n] {
+			c := lineStrong()
+			if float32(i+1) <= at {
+				c = coral
+			} else if i == int(at) && value > 0 {
+				c = blendTheme(coral, rgb(0x8edaad), 60)
+			}
+			box(g, x+r.Min.X, y+(h-8)/2, r.Dx(), 8, 0, c)
+		}
+		return
+	}
+	box(g, x, y+(h-5)/2, w, 5, 0, lineStrong())
+	box(g, x, y+(h-5)/2, int(float32(w)*value), 5, 0, coral)
+	thumb := min(w-8, max(0, int(float32(w)*value)-4))
+	box(g, x+max(0, thumb), y+(h-12)/2, min(8, w), 12, 0, coral)
 }

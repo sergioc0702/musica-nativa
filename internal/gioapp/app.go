@@ -18,6 +18,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type ui struct {
@@ -92,6 +93,12 @@ type ui struct {
 	groupList                        widget.List
 	themeUI                          nativeThemeUI
 	auroraChrome                     bool
+	brutalistaChrome                 bool
+	windowActive                     bool
+	animationSystemReduced           bool
+	currentQueueIndex                int
+	brutalistaMotionKey              string
+	brutalistaMotionStart            time.Time
 	windowChrome                     nativeWindowChrome
 }
 
@@ -113,7 +120,7 @@ func Run() {
 		w := new(app.Window)
 		w.Option(app.Title("Música Nativa · Gio"), app.Size(1280, 760), app.MinSize(900, 560), app.Maximized.Option())
 		b := &bridge{Window: w, jobs: make(chan command, 64), images: make(chan coverKey, 32), results: make(chan cover, 32), refresh: make(chan bool, 1), states: make(chan AppState, 2), historyUpdates: make(chan ListeningHistory, 1), scanUpdates: make(chan ScanProgress, 1), errors: make(chan error, 4), stop: make(chan struct{}), done: make(chan struct{})}
-		u := &ui{bridge: b, th: material.NewTheme(), page: "Inicio", buttons: map[string]*widget.Clickable{}, cache: map[coverKey]paint.ImageOp{}, pending: map[coverKey]bool{}, bench: make(chan string, 4)}
+		u := &ui{bridge: b, th: material.NewTheme(), page: "Inicio", buttons: map[string]*widget.Clickable{}, cache: map[coverKey]paint.ImageOp{}, pending: map[coverKey]bool{}, bench: make(chan string, 4), animationSystemReduced: nativeSystemReducedMotion(), currentQueueIndex: -1}
 		u.th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(nativeFontFaces()))
 		u.list.Axis = layout.Vertical
 		u.playlistList.Axis = layout.Vertical
@@ -147,6 +154,14 @@ func Run() {
 			switch e := w.Event().(type) {
 			case app.ViewEvent:
 				u.windowChrome.view(e, u.activeNativeTheme())
+			case app.ConfigEvent:
+				active := e.Config.Focused && e.Config.Mode != app.Minimized
+				if active != u.windowActive {
+					u.windowActive = active
+					if active {
+						w.Invalidate()
+					}
+				}
 			case app.DestroyEvent:
 				close(b.stop)
 				<-b.done
@@ -291,6 +306,9 @@ func (u *ui) drain() {
 	}
 }
 func (u *ui) navigate(page string) {
+	if page == "Escena" && !u.brutalistaChrome {
+		page = "Inicio"
+	}
 	u.msg = ""
 	if u.page != page {
 		if u.page == "Lista" && page != "Lista" {
@@ -335,7 +353,7 @@ func (u *ui) navigate(page string) {
 		}
 	case "Cola":
 		u.all = u.queue
-	case "Ajustes", "Playlists", "Letras", "Carpetas", "Ecualizador", "Atajos", "Diagnóstico", "Temas", "Editar tema", "Actualizaciones":
+	case "Ajustes", "Playlists", "Letras", "Carpetas", "Ecualizador", "Atajos", "Diagnóstico", "Temas", "Editar tema", "Actualizaciones", "Escena":
 		u.all = nil
 	case "Lista":
 		u.all = u.playlistRows
@@ -417,6 +435,10 @@ func (u *ui) control(a string, n int) {
 		return
 	}
 	if a == "toggle" && u.library.Tracks != nil && u.playbackState().Path == "" {
+		if u.page == "Escena" {
+			u.nativeHomeHeroAction(PlaybackState{}, u.nativeHomeModel(time.Now()))
+			return
+		}
 		u.play(u.selected)
 		return
 	}
@@ -658,6 +680,8 @@ func (u *ui) probe(line string) {
 		}
 	case "theme-apply":
 		u.applyNativeTheme(v)
+	case "theme-motion":
+		u.setNativeAnimationsDisabled(v == "off")
 	case "theme-delete":
 		u.deleteNativeTheme(v)
 	case "sort":

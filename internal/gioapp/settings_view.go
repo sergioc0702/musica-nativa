@@ -41,6 +41,15 @@ func (u *ui) nativeSettingsSections(p PlaybackState) []nativeSettingSection {
 	add("lyrics", "Letras", "Búsquedas, sincronización y lotes.", "Configurar", icons.Library, false, u.openNativeLyricSettings)
 	heading("Apariencia", "Personaliza el reproductor")
 	add("theme-edit", "Temas y fondos", u.activeNativeTheme().Name+" · Tema actual", "Galería", icons.Palette, false, func() { u.navigate("Temas") })
+	if u.brutalistaChrome {
+		detail, label := "Se detienen al pausar u ocultar la ventana.", "Desactivar"
+		if u.library.AnimationsDisabled {
+			detail, label = "Modo estático: sin movimiento decorativo.", "Activar"
+		} else if u.animationSystemReduced {
+			detail = "Movimiento reducido por las preferencias de Windows."
+		}
+		add("theme-motion", "Animaciones nativas", detail, label, icons.ChartNoAxesColumnIncreasing, !u.library.AnimationsDisabled, func() { u.setNativeAnimationsDisabled(!u.library.AnimationsDisabled) })
+	}
 	heading("Reproducción", "Calidad y modo de salida")
 	eqDetail := "10 bandas · Desactivado"
 	if p.EqualizerOn {

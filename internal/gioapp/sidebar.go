@@ -77,6 +77,10 @@ func (u *ui) drawNativeSidebar(g ctx, r image.Rectangle, windowWidth int) {
 		u.drawNativeNavRow(g, r, y, item, chosen, compact)
 		y += 42
 	}
+	if u.brutalistaChrome && y+38 <= r.Max.Y-56 {
+		u.drawNativeNavRow(g, r, y, nativeNavItem{"Escena", icons.ChartNoAxesColumnIncreasing}, chosen, compact)
+		y += 42
+	}
 	divider(g, r.Min.X+10, r.Max.Y-55, r.Dx()-20)
 	u.drawNativeNavRow(g, r, r.Max.Y-48, nativeNavItem{"Ajustes", icons.Settings}, chosen, compact)
 	// Keep the notice in the sidebar until the offer is resolved. Playback
@@ -110,7 +114,11 @@ func (u *ui) drawNativeNavRow(g ctx, r image.Rectangle, y int, item nativeNavIte
 		clicked = u.buttonLeading(g, item.page, x, y, w, 38, item.icon, item.page, fill, item.page)
 	}
 	if item.page == chosen {
-		box(g, x+2, y+8, 3, 22, radiusPill, coral)
+		marker := coral
+		if u.brutalistaChrome {
+			marker = accentOn()
+		}
+		box(g, x+2, y+8, 3, 22, radiusPill, marker)
 	}
 	if clicked {
 		u.navigate(item.page)

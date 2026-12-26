@@ -59,10 +59,12 @@ func (u *ui) nativePlaybackSnapshot() (PlaybackState, song) {
 	if u.currentPath != p.Path {
 		u.currentPath = p.Path
 		u.currentTrack = song{}
+		u.currentQueueIndex = -1
 		if p.Path != "" {
-			for _, t := range u.queue {
+			for i, t := range u.queue {
 				if t.Path == p.Path {
 					u.currentTrack = t
+					u.currentQueueIndex = i
 					break
 				}
 			}
@@ -88,6 +90,11 @@ func (u *ui) nativePlaybackSnapshot() (PlaybackState, song) {
 }
 
 func (u *ui) drawNativeContent(g ctx, x, cw, bottom int, p PlaybackState, cur song) {
+	if u.brutalistaChrome && u.page == "Escena" {
+		u.libraryHeading(g, x, cw, "Modo escena", "Reproductor de gran formato · señal decorativa", nil)
+		u.drawBrutalistaScene(g, x, 143, cw, bottom-153, p, cur)
+		return
+	}
 	if u.drawNativeLibraryPage(g, x, cw, bottom, p, cur) {
 		return
 	}

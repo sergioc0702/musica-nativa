@@ -172,11 +172,18 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 	_, right := nativeShellGeometry(int(g.Metric.PxToDp(g.Constraints.Max.X)), u.shell.collapsed, u.shell.rightMode)
 	duplicateCover := right > 0 && p.Path != "" && cur.ID != ""
 	sections := []string{"hero", "mix"}
-	if len(m.recent) > 0 {
-		sections = append(sections, "recent")
+	if u.brutalistaChrome && w-16 >= 760 && len(m.recent) > 0 && len(m.top) > 0 {
+		sections = append(sections, "editorial")
+	} else {
+		if len(m.recent) > 0 {
+			sections = append(sections, "recent")
+		}
+		if len(m.top) > 0 {
+			sections = append(sections, "top")
+		}
 	}
-	if len(m.top) > 0 {
-		sections = append(sections, "top")
+	if u.brutalistaChrome {
+		sections = append(sections, "stats")
 	}
 	if len(m.newest) > 0 {
 		sections = append(sections, "new")
@@ -193,9 +200,23 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 			height := 0
 			switch sections[i] {
 			case "hero":
-				height = u.drawNativeHomeFeature(g, ww, p, cur, m, duplicateCover)
+				if u.brutalistaChrome && ww >= 320 {
+					height = u.drawBrutalistaHomeHero(g, ww, p, cur, m)
+				} else {
+					height = u.drawNativeHomeFeature(g, ww, p, cur, m, duplicateCover)
+				}
 			case "mix":
 				height = u.homeMixes(g, ww, m)
+			case "editorial":
+				left := ww * 57 / 100
+				area(g, 0, 0, left, 360, func(g ctx) {
+					height = max(height, u.homeShelf(g, left, "recent", "Escuchado recientemente", m.recent, false, false))
+				})
+				area(g, left+12, 0, ww-left-12, 360, func(g ctx) {
+					height = max(height, u.homeTopRanking(g, ww-left-12, p, m.top))
+				})
+			case "stats":
+				height = u.brutalistaCollectionStats(g, ww, m)
 			case "recent":
 				height = u.homeShelf(g, ww, "recent", "Escuchado recientemente", m.recent, false, false)
 			case "new":
@@ -262,7 +283,7 @@ func (u *ui) drawNativeHomeFeature(g ctx, w int, p PlaybackState, cur song, m *n
 	}
 	return geo.Feature.Dy() + spaceLG
 }
-func (u *ui) homeHero(g ctx, r image.Rectangle, p PlaybackState, cur song, m *nativeHomeOverview, duplicateCover bool) {
+func (u *ui) nativeHomeHeroCopy(p PlaybackState, cur song, m *nativeHomeOverview) (song, string, string, string) {
 	track := cur
 	title, detail, eyebrow := "Vuelve a tu música", "Elige una canción y vuelve a conectar con tu biblioteca.", "TU ESPACIO MUSICAL"
 	if p.Path != "" && cur.ID != "" {
@@ -281,6 +302,19 @@ func (u *ui) homeHero(g ctx, r image.Rectangle, p PlaybackState, cur song, m *na
 	if track.ID == "" && len(m.daily) > 0 {
 		track = m.daily[0]
 	}
+	return track, title, detail, eyebrow
+}
+func (u *ui) nativeHomeHeroAction(p PlaybackState, m *nativeHomeOverview) {
+	if p.Path != "" {
+		u.control("toggle", 0)
+	} else if u.history.Resume != nil {
+		u.send(func(s *LibraryService) error { return s.ResumeListening() })
+	} else if len(m.daily) > 0 {
+		u.playNativeMix(m.daily)
+	}
+}
+func (u *ui) homeHero(g ctx, r image.Rectangle, p PlaybackState, cur song, m *nativeHomeOverview, duplicateCover bool) {
+	track, title, detail, eyebrow := u.nativeHomeHeroCopy(p, cur, m)
 	u.drawThemeHero(g, r, u.nativeLibraryTint(track))
 	c := nativeHomeHeroContentGeometry(r, duplicateCover)
 	if !c.Art.Empty() {
@@ -296,13 +330,7 @@ func (u *ui) homeHero(g ctx, r image.Rectangle, p PlaybackState, cur song, m *na
 		ic = icons.PauseFilled
 	}
 	if u.button(g, "resume", c.Action.Min.X, c.Action.Min.Y, c.Action.Dx(), c.Action.Dy(), ic, label, coral) {
-		if p.Path != "" {
-			u.control("toggle", 0)
-		} else if u.history.Resume != nil {
-			u.send(func(s *LibraryService) error { return s.ResumeListening() })
-		} else if len(m.daily) > 0 {
-			u.playNativeMix(m.daily)
-		}
+		u.nativeHomeHeroAction(p, m)
 	}
 }
 func (u *ui) drawNativeHomeStats(g ctx, r image.Rectangle, m *nativeHomeOverview) {
@@ -341,7 +369,12 @@ func (u *ui) homeMixes(g ctx, w int, m *nativeHomeOverview) int {
 		r := geo.Cards[i]
 		c := nativeHomeMixCardGeometry(r, len(e.tracks) > 0)
 		fill := blendTheme(panel, coral, 8+i*4)
-		box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusLG, fill)
+		if u.brutalistaChrome {
+			framedBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, 1, panel, lineStrong())
+			box(g, r.Min.X, r.Min.Y, 3, r.Dy(), 0, coral)
+		} else {
+			box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusLG, fill)
+		}
 		if !c.Icon.Empty() {
 			box(g, c.Icon.Min.X, c.Icon.Min.Y, c.Icon.Dx(), c.Icon.Dy(), radiusMD, blendTheme(fill, coral, 12))
 			icon(g, c.Icon.Min.X+5, c.Icon.Min.Y+5, 22, e.ic, coral)

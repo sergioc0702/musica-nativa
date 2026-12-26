@@ -1,0 +1,7 @@
+"Scenario","Seconds","CPUOneCore","FPS","PrivateMiB","WorkingSetMiB","PeakPrivateMiB","Page","Theme","Playing","PositionMs","Queue"
+"Aurora-playback-home","5,09","5,52","4,32","118,96","87,1","118,94","Inicio","aurora-desktop","True","8832","12"
+"Brutalista-playback-home","5,07","8,63","16,17","120,79","88,98","120,77","Inicio","brutalista-aurora","True","16682","12"
+"Brutalista-playback-scene","5,07","10,79","24,07","111,06","79,39","111,06","Escena","brutalista-aurora","True","24490","12"
+"Brutalista-scene-motion-off","5,08","4,92","4,53","110,98","79,44","111,06","Escena","brutalista-aurora","True","31306","12"
+"Brutalista-paused-scene","5,07","0,92","0,2","111,06","79,49","111,06","Escena","brutalista-aurora","False","32330","12"
+"Aurora-paused-home","5,07","0,31","0,2","111,25","79,81","111,25","Inicio","aurora-desktop","False","32330","12"

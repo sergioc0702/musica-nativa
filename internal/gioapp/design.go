@@ -13,6 +13,7 @@ import (
 	"gioui.org/widget/material"
 	"image"
 	icons "musica-nativa/internal/lucideicons"
+	"strings"
 )
 
 // Shared visual system for the Gio edition. Sizes are in sp, the rest in dp
@@ -107,7 +108,7 @@ func strokeBox(g ctx, x, y, w, h, r, width int, c ink) {
 	if w <= 0 || h <= 0 || width <= 0 || c.A == 0 {
 		return
 	}
-	r = nativeCornerRadius(w, h, r)
+	r = nativeCornerRadius(w, h, nativeStyledRadius(r))
 	rr := clip.RRect{
 		Rect: image.Rect(px(g, x), px(g, y), px(g, x+w), px(g, y+h)),
 		NW:   px(g, r), NE: px(g, r), SE: px(g, r), SW: px(g, r),
@@ -184,10 +185,19 @@ func (u *ui) text(g ctx, x, y, w, h int, s string, st nativeTextStyle) {
 }
 
 func (u *ui) pageTitle(g ctx, x, y, w, h int, s string) {
+	if u.brutalistaChrome {
+		u.text(g, x, y, w, h, strings.ToUpper(s), nativeTextStyle{Size: typePageTitle + 3, Color: fg, Bold: true})
+		return
+	}
 	u.text(g, x, y, w, h, s, nativeTextStyle{Size: typePageTitle, Color: fg, Bold: true})
 }
 
 func (u *ui) sectionTitle(g ctx, x, y, w, h int, s string) {
+	if u.brutalistaChrome {
+		u.text(g, x, y+1, w, h-3, strings.ToUpper(s), nativeTextStyle{Size: typeTitle + 1, Color: fg, Bold: true})
+		box(g, x, y+h-2, w, 1, 0, lineStrong())
+		return
+	}
 	u.text(g, x, y, w, h, s, nativeTextStyle{Size: typeSection, Color: fg, Bold: true})
 }
 

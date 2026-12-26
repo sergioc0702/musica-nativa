@@ -14,6 +14,11 @@ import (
 // A small native preview of the real palette; no separate renderer or full
 // background texture is kept for inactive themes.
 func (u *ui) drawNativeThemeSample(g ctx, r image.Rectangle, t Theme, backdrop func(image.Rectangle) bool) {
+	// Inactive theme previews use their own family, not the active theme's
+	// corner policy.
+	box := func(g ctx, x, y, w, h, radius int, c ink) {
+		rawBox(g, x, y, w, h, nativeDesignRadius(t.Design, radius), c)
+	}
 	b, s, f, m, a := nativeThemePalette(t)
 	if nativeUsesAurora(t) {
 		nativeDrawAuroraGradient(g, r, radiusMD, true, nativeAuroraBackdrop)
@@ -51,11 +56,22 @@ func (u *ui) drawNativeThemeSample(g ctx, r image.Rectangle, t Theme, backdrop f
 	cardH := r.Max.Y - cardY - 26
 	if nativeUsesAurora(t) {
 		nativeDrawAuroraGradient(g, image.Rect(mainX, cardY, mainX+mainW, cardY+cardH), radiusSM, true, nativeAuroraHero)
+	} else if nativeUsesBrutalista(t) {
+		box(g, mainX, cardY, mainW, cardH, 0, s)
+		box(g, mainX, cardY, mainW*58/100, cardH, 0, a)
 	} else {
 		box(g, mainX, cardY, mainW, cardH, radiusSM, s)
 	}
-	u.text(g, mainX+8, cardY+3, max(1, mainW-16), 26, "Tu música", nativeTextStyle{Size: typeUI, Color: f, Bold: true})
-	box(g, mainX+8, cardY+cardH-14, min(54, mainW-16), 8, radiusXS, a)
+	title, tone, titleW := "Tu música", f, max(1, mainW-16)
+	if nativeUsesBrutalista(t) {
+		title, tone, titleW = "TU MÚSICA", onAccent(a), max(1, mainW*58/100-16)
+	}
+	u.text(g, mainX+8, cardY+3, titleW, 26, title, nativeTextStyle{Size: typeUI, Color: tone, Bold: true})
+	buttonColor := a
+	if nativeUsesBrutalista(t) {
+		buttonColor = onAccent(a)
+	}
+	box(g, mainX+8, cardY+cardH-14, min(54, mainW-16), 8, radiusXS, buttonColor)
 	art := min(cardH-16, mainW/4)
 	if mainW > 160 && art >= 26 {
 		ax := mainX + mainW - art - 8
@@ -119,6 +135,9 @@ func (u *ui) nativeThemeCard(g ctx, x, y, w int, t Theme) {
 	status := "Personalizado"
 	if t.BuiltIn {
 		status = "Incluido"
+	}
+	if nativeUsesBrutalista(t) {
+		status += " · Diseño Brutalista"
 	}
 	if t.BackgroundImage != "" {
 		status += " · Fondo local"
