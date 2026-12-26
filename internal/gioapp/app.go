@@ -95,6 +95,9 @@ type ui struct {
 	themeUI                          nativeThemeUI
 	auroraChrome                     bool
 	brutalistaChrome                 bool
+	terminalChrome                   bool
+	terminalMotion                   nativeTerminalMotion
+	terminalConsole                  nativeTerminalConsole
 	windowActive                     bool
 	animationSystemReduced           bool
 	currentQueueIndex                int
@@ -307,7 +310,7 @@ func (u *ui) drain() {
 	}
 }
 func (u *ui) navigate(page string) {
-	if page == "Escena" && !u.brutalistaChrome {
+	if page == "Escena" && !u.hasNativeScene() {
 		page = "Inicio"
 	}
 	u.msg = ""
@@ -485,7 +488,7 @@ func (u *ui) keys(g layout.Context) {
 		g.Execute(key.FocusCmd{Tag: &u.search})
 	}
 	for {
-		if g.Focused(&u.playlistName) || g.Focused(&u.lyricEditor) || (u.page == "Editar tema" && u.themeUI.focused(g)) {
+		if (u.terminalChrome && u.page == "Escena" && g.Focused(&u.terminalConsole.input)) || g.Focused(&u.playlistName) || g.Focused(&u.lyricEditor) || (u.page == "Editar tema" && u.themeUI.focused(g)) {
 			return
 		}
 		if g.Focused(&u.search) {
@@ -709,7 +712,7 @@ func (u *ui) remember(c cover) {
 	if c.key.size == nativeThemeBackgroundSize && c.key.id != nativeThemeImageID(u.activeNativeTheme().BackgroundImage) {
 		return
 	}
-	limit := map[int]int{96: 64, 256: 32, 320: 1, 640: 1, nativeThemeBackgroundSize: 1, nativeThemePreviewSize: 2}[c.key.size]
+	limit := map[int]int{64: 4, 96: 64, 256: 32, 320: 1, 640: 1, nativeThemeBackgroundSize: 1, nativeThemePreviewSize: 2}[c.key.size]
 	if limit == 0 {
 		return
 	}

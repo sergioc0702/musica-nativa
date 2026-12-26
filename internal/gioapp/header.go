@@ -24,7 +24,11 @@ func (u *ui) drawNativeHeader(g ctx, r image.Rectangle, rightVisible bool) {
 		}
 	} else {
 		framedBox(g, b.Min.X, b.Min.Y, b.Dx(), b.Dy(), radiusSM, 1, surfaceSunken(), line)
-		u.caption(g, b.Min.X+8, b.Min.Y, b.Dx()-10, b.Dy(), "Ctrl K", muted)
+		if u.terminalChrome {
+			u.text(g, b.Min.X+3, b.Min.Y, b.Dx()-6, b.Dy(), "Ctrl K", nativeTextStyle{Size: 11, Color: muted})
+		} else {
+			u.caption(g, b.Min.X+8, b.Min.Y, b.Dx()-10, b.Dy(), "Ctrl K", muted)
+		}
 	}
 	if u.search.Text() != u.query {
 		if u.page == "Inicio" || u.page == "Escena" {
@@ -33,7 +37,11 @@ func (u *ui) drawNativeHeader(g ctx, r image.Rectangle, rightVisible bool) {
 		u.filter()
 	}
 	a := h.Import
-	if u.button(g, "add", a.Min.X, a.Min.Y, a.Dx(), a.Dy(), icons.Plus, "Añadir música", coral) {
+	label := "Añadir música"
+	if u.terminalChrome {
+		label = "Añadir"
+	}
+	if u.button(g, "add", a.Min.X, a.Min.Y, a.Dx(), a.Dy(), icons.Plus, label, coral, "Añadir música") {
 		u.chooseFolder()
 	}
 	t := h.Toggle

@@ -20,7 +20,7 @@ func nativeLibraryGradient(g ctx, r image.Rectangle, a, b ink) {
 	if r.Empty() {
 		return
 	}
-	if nativeActiveDesign == "brutalista" {
+	if nativeActiveDesign == "brutalista" || nativeActiveDesign == "terminal" {
 		framedBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, 1, b, lineStrong())
 		box(g, r.Min.X, r.Min.Y, 4, r.Dy(), 0, coral)
 		return

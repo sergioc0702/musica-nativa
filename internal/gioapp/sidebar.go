@@ -77,7 +77,7 @@ func (u *ui) drawNativeSidebar(g ctx, r image.Rectangle, windowWidth int) {
 		u.drawNativeNavRow(g, r, y, item, chosen, compact)
 		y += 42
 	}
-	if u.brutalistaChrome && y+38 <= r.Max.Y-56 {
+	if u.hasNativeScene() && y+38 <= r.Max.Y-56 {
 		u.drawNativeNavRow(g, r, y, nativeNavItem{"Escena", icons.ChartNoAxesColumnIncreasing}, chosen, compact)
 		y += 42
 	}

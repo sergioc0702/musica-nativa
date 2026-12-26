@@ -17,6 +17,7 @@ import (
 	"image"
 	"image/color"
 	icons "musica-nativa/internal/lucideicons"
+	"unicode/utf8"
 )
 
 type ctx = layout.Context
@@ -121,14 +122,22 @@ func (u *ui) buttonLeading(g ctx, id string, x, y, w, h int, data []byte, title 
 }
 
 func (u *ui) buttonLabel(g ctx, title string, c ink, bold bool) dim {
-	l := material.Label(u.th, unit.Sp(typeUI), title)
+	size := typeUI
+	if u.terminalChrome {
+		// JetBrains Mono is a fixed-width face; reserve a full cell for each rune.
+		// This is constant work with no shaping or allocation on repeated frames.
+		cells := max(1, utf8.RuneCountInString(title))
+		available := float32(g.Constraints.Max.X) / max(0.01, g.Metric.PxPerSp)
+		size = min(typeUI, max(11, int(available/(float32(cells)*0.62))))
+	}
+	l := material.Label(u.th, unit.Sp(size), title)
 	l.Color = c
 	l.MaxLines = 1
 	l.Truncator = "…"
 	if bold {
 		l.Font.Weight = font.Bold
 	}
-	l.Font = u.nativeIdentityFont(l.Font, typeUI, bold)
+	l.Font = u.nativeIdentityFont(l.Font, size, bold)
 	return layout.W.Layout(g, func(g ctx) dim {
 		g.Constraints.Min.Y = 0
 		return l.Layout(g)
@@ -166,7 +175,7 @@ func (u *ui) buttonLayout(g ctx, id string, x, y, w, h int, data []byte, title s
 			semantic.ClassOp(semantic.Button).Add(g.Ops)
 
 			tone := buttonTone(fill, w, h)
-			if u.brutalistaChrome {
+			if u.hasNativeScene() {
 				tone.radius = 0
 				if fill == active {
 					tone.rest, tone.hover, tone.pressed = coral, blendTheme(coral, fg, 8), blendTheme(coral, bg, 15)
@@ -272,7 +281,7 @@ func (u *ui) slider(g ctx, x, y, w int, v *widget.Float, name string, value, tot
 		} else if !v.Dragging() {
 			v.Value = float32(value) / float32(max(1, total))
 		}
-		if u.brutalistaChrome {
+		if u.hasNativeScene() {
 			nativeBrutalistaSlider(g, w, 36, v, false, name)
 		} else {
 			s := material.Slider(u.th, v)

@@ -43,7 +43,7 @@ func (u *ui) nativeSettingsSections(p PlaybackState) []nativeSettingSection {
 	theme := u.activeNativeTheme()
 	add("theme-design", "Tema", nativeDesignName(theme.Design)+" · Diseño de la interfaz", "Cambiar", icons.Disc3, false, func() { u.navigate("Diseños") })
 	add("theme-edit", "Paleta de colores", nativePaletteName(theme)+" · "+nativeDesignName(theme.Design), "Elegir", icons.Palette, false, func() { u.navigate("Temas") })
-	if u.brutalistaChrome {
+	if u.hasNativeScene() {
 		detail, label := "Se detienen al pausar u ocultar la ventana.", "Desactivar"
 		if u.library.AnimationsDisabled {
 			detail, label = "Modo estático: sin movimiento decorativo.", "Activar"

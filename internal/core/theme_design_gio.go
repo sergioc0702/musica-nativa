@@ -21,5 +21,5 @@ func nativeDesignThemes() []Theme {
 		out = append(out, Theme{ID: "brutalista-" + p.id, Design: NativeBrutalistaDesign, Name: "Brutalista · " + p.name,
 			Background: p.bg, Surface: p.surface, Accent: p.accent, Text: p.text, Muted: p.muted, BuiltIn: true})
 	}
-	return out
+	return append(out, nativeTerminalThemes()...)
 }

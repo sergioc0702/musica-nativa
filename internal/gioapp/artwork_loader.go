@@ -44,6 +44,9 @@ func decodeNativeCovers(ctx context.Context, source nativeArtworkSource, keys []
 					c.tint = nativeCoverTint(thumb)
 				}
 				c.img = paint.NewImageOp(thumb)
+				if k.size == nativeTerminalPixelBucket {
+					c.img.Filter = paint.FilterNearest
+				}
 			}
 			if !emit(c) {
 				return false

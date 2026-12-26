@@ -230,17 +230,18 @@ func (u *ui) refreshNativeThemePalette() {
 	bg, panel, fg, muted, coral = nativeThemePalette(t)
 	u.auroraChrome = nativeUsesAurora(t)
 	u.brutalistaChrome = nativeUsesBrutalista(t)
+	u.terminalChrome = nativeUsesTerminal(t)
 	if nativeActiveDesign != t.Design {
 		u.themeUI.list.ScrollTo(0)
 	}
 	nativeActiveDesign = t.Design
 	u.applyNativeIdentity(t.Design)
-	if !u.brutalistaChrome && u.page == "Escena" {
+	if !u.hasNativeScene() && u.page == "Escena" {
 		u.page = "Inicio"
 	}
 	u.windowChrome.sync(t)
 	line = blendTheme(panel, fg, 10)
-	if u.brutalistaChrome {
+	if u.hasNativeScene() {
 		line = blendTheme(panel, fg, 21)
 	}
 	active = blendTheme(panel, coral, 30)

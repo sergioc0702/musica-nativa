@@ -70,7 +70,7 @@ func (u *ui) drawPlayerBar(g ctx, w, y int, p PlaybackState, cur song) {
 	}
 	c := nativePlayerControlLayout(w, y)
 	fill := u.playerTint(cur)
-	if u.brutalistaChrome {
+	if u.hasNativeScene() {
 		fill = surfaceRaised()
 	}
 	u.drawThemeChrome(g, c.Bar, fill, true)
@@ -114,7 +114,7 @@ func (u *ui) drawPlayerTrack(g ctx, c nativePlayerLayout, p PlaybackState, cur s
 }
 func (u *ui) drawPlayerTransport(g ctx, c nativePlayerLayout, p PlaybackState) {
 	r := c.Transport
-	if u.brutalistaChrome {
+	if u.hasNativeScene() {
 		framedBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, 1, bg, lineStrong())
 	} else {
 		box(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), radiusPill, surfaceSunken())
@@ -179,7 +179,7 @@ func (u *ui) drawPlayerTimeline(g ctx, c nativePlayerLayout, p PlaybackState) {
 		u.seekPending = false
 		u.seek.Value = 0
 		cy := (r.Min.Y + r.Max.Y) / 2
-		if u.brutalistaChrome {
+		if u.hasNativeScene() {
 			nativeBrutalistaDrawTrack(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, true)
 			return
 		}
@@ -253,7 +253,7 @@ func (u *ui) playerSeek(g ctx, x, y, w int, p PlaybackState) {
 			u.seek.Value = float32(max(0, p.PositionMs)) / float32(max(1, p.DurationMs))
 			u.seek.Value = max(0, min(1, u.seek.Value))
 		}
-		if u.brutalistaChrome {
+		if u.hasNativeScene() {
 			nativeBrutalistaSlider(g, w, 34, &u.seek, true, "Posición de reproducción")
 		} else {
 			s := material.Slider(u.th, &u.seek)

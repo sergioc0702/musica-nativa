@@ -186,6 +186,10 @@ func (u *ui) text(g ctx, x, y, w, h int, s string, st nativeTextStyle) {
 }
 
 func (u *ui) pageTitle(g ctx, x, y, w, h int, s string) {
+	if u.terminalChrome {
+		u.text(g, x, y, w, h, "> "+s, nativeTextStyle{Size: typePageTitle, Color: coral, Bold: true})
+		return
+	}
 	if u.brutalistaChrome {
 		u.text(g, x, y, w, h, strings.ToUpper(s), nativeTextStyle{Size: typePageTitle + 3, Color: fg, Bold: true})
 		return
@@ -194,6 +198,11 @@ func (u *ui) pageTitle(g ctx, x, y, w, h int, s string) {
 }
 
 func (u *ui) sectionTitle(g ctx, x, y, w, h int, s string) {
+	if u.terminalChrome {
+		u.text(g, x, y, w, h-2, "// "+s, nativeTextStyle{Size: typeTitle, Color: fg, Bold: true})
+		box(g, x, y+h-1, w, 1, 0, lineStrong())
+		return
+	}
 	if u.brutalistaChrome {
 		u.text(g, x, y+1, w, h-3, strings.ToUpper(s), nativeTextStyle{Size: typeTitle + 1, Color: fg, Bold: true})
 		box(g, x, y+h-2, w, 1, 0, lineStrong())

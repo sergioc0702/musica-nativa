@@ -70,7 +70,7 @@ func TestNativeVisualFixture(t *testing.T) {
 				u.library.Tracks = append(u.library.Tracks, s)
 				u.byID[id] = s
 				if i%3 == 0 {
-					for _, size := range []int{96, 256, 320, 640} {
+					for _, size := range []int{64, 96, 256, 320, 640} {
 						im := image.NewNRGBA(image.Rect(0, 0, size, size))
 						for y := 0; y < size; y++ {
 							for x := 0; x < size; x++ {
@@ -83,6 +83,11 @@ func TestNativeVisualFixture(t *testing.T) {
 						}
 						k := coverKey{cover, size}
 						u.cache[k] = paint.NewImageOp(im)
+						if size == 64 {
+							pixel := u.cache[k]
+							pixel.Filter = paint.FilterNearest
+							u.cache[k] = pixel
+						}
 						if size == 96 {
 							u.coverTints[k] = nativeCoverTint(im)
 						}
@@ -360,6 +365,43 @@ func TestNativeVisualFixture(t *testing.T) {
 			render("Editar-tema-colores")
 			u.themeUI.editorList.ScrollTo(3)
 			render("Editar-tema-fondo")
+			if os.Getenv("MN_GIO_RENDER_TERMINAL") == "1" {
+				u.library.ActiveTheme = core.NativeTerminalDefaultID
+				u.refreshNativeThemePalette()
+				u.shell.rightMode = 0
+				u.windowActive = true
+				playback.Path = u.library.Tracks[0].Path
+				playback.IsPlaying = true
+				saved := u.library.Tracks[0]
+				longTitle := saved
+				longTitle.Title = "$UELTA GATITA $UELTA"
+				u.library.Tracks[0] = longTitle
+				u.byID[saved.ID] = longTitle
+				u.homeDirty = true
+				u.queueDirty = true
+				for _, page := range []string{"Inicio", "Escena", "Canciones", "Álbumes", "Artistas", "Favoritos", "Playlists", "Ajustes", "Diseños", "Temas", "Cola", "Ecualizador"} {
+					u.navigate(page)
+					render("Terminal-" + page)
+				}
+				u.navigate("Escena")
+				playback.IsPlaying = false
+				render("Terminal-pausa")
+				for _, th := range core.NativeBuiltInThemes() {
+					if nativeUsesTerminal(th) {
+						u.library.ActiveTheme = th.ID
+						u.refreshNativeThemePalette()
+						u.navigate("Inicio")
+						render(th.ID)
+					}
+				}
+				u.library.Tracks[0] = saved
+				u.byID[saved.ID] = saved
+				u.homeDirty = true
+				u.queueDirty = true
+				u.library.ActiveTheme = auroraDesktopThemeID
+				u.refreshNativeThemePalette()
+				u.windowActive = false
+			}
 			if os.Getenv("MN_GIO_RENDER_BRUTALISTA") == "1" {
 				u.library.ActiveTheme = core.NativeBrutalistaDefaultID
 				u.refreshNativeThemePalette()

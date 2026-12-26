@@ -181,7 +181,7 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 			sections = append(sections, "top")
 		}
 	}
-	if u.brutalistaChrome {
+	if u.hasNativeScene() {
 		sections = append(sections, "stats")
 	}
 	if len(m.newest) > 0 {
@@ -199,7 +199,9 @@ func (u *ui) homeOverview(g ctx, x, y, w, h int, p PlaybackState, cur song) {
 			height := 0
 			switch sections[i] {
 			case "hero":
-				if u.brutalistaChrome && ww >= 320 {
+				if u.terminalChrome && ww >= 320 {
+					height = u.drawTerminalHomeHero(g, ww, p, cur, m)
+				} else if u.brutalistaChrome && ww >= 320 {
 					height = u.drawBrutalistaHomeHero(g, ww, p, cur, m)
 				} else {
 					height = u.drawNativeHomeFeature(g, ww, p, cur, m, duplicateCover)
@@ -368,7 +370,7 @@ func (u *ui) homeMixes(g ctx, w int, m *nativeHomeOverview) int {
 		r := geo.Cards[i]
 		c := nativeHomeMixCardGeometry(r, len(e.tracks) > 0)
 		fill := blendTheme(panel, coral, 8+i*4)
-		if u.brutalistaChrome {
+		if u.hasNativeScene() {
 			framedBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 0, 1, panel, lineStrong())
 			box(g, r.Min.X, r.Min.Y, 3, r.Dy(), 0, coral)
 		} else {

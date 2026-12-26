@@ -11,7 +11,7 @@ import (
 )
 
 func TestNativeFittedTitleAvoidsCroppedSecondLine(t *testing.T) {
-	for _, design := range []string{"", "brutalista"} {
+	for _, design := range []string{"", "brutalista", "terminal"} {
 		u := &ui{th: material.NewTheme()}
 		u.applyNativeIdentity(design)
 		for _, scale := range []float32{1, 1.25, 1.5, 2} {

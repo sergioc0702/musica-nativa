@@ -79,6 +79,9 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 	u.drawThemeChrome(g, n.Card, panel, false)
 	h := n.Heading
 	label := "Detalles"
+	if u.terminalChrome {
+		label = "TRACK INFO"
+	}
 	if u.brutalistaChrome {
 		label = "Ficha técnica"
 	}
