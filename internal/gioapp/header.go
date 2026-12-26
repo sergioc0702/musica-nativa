@@ -44,7 +44,7 @@ func (u *ui) drawNativeHeader(g ctx, r image.Rectangle, rightVisible bool) {
 	}
 	a := h.Import
 	label := "Añadir música"
-	if u.terminalChrome {
+	if u.terminalChrome || u.mixtapeChrome {
 		label = "Añadir"
 	}
 	if u.button(g, "add", a.Min.X, a.Min.Y, a.Dx(), a.Dy(), icons.Plus, label, coral, "Añadir música") {

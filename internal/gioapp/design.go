@@ -146,11 +146,15 @@ type nativeTextStyle struct {
 	LineHeight unit.Sp
 	Truncator  string
 	Top        bool
+	FixedSize  bool // title fitting already measured this font size
 }
 
 func (u *ui) text(g ctx, x, y, w, h int, s string, st nativeTextStyle) {
 	if s == "" || w <= 0 || h <= 0 || st.Size <= 0 || u.th == nil {
 		return
+	}
+	if u.mixtapeChrome && !st.FixedSize && h >= 22 && st.Lines <= 1 && st.Size >= typeCaption && st.Size <= typeBody {
+		st.Size++
 	}
 	if st.Color.A == 0 {
 		st.Color = fg
@@ -187,7 +191,7 @@ func (u *ui) text(g ctx, x, y, w, h int, s string, st nativeTextStyle) {
 
 func (u *ui) pageTitle(g ctx, x, y, w, h int, s string) {
 	if u.mixtapeChrome {
-		u.mixtapeHand(g, image.Rect(x, y, x+w, y+h), s, 42, fg)
+		u.text(g, x, y, w, h, s, nativeTextStyle{Size: 30, Color: fg, Bold: true})
 		return
 	}
 	if u.terminalChrome {
@@ -249,6 +253,9 @@ func (u *ui) inputField(g ctx, x, y, w, h, padX int, e *widget.Editor, hint stri
 	}
 	if textSize <= 0 {
 		textSize = typeBody
+	}
+	if u.mixtapeChrome && h >= 32 && textSize >= typeCaption && textSize <= typeBody {
+		textSize++
 	}
 	focused := g.Focused(e)
 	fill := surfaceRaised()

@@ -164,5 +164,5 @@ var nativeArchivoLicense string
 var nativeMaterialIconLicense string
 
 func nativeIdentityLicenses() string {
-	return nativeMaterialIconLicense + "\n\n" + nativeAntonLicense + "\n\n" + nativeArchivoLicense + "\n\n" + nativeTerminalFontLicense + "\n\n" + nativeBarlowLicense + "\n\n" + nativeReenieLicense
+	return nativeMaterialIconLicense + "\n\n" + nativeAntonLicense + "\n\n" + nativeArchivoLicense + "\n\n" + nativeTerminalFontLicense + "\n\n" + nativeBricolageLicense + "\n\n" + nativeReenieLicense
 }

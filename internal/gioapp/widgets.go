@@ -123,6 +123,9 @@ func (u *ui) buttonLeading(g ctx, id string, x, y, w, h int, data []byte, title 
 
 func (u *ui) buttonLabel(g ctx, title string, c ink, bold bool) dim {
 	size := typeUI
+	if u.mixtapeChrome {
+		size = 15
+	}
 	if u.terminalChrome {
 		// JetBrains Mono is a fixed-width face; reserve a full cell for each rune.
 		// This is constant work with no shaping or allocation on repeated frames.

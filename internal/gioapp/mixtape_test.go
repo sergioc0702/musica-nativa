@@ -84,7 +84,7 @@ func TestMixtapeSixPalettesAndIdentity(t *testing.T) {
 	if len(nativePalettesForDesign(u.library.Themes, core.NativeMixtapeDesign)) != 6 {
 		t.Fatal("six palettes required")
 	}
-	if u.th.Face != "Barlow Condensed, Go" {
+	if u.th.Face != "Bricolage Grotesque, Go" {
 		t.Fatalf("wrong typeface %s", u.th.Face)
 	}
 	for _, g := range nativeMixtapeIdentity.glyphs {

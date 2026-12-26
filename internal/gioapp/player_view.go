@@ -96,8 +96,13 @@ func (u *ui) drawPlayerTrack(g ctx, c nativePlayerLayout, p PlaybackState, cur s
 	if !c.Wide && r.Dx() < 160 {
 		titleSize = typeUI
 	}
-	u.text(g, r.Min.X, center-21, r.Dx(), 26, cur.Title, nativeTextStyle{Size: titleSize, Bold: true})
-	u.caption(g, r.Min.X, center+5, r.Dx(), 22, cur.Artist, muted)
+	if u.mixtapeChrome && !c.Wide {
+		u.drawNativeFittedTitle(g, image.Rect(r.Min.X, center-29, r.Max.X, center+10), cur.Title, 15, fg)
+		u.caption(g, r.Min.X, center+11, r.Dx(), 20, cur.Artist, muted)
+	} else {
+		u.text(g, r.Min.X, center-21, r.Dx(), 26, cur.Title, nativeTextStyle{Size: titleSize, Bold: true})
+		u.caption(g, r.Min.X, center+5, r.Dx(), 22, cur.Artist, muted)
+	}
 	if empty {
 		return
 	}

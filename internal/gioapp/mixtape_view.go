@@ -79,7 +79,7 @@ func (u *ui) mixtapeHand(g ctx, r image.Rectangle, s string, size int, c ink) {
 	}
 	area(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), func(g ctx) {
 		l := material.Label(u.th, unit.Sp(size), s)
-		l.Font.Typeface = font.Typeface("Reenie Beanie, Barlow Condensed, Go")
+		l.Font.Typeface = font.Typeface("Reenie Beanie, Bricolage Grotesque, Go")
 		l.Font.Weight = font.Normal
 		l.Color = c
 		l.MaxLines = 1
@@ -201,7 +201,7 @@ func (u *ui) drawMixtapeHomeHero(g ctx, w int, p PlaybackState, cur song, m *nat
 	rawBox(g, 8+2*(w-16)/3, 0, (w-16)/3, 3, 0, c.paper)
 	u.text(g, 12, 4, q.Deck.Dx(), 22, "STEREO / CASSETTE DECK", nativeTextStyle{Size: 12, Bold: true, Color: c.deckInk})
 	u.mixtapeCassette(g, q.Deck, p)
-	u.mixtapeHand(g, image.Rect(q.Copy.Min.X, 8, q.Copy.Max.X, 40), "En el tocacintas", 30, c.deckInk)
+	u.text(g, q.Copy.Min.X, 8, q.Copy.Dx(), 32, "En el tocacintas", nativeTextStyle{Size: 19, Color: c.deckInk, Bold: true})
 	u.drawNativeFittedTitle(g, q.Title, title, min(43, max(23, q.Title.Dx()/10)), c.deckInk)
 	u.text(g, q.Detail.Min.X, q.Detail.Min.Y, q.Detail.Dx(), q.Detail.Dy(), detail, nativeTextStyle{Size: typeUI, Lines: 2, Color: c.deckInk})
 	if u.button(g, "mixtape:scene", q.Action.Min.X, q.Action.Min.Y, q.Action.Dx(), q.Action.Dy(), icons.Disc3, "Escena", c.paper, "Ver escena") {
@@ -222,7 +222,7 @@ func (u *ui) drawMixtapeScene(g ctx, x, y, w, h int, p PlaybackState, cur song) 
 		title = "Elige una cinta"
 		detail = "Tu biblioteca local"
 	}
-	u.mixtapeHand(g, image.Rect(x, y, x+w, y+43), "Lado A", 44, fg)
+	u.text(g, x, y, w, 43, "Lado A", nativeTextStyle{Size: 30, Bold: true, Color: fg})
 	r := image.Rect(x, y+44, x+w, y+min(h, 510))
 	rawBox(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), 8, c.deck)
 	rawBox(g, r.Min.X+9, r.Min.Y, r.Dx()-18, 3, 1, c.stripe)

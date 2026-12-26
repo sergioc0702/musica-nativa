@@ -11,24 +11,24 @@ import (
 	"sync"
 )
 
-//go:embed identityfonts/BarlowCondensed-Medium.ttf
-var nativeBarlowMedium []byte
+//go:embed identityfonts/BricolageGrotesque-Medium.ttf
+var nativeBricolageMedium []byte
 
-//go:embed identityfonts/BarlowCondensed-Bold.ttf
-var nativeBarlowBold []byte
+//go:embed identityfonts/BricolageGrotesque-Bold.ttf
+var nativeBricolageBold []byte
 
 //go:embed identityfonts/ReenieBeanie-Regular.ttf
 var nativeReenie []byte
 
-//go:embed identityfonts/LICENSE-BarlowCondensed.txt
-var nativeBarlowLicense string
+//go:embed identityfonts/LICENSE-BricolageGrotesque.txt
+var nativeBricolageLicense string
 
 //go:embed identityfonts/LICENSE-ReenieBeanie.txt
 var nativeReenieLicense string
 
 var nativeMixtapeFaces = sync.OnceValue(func() []font.FontFace {
 	var faces []font.FontFace
-	for _, b := range [][]byte{nativeBarlowMedium, nativeBarlowBold, nativeReenie} {
+	for _, b := range [][]byte{nativeBricolageMedium, nativeBricolageBold, nativeReenie} {
 		f, err := opentype.ParseCollection(b)
 		if err != nil {
 			panic(err)
@@ -38,7 +38,7 @@ var nativeMixtapeFaces = sync.OnceValue(func() []font.FontFace {
 	return append(faces, nativeFontFaces()...)
 })
 var nativeMixtapeIdentity = nativeIdentity{
-	body: "Barlow Condensed, Go", display: "Barlow Condensed, Go",
+	body: "Bricolage Grotesque, Go", display: "Bricolage Grotesque, Go",
 	bodyWeight: font.Medium, strongWeight: font.Bold, displayWeight: font.Bold,
 	faces: nativeMixtapeFaces, glyphs: nativeMixtapeGlyphs(),
 }

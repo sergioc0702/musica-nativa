@@ -103,5 +103,6 @@ func (u *ui) drawNativeFittedTitle(g ctx, r image.Rectangle, value string, maxSi
 	r.Max.X -= 2
 	st := u.nativeFitTitle(g, r.Dx(), r.Dy(), value, maxSize)
 	st.Color = color
+	st.FixedSize = true
 	u.text(g, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), value, st)
 }

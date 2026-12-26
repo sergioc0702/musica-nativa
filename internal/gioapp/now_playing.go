@@ -83,7 +83,7 @@ func (u *ui) drawNativeNowPlaying(g ctx, r image.Rectangle, p PlaybackState, cur
 	h := n.Heading
 	label := "Detalles"
 	if u.mixtapeChrome {
-		label = "Ficha de la cinta"
+		label = "Ficha"
 	}
 	if u.terminalChrome {
 		label = "TRACK INFO"
