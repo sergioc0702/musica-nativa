@@ -12,7 +12,7 @@ Ejecuta los scripts desde la raíz del repositorio. Los resultados en `bin/` son
 | `install-native.ps1`, `uninstall-native.ps1` | Instalación y desinstalación por usuario de Gio. Conservan la biblioteca; su opción TestRoot se reserva para pruebas aisladas. |
 | `test-native-install.ps1 -Executable <ruta>` | Prueba instalador, reinstalación, marcador, desinstalación y perfil sintético. |
 | `prepare-native-release.ps1 -Version X.Y.Z` | Genera tres activos de Gio con un manifiesto SHA-256, sin publicar. `-SkipBuild` reutiliza una compilación existente; `-Executable` y `-OutputDirectory` permiten pruebas aisladas. |
-| `set-version.ps1 -Version X.Y.Z` | Actualiza la única fuente de versión: `internal/core/version.go`. |
+| `set-version.ps1 -Version X.Y.Z` | Actualiza la versión de la aplicación en [`internal/contract/version.go`](../internal/contract/version.go). |
 | `verify-release-assets.ps1 -Version X.Y.Z` | Verifica los tres activos nativos y el Cabinet del instalador antes de publicarlos. |
 
 La última versión publicada es **1.3.0**. La publicación de un nuevo número de versión requiere la acción explícita indicada en la [guía de desarrollo](../docs/development.md#publicar-una-nueva-versión-estable). Los scripts locales no publican una release. El flujo oficial se ejecuta en GitHub Actions y utiliza la compilación estándar sin MemoryProbe.
