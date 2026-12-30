@@ -42,26 +42,51 @@ Para evitar que una copia de desarrollo use el perfil de la instalación, config
 # Edición nativa y motor
 go test ./...
 go vet ./...
-go test ./internal/updater -run TestNativeUpdate -count=1
-go test ./internal/core
+go test ./internal/backend/updater -run TestNativeUpdate -count=1
+go test ./internal/backend/...
+go test ./internal/frontend/...
+go test ./internal/domain/...
+go test ./internal/architecture
 
 # Instalación, reinstalación y desinstalación con un perfil de prueba
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-native-install.ps1 -Executable bin/musica-nativa-gio.exe
 ```
 
-La prueba de recursos visuales renderiza un catálogo sintético, sin consultar el usuario ni generar capturas personales:
+## Comprobaciones de concurrencia y capturas
+
+Para detectar accesos simultáneos incompatibles en el núcleo y sus paquetes de datos, usa el detector de carreras de Go.
 
 ```powershell
-$env:MN_GIO_RENDER_DIR = "$env:TEMP\musica-nativa-visual"
-go test -run '^TestNativeVisualFixture$' -count=1 ./internal/gioapp
-Remove-Item Env:MN_GIO_RENDER_DIR
+go test -race -count=1 ./internal/backend/... ./internal/domain/... ./internal/frontend/...
 ```
+
+[La prueba visual](../internal/frontend/window/visual_test.go) dibuja una [biblioteca sintética](../internal/frontend/window/visual_fixture_test.go) a 1600 × 900 y 900 × 560. Usa una fecha fija para Inicio, el visualizador y la hora de la última comprobación de actualizaciones. Las imágenes se guardan en una carpeta temporal nueva en cada ejecución.
+
+```powershell
+$destino = Join-Path $env:TEMP ("musica-nativa-visual-" + [guid]::NewGuid())
+$env:MN_GIO_RENDER_DIR = $destino
+$env:MN_GIO_RENDER_VAPORWAVE = "1"
+$env:MN_GIO_RENDER_MIXTAPE = "1"
+$env:MN_GIO_RENDER_TERMINAL = "1"
+$env:MN_GIO_RENDER_BRUTALISTA = "1"
+try {
+    go test -run '^TestNativeVisualFixture$' -count=1 ./internal/frontend/window
+    Get-ChildItem -LiteralPath $destino -Filter *.png | Measure-Object
+    Write-Output $destino
+} finally {
+    Remove-Item Env:MN_GIO_RENDER_DIR, Env:MN_GIO_RENDER_VAPORWAVE, Env:MN_GIO_RENDER_MIXTAPE, Env:MN_GIO_RENDER_TERMINAL, Env:MN_GIO_RENDER_BRUTALISTA
+}
+```
+
+Con las cinco familias se generan 272 imágenes. Para una prueba breve basta con definir `MN_GIO_RENDER_DIR` y ejecutar el comando `go test` del bloque. Al comparar resultados, ten en cuenta que el renderizado puede variar en unos pocos píxeles incluso con el mismo código.
+
+## Controles multimedia
 
 La prueba real SMTC requiere una sesión interactiva de Windows con audio disponible; utiliza WAV silenciosos:
 
 ```powershell
 $env:MUSICA_NATIVA_SMTC_TEST = '1'
-go test -run '^TestWindowsMediaSessionEndToEnd$' -count=1 -v ./internal/core
+go test -run '^TestWindowsMediaSessionEndToEnd$' -count=1 -v ./internal/backend/playback
 Remove-Item Env:MUSICA_NATIVA_SMTC_TEST
 ```
 
@@ -73,7 +98,7 @@ Para capturas de heap de Go:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-native.ps1 -MemoryProbe -Output "$env:TEMP\musica-nativa-memprobe.exe"
-go test -tags gio_memprobe ./internal/gioapp
+go test -tags gio_memprobe ./internal/frontend/window
 ```
 
 El tag `gio_memprobe` habilita los comandos `memory` y `heap` del probe. Solo una captura de heap explícita puede forzar el recolector; el binario de producción no compila ese perfilador ni modifica el conjunto de trabajo de Windows. Nunca empaquetes este binario como release.
@@ -97,7 +122,7 @@ La creación de archivos locales no publica nada en GitHub.
 
 Esta operación se realiza solo al decidir publicar una nueva versión. No alteres una etiqueta o release publicada para sustituir binarios.
 
-1. Incrementa la versión semántica con `scripts/set-version.ps1 -Version X.Y.Z`. Actualiza la única fuente de versión, `internal/core/version.go`.
+1. Incrementa la versión semántica con `scripts/set-version.ps1 -Version X.Y.Z`. Actualiza la única fuente de versión, `internal/contract/version.go`.
 2. Actualiza notas `docs/releases/vX.Y.Z.md`, guías vigentes y README. Las notas comprenden cambios, límites y ruta de actualización.
 3. Ejecuta pruebas nativas y el instalador aislado. Revisa los cambios y valida `git diff --check`.
 4. Integra la rama en `master` sin reescribir su historial. El workflow se activa con un commit de `master` cuyo mensaje exacto es `Release vX.Y.Z`, **o** mediante una etiqueta `vX.Y.Z` que coincida con la versión del código. Elige un solo mecanismo para evitar dos publicaciones concurrentes.

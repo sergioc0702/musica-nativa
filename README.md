@@ -50,6 +50,10 @@ La versión 1.3.0 incluye las familias Estándar, Brutalista, Terminal, Mixtape 
 
 ## Desarrollar
 
+La aplicación se inicia en [main.go](main.go). El [frontend](internal/frontend/README.md) dibuja la ventana y el [backend](internal/backend/README.md) administra el catálogo y la reproducción. Ambas partes usan el [contrato de la aplicación](internal/contract/README.md). Las reglas compartidas se encuentran en [domain](internal/domain/README.md).
+
+Empieza por [Cómo leer el código](docs/leer-el-codigo.md) para seguir el recorrido de una canción, desde un clic hasta la salida de audio.
+
 Requiere Windows x64, la versión de Go especificada en [go.mod](go.mod) (1.26), GCC MinGW-w64/CGO y PowerShell. No requiere Node.js, un frontend web ni WebView2.
 
 ```powershell

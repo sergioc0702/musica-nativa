@@ -38,7 +38,7 @@ Usa un perfil sintético y una copia idéntica para antes/después. Mantén equi
 Para comprobar el ahorro de asignaciones al cambiar el volumen y otras acciones sin alteración de cola:
 
 ```powershell
-go test -tags gio ./internal/gioapp -run '^$' -bench '^BenchmarkNativeUnchangedQueueAfterCommand$' -benchmem
+go test -tags gio ./internal/frontend/window -run '^$' -bench '^BenchmarkNativeUnchangedQueueAfterCommand$' -benchmem
 ```
 
 Los comandos para la instrumentación opcional, las capturas sintéticas y SMTC están en [desarrollo y pruebas](../development.md).

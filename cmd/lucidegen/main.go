@@ -76,7 +76,7 @@ var catalogue = []glyph{
 func main() {
 	fontPath := flag.String("font", "", "Lucide TTF")
 	pointsPath := flag.String("codepoints", "", "Lucide codepoint JSON")
-	out := flag.String("out", "internal/lucideicons/icons_gen.go", "generated Go source")
+	out := flag.String("out", "internal/frontend/lucideicons/icons_gen.go", "generated Go source")
 	flag.Parse()
 	if err := generate(*fontPath, *pointsPath, *out); err != nil {
 		fmt.Fprintln(os.Stderr, err)

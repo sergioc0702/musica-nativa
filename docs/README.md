@@ -13,6 +13,7 @@ Versión vigente: **1.3.0** (Windows x64). El [release oficial](https://github.c
 
 - [Cómo leer el código paso a paso](leer-el-codigo.md)
 - [Arquitectura del proyecto](architecture.md)
+- [Frontend](../internal/frontend/README.md), [contrato](../internal/contract/README.md), [backend](../internal/backend/README.md) y [dominio](../internal/domain/README.md)
 - [Desarrollo, pruebas, compilación y publicación](development.md)
 - [Referencia de scripts Windows](../scripts/README.md)
 - [Iconografía y regeneración de recursos](native/iconografia.md)
@@ -28,6 +29,8 @@ Versión vigente: **1.3.0** (Windows x64). El [release oficial](https://github.c
 
 ### Registro histórico
 
+[Reorganización y pruebas del 26 de diciembre de 2026](history/reorganizacion-2026-12-26.md)
+
 Las notas y mediciones anteriores no se reescriben como resultados de 1.2.0; describen su candidato, hardware y método originales.
 
 | Versión | Notas |
@@ -42,9 +45,9 @@ Las notas y mediciones anteriores no se reescriben como resultados de 1.2.0; des
 ## Licencias y avisos
 
 - [Gio](performance/gio-LICENSE.txt)
-- [Lucide](../internal/lucideicons/LICENSE), disponible también en el ejecutable Gio con `--icon-license`.
+- [Lucide](../internal/frontend/lucideicons/LICENSE), disponible también en el ejecutable Gio con `--icon-license`.
 - [smtc-suite-go](LICENSE-smtc-suite-go.txt)
 - [malgo/miniaudio](../third_party/malgo/LICENSE)
-- [Archivos de audio de prueba](../internal/core/audio/testdata/audio/NOTICE)
+- [Archivos de audio de prueba](../internal/backend/audio/testdata/audio/NOTICE)
 
 Las licencias de terceros no se modifican al actualizar la documentación.

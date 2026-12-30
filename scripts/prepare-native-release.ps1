@@ -2,8 +2,8 @@ param([Parameter(Mandatory=$true)][string]$Version,[switch]$SkipBuild,[string]$E
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 if($Version -notmatch '^\d+\.\d+\.\d+$'){throw 'Version invalida'}
-$source=Get-Content -LiteralPath (Join-Path $root 'internal/core/version.go') -Raw
-if($source -notmatch ('appVersion\s*=\s*"'+[regex]::Escape($Version)+'"')){throw 'Version no coincide con internal/core/version.go'}
+$source=Get-Content -LiteralPath (Join-Path $root 'internal/contract/version.go') -Raw
+if($source -notmatch ('appVersion\s*=\s*"'+[regex]::Escape($Version)+'"')){throw 'Version no coincide con internal/contract/version.go'}
 if(-not $Executable){$Executable=Join-Path $root 'bin\musica-nativa-gio.exe'}
 $exe=[IO.Path]::GetFullPath($Executable)
 if(-not $SkipBuild){

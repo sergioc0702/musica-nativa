@@ -12,7 +12,7 @@
 
 ## Verification
 - `go test -tags gio ./...`, `go vet -tags gio ./...`, `go test ./...`, `go vet ./...`.
-- Set `MN_GIO_RENDER_DIR`, `MN_GIO_RENDER_TERMINAL=1` and `MN_GIO_RENDER_BRUTALISTA=1`; run `go test -tags gio ./internal/gioapp -run TestNativeVisualFixture -count=1`. Render 1600×900 and 900×560. Includes long title regression, family and palette screenshots. Shared title fitting covers 100/125/150/200% scale; shell layout checks cover 640–1920 logical pixels.
+- Set `MN_GIO_RENDER_DIR`, `MN_GIO_RENDER_TERMINAL=1` and `MN_GIO_RENDER_BRUTALISTA=1`; run `go test -tags gio ./internal/frontend/window -run TestNativeVisualFixture -count=1`. Render 1600×900 and 900×560. Includes long title regression, family and palette screenshots. Shared title fitting covers 100/125/150/200% scale; shell layout checks cover 640–1920 logical pixels.
 - Runtime smoke uses a disposable APPDATA profile and 12 silent synthetic tracks (no real library writes), with sequential samples of previous Terminal and Ficha on the same hardware. See below for measured data; battery life is not inferred from short CPU samples.
 
 ### Comparative runtime sample (2026-12-25)

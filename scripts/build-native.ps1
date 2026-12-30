@@ -18,7 +18,7 @@ try {
     $deps = go list @tags -deps .
     if($LASTEXITCODE -ne 0){throw 'No se pudo verificar el grafo de dependencias'}
     if($deps -match '^github\.com/wailsapp/'){throw 'Dependencia web legacy inesperada'}
-    go run ./cmd/resourcegen -arch amd64 -icon build/windows/icon.ico -info build/windows/info.json -version internal/core/version.go -out $resource
+    go run ./cmd/resourcegen -arch amd64 -icon build/windows/icon.ico -info build/windows/info.json -version internal/contract/version.go -out $resource
     if($LASTEXITCODE -ne 0){throw 'No se pudieron generar los recursos de Windows'}
     if([IO.Path]::IsPathRooted($Output)){ $outputPath = [IO.Path]::GetFullPath($Output) }
     else { $outputPath = [IO.Path]::GetFullPath((Join-Path (Get-Location) $Output)) }
