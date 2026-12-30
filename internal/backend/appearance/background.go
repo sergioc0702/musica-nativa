@@ -1,6 +1,7 @@
 package appearance
 
 import (
+	"context"
 	"encoding/base64"
 	"image"
 	"strings"
@@ -26,6 +27,5 @@ func (s *Appearance) SaveThemeDraft(t themes.Theme, path string) (themes.Theme, 
 		}
 		t.BackgroundImage = "data:image/" + format + ";base64," + base64.StdEncoding.EncodeToString(data)
 	}
-	r, err := s.SaveTheme(t)
-	return r.Theme, err
+	return s.store.SaveTheme(context.Background(), t)
 }

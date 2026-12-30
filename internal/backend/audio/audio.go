@@ -8,6 +8,7 @@ import (
 
 	"github.com/gen2brain/malgo"
 
+	"musica-nativa/internal/backend/audiofile"
 	"musica-nativa/internal/domain/playback"
 )
 
@@ -83,7 +84,7 @@ func (p *AudioPlayer) Play(path string, positionMs int64) error {
 }
 
 func (p *AudioPlayer) playAt(path string, positionMs int64, startPlaying bool) error {
-	stream, format, err := openAudio(path)
+	stream, format, err := audiofile.Open(path)
 	if err != nil {
 		p.mu.Lock()
 		p.lastErr = err.Error()

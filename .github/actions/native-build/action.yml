@@ -1,0 +1,73 @@
+name: Compilar y empaquetar Música Nativa
+description: Prepara y prueba los archivos de Windows sin publicar una versión.
+inputs:
+  release_checks:
+    description: Validar la etiqueta, el parche de malgo y los activos de publicación.
+    default: 'false'
+outputs:
+  version:
+    description: Versión estable definida en internal/contract/version.go.
+    value: ${{ steps.version.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    - uses: msys2/setup-msys2@v2
+      id: msys2
+      with:
+        msystem: UCRT64
+        install: mingw-w64-ucrt-x86_64-gcc
+        path-type: inherit
+
+    - name: Usar MinGW-w64 para CGO
+      shell: pwsh
+      env:
+        MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
+      run: Add-Content -Path $env:GITHUB_PATH -Value "$env:MSYS2_ROOT\ucrt64\bin"
+
+    - name: Leer versión
+      id: version
+      shell: pwsh
+      env:
+        RELEASE_CHECKS: ${{ inputs.release_checks }}
+      run: |
+        $source = 'internal/contract/version.go'
+        $versions = @(Select-String -Path $source -Pattern '^\s*var\s+appVersion\s*=\s*"(\d+\.\d+\.\d+)"')
+        if ($versions.Count -ne 1) { throw "Se esperaba una versión estable en $source." }
+        $version = $versions[0].Matches[0].Groups[1].Value
+        if ($env:RELEASE_CHECKS -eq 'true' -and $env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne "v$version") {
+          throw "La etiqueta $env:GITHUB_REF_NAME no coincide con $source ($version)."
+        }
+        Add-Content -Path $env:GITHUB_OUTPUT -Value "version=$version"
+
+    # El módulo local de malgo queda fuera de go test ./...
+    - name: Test del parche de malgo
+      if: inputs.release_checks == 'true'
+      shell: pwsh
+      working-directory: third_party/malgo
+      run: go test -run TestLogDuringDeviceEnumerationDoesNotDeadlock .
+
+    - name: Compilar y probar Gio
+      shell: powershell
+      run: .\scripts\build-native.ps1
+
+    - name: Probar la instalación y desinstalación aisladas
+      shell: powershell
+      run: .\scripts\test-native-install.ps1 -Executable (Join-Path (Get-Location) 'bin\musica-nativa-gio.exe')
+
+    - name: Preparar el paquete Gio
+      shell: powershell
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+      run: .\scripts\prepare-native-release.ps1 -Version $env:VERSION -SkipBuild
+
+    - name: Verificar los archivos de publicación
+      if: inputs.release_checks == 'true'
+      shell: powershell
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+      run: .\scripts\verify-release-assets.ps1 -Version $env:VERSION

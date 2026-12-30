@@ -2,18 +2,18 @@
 
 ## Origen y decisiones
 - Logotipo original: repositorio del usuario sergioc0702/AUDIO-LABEL-MUSIC, rama main, android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png (blob 682df61d99458216554944c71859ab7b22cc53e6). Copia exacta 192x192, SHA256 34626F7F54E28A788DE60A86679A07A647522202396E2D2E01EC00768891133D.
-- cmd/appicon genera el PNG de 512 px y un ICO multirresolución (16–256 px) desde esa fuente. No se redibuja el logo. Se utiliza en la barra lateral y en el recurso de la aplicación, incluido el HWND real de Gio; los iconos del sistema y los accesos directos usan el recurso del nuevo ejecutable.
+- La barra lateral usa [el original integrado en la aplicación](../../internal/branding/android-launcher.png). Windows, la ventana de Gio y los accesos directos usan el [ICO multirresolución](../../build/windows/icon.ico) de 16 a 256 px. El [generador](../../cmd/appicon/main.go) también escribe una copia de 512 px en `build/appicon.png` para uso local. Git ignora ese PNG y la compilación no lo necesita.
 - La app Android utiliza lucide-react-native 1.69.0. El catálogo de escritorio incluye 48 símbolos equivalentes de lucide-static 1.69.0, con variantes rellenas de play, pause y corazón, convertidos de los contornos tipográficos originales a IconVG vectorial. Los colores de controles siguen los temas; no se añade una dependencia JavaScript ni un motor SVG.
 - La licencia ISC/MIT completa está en internal/frontend/lucideicons/LICENSE y embebida en el ejecutable, consultable con --icon-license.
 
 ## Regeneración
-Descargar el paquete npm fijado lucide-static@1.69.0 en un directorio temporal y extraer package/font/lucide.ttf y package/font/codepoints.json.
-Ejecutar desde la raíz:
+Para regenerar los iconos, extrae `package/font/lucide.ttf` y `package/font/codepoints.json` del paquete `lucide-static@1.69.0` en un directorio temporal. Ejecuta estos comandos desde la raíz con las rutas de los archivos extraídos.
 
     go run ./cmd/lucidegen -font <lucide.ttf> -codepoints <codepoints.json>
     go run ./cmd/appicon
+    go test ./cmd/lucidegen ./internal/frontend/lucideicons
 
-La compilación normal utiliza los recursos ya generados y no requiere npm.
+[lucidegen](../../cmd/lucidegen/main.go) genera los 48 vectores en [icons_gen.go](../../internal/frontend/lucideicons/icons_gen.go) y el índice que recorre la prueba de rasterización en [icons_gen_test.go](../../internal/frontend/lucideicons/icons_gen_test.go). Ambos archivos se versionan juntos. La compilación normal usa los vectores ya generados y prescinde de npm y del índice de pruebas.
 
 ## Verificación del candidato del 25 de diciembre
 - Rasterización de los 48 vectores a partir de IconVG y diferenciación de favorito relleno/contorno comprobadas.

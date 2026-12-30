@@ -9,11 +9,11 @@ type Identity struct {
 	body, display                           font.Typeface
 	bodyWeight, strongWeight, displayWeight font.Weight
 	faces                                   func() []font.FontFace
-	glyphs                                  map[*byte][]byte
+	glyphs                                  Glyphs
 }
 
 // NewIdentity keeps a stable identity with lazy font parsing and semantic glyphs.
-func NewIdentity(body, display font.Typeface, bodyWeight, strongWeight, displayWeight font.Weight, faces func() []font.FontFace, glyphs map[*byte][]byte) Identity {
+func NewIdentity(body, display font.Typeface, bodyWeight, strongWeight, displayWeight font.Weight, faces func() []font.FontFace, glyphs Glyphs) Identity {
 	return Identity{body: body, display: display, bodyWeight: bodyWeight, strongWeight: strongWeight, displayWeight: displayWeight, faces: faces, glyphs: glyphs}
 }
 
@@ -50,8 +50,8 @@ func (i *Identity) Font(f font.Font, bold, display bool) font.Font {
 }
 
 // Glyphs is a snapshot of the semantic mappings used by tests and tools.
-func (i *Identity) Glyphs() map[*byte][]byte {
-	out := make(map[*byte][]byte, len(i.glyphs))
+func (i *Identity) Glyphs() Glyphs {
+	out := make(Glyphs, len(i.glyphs))
 	for k, v := range i.glyphs {
 		out[k] = v
 	}

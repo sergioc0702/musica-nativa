@@ -150,9 +150,12 @@ func TestStoreListsOnlyTracksInsideMusicFolders(t *testing.T) {
 	if err := store.ReplaceFolders(ctx, []string{`c:\music`}); err != nil {
 		t.Fatal(err)
 	}
-	tracks, err := store.Tracks(ctx, "")
+	tracks, folders, err := store.TracksAndFolders(ctx)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if len(folders) != 1 || folders[0] != `c:\music` {
+		t.Fatalf("unexpected library folders: %q", folders)
 	}
 	if got := testkit.TrackIDs(tracks); got != "nested,root" {
 		t.Fatalf("library tracks = %s; want nested,root", got)

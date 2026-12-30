@@ -1,11 +1,9 @@
 package playback
 
 import (
-	"context"
 	"fmt"
 
 	"musica-nativa/internal/backend/queue"
-	"musica-nativa/internal/domain/library"
 )
 
 type PlayMode = queue.Mode
@@ -30,13 +28,6 @@ func (s *Player) AddToQueue(trackID string) error {
 	s.queue.Add(trackID)
 	s.mu.Unlock()
 	return nil
-}
-
-func (s *Player) Queue() ([]library.Track, error) {
-	s.mu.Lock()
-	ids := s.queue.Snapshot()
-	s.mu.Unlock()
-	return s.store.TracksByIDs(context.Background(), ids)
 }
 
 func (s *Player) EditQueue(expected []string, row int, action string) error {

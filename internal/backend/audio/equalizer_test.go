@@ -3,6 +3,7 @@ package audio
 import (
 	"encoding/binary"
 	"math"
+	"slices"
 	"testing"
 )
 
@@ -124,21 +125,9 @@ func TestEqualizerHasTenBandsWithinRange(t *testing.T) {
 	player.SetEqualizer(true, []float64{20, -20, 1, 2, 3, 4, 5, 6, 7, 8})
 
 	want := []float64{12, -12, 1, 2, 3, 4, 5, 6, 7, 8}
-	if got := player.State().Equalizer; !slicesEqual(got, want) {
+	if got := player.State().Equalizer; !slices.Equal(got, want) {
 		t.Fatalf("equalizer = %v; want %v", got, want)
 	}
-}
-
-func slicesEqual(a, b []float64) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
 }
 
 func TestEqualizerBoostLeavesHeadroom(t *testing.T) {

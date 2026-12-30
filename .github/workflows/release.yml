@@ -23,55 +23,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v7
+      - uses: ./.github/actions/native-build
+        id: native
         with:
-          go-version-file: go.mod
-
-      # CGO (miniaudio) needs a MinGW-w64 C compiler.
-      - uses: msys2/setup-msys2@v2
-        id: msys2
-        with:
-          msystem: UCRT64
-          install: mingw-w64-ucrt-x86_64-gcc
-          path-type: inherit
-
-      - name: Usar el compilador de MinGW
-        shell: pwsh
-        run: Add-Content -Path $env:GITHUB_PATH -Value "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin"
-
-      - name: Leer versión
-        shell: powershell
-        run: |
-          $version = (Select-String -Path internal/contract/version.go -Pattern 'appVersion = "([^"]+)"').Matches[0].Groups[1].Value
-          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
-            throw "La etiqueta $env:GITHUB_REF_NAME no coincide con internal/contract/version.go ($version)."
-          }
-          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-
-      # third_party/malgo is its own module, so ./... above does not reach it.
-      - name: Test del parche de malgo
-        working-directory: third_party/malgo
-        run: go test -run TestLogDuringDeviceEnumerationDoesNotDeadlock .
-
-      - name: Compilar y probar Gio (sin WebView2)
-        shell: powershell
-        run: .\scripts\build-native.ps1
-
-      - name: Instalación y desinstalación aisladas de Gio
-        shell: powershell
-        run: .\scripts\test-native-install.ps1 -Executable (Join-Path (Get-Location) 'bin\musica-nativa-gio.exe')
-
-      - name: Preparar y verificar paquete Gio
-        shell: powershell
-        run: |
-          .\scripts\prepare-native-release.ps1 -Version $env:VERSION -SkipBuild
-          .\scripts\verify-release-assets.ps1 -Version $env:VERSION
+          release_checks: 'true'
 
       - name: Guardar los archivos nativos
         uses: actions/upload-artifact@v7
         with:
-          name: musica-nativa-gio-v${{ env.VERSION }}
-          path: bin/native-releases/v${{ env.VERSION }}/
+          name: musica-nativa-gio-v${{ steps.native.outputs.version }}
+          path: bin/native-releases/v${{ steps.native.outputs.version }}/
           if-no-files-found: error
           retention-days: 14
 
@@ -79,6 +40,7 @@ jobs:
         if: github.ref_type == 'tag' || (github.event_name == 'push' && github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'Release v'))
         shell: pwsh
         env:
+          VERSION: ${{ steps.native.outputs.version }}
           GH_TOKEN: ${{ github.token }}
           REQUEST_MESSAGE: ${{ github.event.head_commit.message }}
         run: |

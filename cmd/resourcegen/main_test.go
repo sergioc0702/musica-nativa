@@ -16,7 +16,7 @@ func writeVersionSource(t *testing.T, source string) string {
 }
 
 func TestAppVersionReadsTheVersionTheUpdaterReports(t *testing.T) {
-	path := writeVersionSource(t, "package main\n\n// Bump together with build/config.yml.\nvar appVersion = \"2.3.4\"\n")
+	path := writeVersionSource(t, "package contract\n\nvar appVersion = \"2.3.4\"\n")
 	got, err := appVersion(path)
 	if err != nil || got != "2.3.4" {
 		t.Fatalf("appVersion = %q, %v; want 2.3.4", got, err)

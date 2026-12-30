@@ -16,19 +16,22 @@ func (u *State) Remember(c session.Cover) {
 		return
 	}
 	// A repeated completion must not add a duplicate FIFO slot.
-	if _, exists := u.Cache[c.Key]; exists {
-		u.Cache[c.Key] = c.Image
-		if c.Tint.A != 0 {
-			if u.CoverTints == nil {
-				u.CoverTints = make(map[session.CoverKey]Ink)
-			}
-			u.CoverTints[c.Key] = c.Tint
-		}
-		return
+	if _, exists := u.Cache[c.Key]; !exists {
+		u.reserveCoverSlot(c.Key, limit)
 	}
+	u.Cache[c.Key] = c.Image
+	if c.Tint.A != 0 {
+		if u.CoverTints == nil {
+			u.CoverTints = make(map[session.CoverKey]Ink)
+		}
+		u.CoverTints[c.Key] = c.Tint
+	}
+}
+
+func (u *State) reserveCoverSlot(key session.CoverKey, limit int) {
 	first, count := -1, 0
 	for i, k := range u.fifo {
-		if k.Size == c.Key.Size || ((k.Size == 320 || k.Size == 640) && (c.Key.Size == 320 || c.Key.Size == 640)) {
+		if k.Size == key.Size || ((k.Size == 320 || k.Size == 640) && (key.Size == 320 || key.Size == 640)) {
 			if first < 0 {
 				first = i
 			}
@@ -40,12 +43,5 @@ func (u *State) Remember(c session.Cover) {
 		delete(u.CoverTints, u.fifo[first])
 		u.fifo = append(u.fifo[:first], u.fifo[first+1:]...)
 	}
-	u.fifo = append(u.fifo, c.Key)
-	u.Cache[c.Key] = c.Image
-	if c.Tint.A != 0 {
-		if u.CoverTints == nil {
-			u.CoverTints = make(map[session.CoverKey]Ink)
-		}
-		u.CoverTints[c.Key] = c.Tint
-	}
+	u.fifo = append(u.fifo, key)
 }

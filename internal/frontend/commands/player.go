@@ -14,7 +14,7 @@ func HomeHeroAction(u *ui.State, p ui.PlaybackState, m *collection.Overview) {
 	} else if u.Home.History.Resume != nil {
 		u.Send(func(s ui.Service) error { return s.ResumeListening() })
 	} else if len(m.Daily) > 0 {
-		PlayMix(u, m.Daily)
+		PlayMix(u, m.Daily, false)
 	}
 }
 
@@ -28,9 +28,9 @@ func Play(u *ui.State, i int) {
 		return
 	}
 	rows := u.Rows
-	u.Send(func(s ui.Service) error { return s.PlaySelection(rows, i) })
-	u.LastPath = ""
-	u.QueueDirty = true
+	if ChangeQueue(u, func(s ui.Service) error { return s.PlaySelection(rows, i) }) {
+		u.LastPath = ""
+	}
 }
 
 func Control(u *ui.State, a string, n int) {

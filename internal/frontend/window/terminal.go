@@ -9,7 +9,6 @@ import (
 
 	"musica-nativa/internal/frontend/commands"
 	icons "musica-nativa/internal/frontend/lucideicons"
-	playerview "musica-nativa/internal/frontend/player"
 	"musica-nativa/internal/frontend/scenes"
 	terminalgio "musica-nativa/internal/frontend/themes/terminal"
 	"musica-nativa/internal/frontend/ui"
@@ -23,15 +22,9 @@ func drawTerminalFicha(u *ui.State, g ui.Context, w, h int) ui.PlaybackState {
 	q := terminalgio.ShellGeometry(w, h, u.Shell.RightMode, u.Page == "Escena")
 	ui.Area(g, q.Body.Min.X, q.Body.Min.Y, q.Body.Dx(), q.Body.Dy(), func(g ui.Context) {
 		drawTerminalHeader(u, g, q.Header, !q.Detail.Empty(), w >= 850 && u.Page != "Escena")
-		drawNativeContent(u, g, q.Content.Min.X, q.Content.Dx(), q.Content.Max.Y, p, cur)
-		if !q.Detail.Empty() {
-			playerview.DrawNowPlaying(u, g, q.Detail, p, cur)
-		} else {
-			u.NowPlayingMenuTrack = ""
-		}
+		drawMainPanels(u, g, q.Content, q.Detail, p, cur)
 	})
-	playerview.DrawFloating(u, g, w, q.Player.Min.Y, p, cur)
-	playerview.DrawBar(u, g, w, q.Player.Min.Y, p, cur)
+	drawPlayerLayers(u, g, q.Player, p, cur)
 	return p
 }
 

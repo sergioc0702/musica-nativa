@@ -187,7 +187,7 @@ func TimingExport(u *ui.State, p ui.PlaybackState) {
 		u.Message = "Escribe una ruta absoluta de archivo .lrc"
 		return
 	}
-	sent := nativeLyricEnqueue(u, func(s ui.Service) error {
+	sent := u.Send(func(s ui.Service) error {
 		err := s.ExportLyrics(path, text)
 		publishNativeLyricTool(u, ui.LyricToolResult{Message: "Archivo LRC exportado", Err: err})
 		return nil

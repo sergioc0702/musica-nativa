@@ -115,14 +115,14 @@ func TestNativeThemeImageAndPersistence(t *testing.T) {
 	if err != nil || cleared.BackgroundImage != "" {
 		t.Fatalf("clear %+v %v", cleared, err)
 	}
-	if _, err := s.DeleteTheme(saved.ID); err != nil {
+	if err := s.DeleteTheme(saved.ID); err != nil {
 		t.Fatal(err)
 	}
 	active, err = store.Preference(context.Background(), "activeTheme", "")
 	if err != nil || active != "nocturno" {
 		t.Fatalf("fallback %s %v", active, err)
 	}
-	if _, err := s.DeleteTheme("nocturno"); err == nil {
+	if err := s.DeleteTheme("nocturno"); err == nil {
 		t.Fatal("included theme deleted")
 	}
 }
@@ -188,5 +188,22 @@ func TestNativeThemeBackdropCacheBounded(t *testing.T) {
 	}
 	if _, ok := u.Cache[kb]; !ok {
 		t.Fatal("new active background missing")
+	}
+}
+
+func TestRejectedThemeJobsPreserveState(t *testing.T) {
+	u := &ui.State{Bridge: &session.Bridge{Jobs: make(chan session.Command)}}
+	u.ThemeUI.Init()
+	appearance.Open(u, appearance.NewDraft())
+	appearance.Save(u)
+	if u.ThemeUI.Busy || u.Message == "" || u.Page != "Editar tema" {
+		t.Fatal("rejected save left the editor waiting")
+	}
+	rejected := u.Message
+	u.Library.Themes = []ui.Theme{{ID: "custom"}}
+	u.ThemeUI.DeleteID = "custom"
+	appearance.DeleteTheme(u, "custom")
+	if u.ThemeUI.DeleteID != "custom" || u.Message != rejected {
+		t.Fatal("rejected delete lost its confirmation or reported success")
 	}
 }

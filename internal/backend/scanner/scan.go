@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"musica-nativa/internal/backend/audiofile"
 	"musica-nativa/internal/domain/library"
 )
 
@@ -32,16 +33,6 @@ func PathKey(path string) string {
 		}
 	}
 	return strings.ToLower(filepath.Clean(path))
-}
-
-// Supported reports whether a path uses one of the formats in the first release.
-func Supported(path string) bool {
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".mp3", ".wav", ".flac":
-		return true
-	default:
-		return false
-	}
 }
 
 // ScanRoots collects tracks for callers that need a complete slice.
@@ -105,7 +96,7 @@ func (w *walker) walk(ctx context.Context, root string) error {
 			}
 			return nil
 		}
-		if !entry.IsDir() && Supported(path) {
+		if !entry.IsDir() && audiofile.Supported(path) {
 			if err := w.visit(path); err != nil {
 				w.issues = append(w.issues, fmt.Errorf("%s: %w", path, err))
 			}

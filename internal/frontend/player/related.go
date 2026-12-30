@@ -85,8 +85,7 @@ func DrawRelated(u *ui.State, g ui.Context, l nativeRelatedLayout, cur ui.Song, 
 		r := l.Rows[i]
 		if u.Button(g, "related:track:"+t.ID, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), nil, "", ui.Ink{}, "Reproducir "+t.Title) {
 			id := t.ID
-			u.Send(func(s ui.Service) error { return s.PlayTrack(id) })
-			u.QueueDirty = true
+			commands.ChangeQueue(u, func(s ui.Service) error { return s.PlayTrack(id) })
 		}
 		const art = 36
 		ax, ay := r.Min.X+3, r.Min.Y+(r.Dy()-art)/2

@@ -6,8 +6,6 @@ import (
 	"fmt"
 
 	"musica-nativa/internal/backend/storage"
-	"musica-nativa/internal/contract"
-	"musica-nativa/internal/domain/themes"
 )
 
 // Appearance manages persistent themes and per-design preferences.
@@ -15,35 +13,8 @@ type Appearance struct{ store *storage.Store }
 
 func New(store *storage.Store) *Appearance { return &Appearance{store: store} }
 
-type ThemeSaveResult = contract.ThemeSaveResult
-type ThemeDeleteResult = contract.ThemeDeleteResult
-
-func (s *Appearance) SaveTheme(theme themes.Theme) (ThemeSaveResult, error) {
-	saved, err := s.store.SaveTheme(context.Background(), theme)
-	if err != nil {
-		return ThemeSaveResult{}, err
-	}
-	themes, err := s.store.Themes(context.Background())
-	if err != nil {
-		return ThemeSaveResult{}, err
-	}
-	return ThemeSaveResult{Theme: saved, Themes: themes}, nil
-}
-
-func (s *Appearance) DeleteTheme(themeID string) (ThemeDeleteResult, error) {
-	ctx := context.Background()
-	if err := s.store.DeleteTheme(ctx, themeID); err != nil {
-		return ThemeDeleteResult{}, err
-	}
-	themes, err := s.store.Themes(ctx)
-	if err != nil {
-		return ThemeDeleteResult{}, err
-	}
-	activeTheme, err := s.store.Preference(ctx, "activeTheme", "nocturno")
-	if err != nil {
-		return ThemeDeleteResult{}, err
-	}
-	return ThemeDeleteResult{Themes: themes, ActiveTheme: activeTheme}, nil
+func (s *Appearance) DeleteTheme(themeID string) error {
+	return s.store.DeleteTheme(context.Background(), themeID)
 }
 
 func (s *Appearance) ApplyTheme(themeID string) error {

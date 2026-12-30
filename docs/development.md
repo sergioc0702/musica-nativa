@@ -129,7 +129,7 @@ Esta operación se realiza solo al decidir publicar una nueva versión. No alter
 5. Comprueba el resultado de GitHub Actions y verifica los tres activos del release; descarga y compara los dos hashes de los binarios contra SHA256SUMS-GIO. Confirma que el tag apunta al commit probado.
 6. Prueba el actualizador desde la versión instalada anterior y verifica que se preserva la base de datos, que el binario coincide con el SHA publicado y que el nuevo arranque saludable se confirma.
 
-En los pushes ordinarios de `master` que ejecutan CI, el workflow compila y conserva artefactos durante 14 días, sin crear un release. En commits estrictamente documentales, `[skip ci]` evita repetir una compilación sin cambios de código. El workflow de candidato manual/PR de Gio también genera artefactos sin publicarlos. Los builds de CI se originan en `.github/workflows/release.yml` y `.github/workflows/native-candidate.yml`.
+En los pushes ordinarios de `master` que ejecutan CI, el workflow compila y conserva artefactos durante 14 días, sin crear un release. En commits estrictamente documentales, `[skip ci]` evita repetir una compilación sin cambios de código. El workflow de candidato manual/PR de Gio también genera artefactos sin publicarlos. Los flujos de [publicación](../.github/workflows/release.yml) y [candidato](../.github/workflows/native-candidate.yml) comparten la [acción de compilación de Windows](../.github/actions/native-build/action.yml). La acción prepara el entorno, compila, prueba la instalación y empaqueta. El flujo de publicación activa las verificaciones adicionales de versión, de malgo y de los archivos de distribución.
 
 La [verificación de la publicación 1.2.0](releases/verification-1.2.0.md) sirve como ejemplo del recorrido completo.
 

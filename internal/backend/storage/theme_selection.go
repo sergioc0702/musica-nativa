@@ -6,20 +6,21 @@ import (
 	"errors"
 	"fmt"
 
+	"musica-nativa/internal/domain/themes/family"
 	"musica-nativa/internal/domain/themes/standard"
 )
 
 // Each design remembers its own palette. The active palette remains the single
 // source of truth for the existing app and older profile readers.
 func PaletteKey(design string) string {
-	if design == "" {
+	if design == designfamily.Standard {
 		design = "standard"
 	}
 	return "themePalette:" + design
 }
 
 func DefaultPalette(design string) string {
-	if design == "" {
+	if design == designfamily.Standard {
 		return standard.DefaultID
 	}
 	for _, t := range builtInThemes() {
@@ -31,7 +32,7 @@ func DefaultPalette(design string) string {
 }
 
 func setThemePreference(ctx context.Context, tx *sql.Tx, key, value string) error {
-	_, err := tx.ExecContext(ctx, `INSERT INTO preferences(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, value)
+	_, err := tx.ExecContext(ctx, setPreferenceSQL, key, value)
 	return err
 }
 

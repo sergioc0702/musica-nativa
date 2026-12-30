@@ -5,9 +5,11 @@
 ## Recorrido de una acción
 
 1. Una vista de [library](library/) o el [teclado](window/input.go) llama a [commands.Play](commands/player.go) con la fila elegida.
-2. `Bridge.Send` pone la orden en la cola de [session](session/bridge.go). El trabajador ejecuta `PlaySelection` a través de [contract.Service](../contract/service.go).
+2. [State.Send](ui/commands.go) solicita un lugar en la cola mediante [Bridge.TrySend](session/bridge.go). El trabajador ejecuta `PlaySelection` a través de [contract.Service](../contract/service.go).
 3. El backend avisa de los cambios mediante `contract.Events`. [window/events.go](window/events.go) incorpora los resultados pendientes. Si una lista o letra ya cambió de selección, descarta la respuesta antigua.
 4. [window/frame.go](window/frame.go) consulta la reproducción y elige las vistas para el siguiente cuadro.
+
+Cuando la cola está llena, `State.Send` avisa al usuario y devuelve `false`. La vista debe esperar a que la orden sea aceptada antes de borrar un borrador, cambiar la selección o mostrar una espera. El [panel flotante](player/floating.go) usa `TrySend` directamente para reintentar en el siguiente cuadro. Las [pruebas de letras](integration/lyrics_handlers_test.go) y de [listas y cola](commands/queue_test.go) cubren el rechazo y el reintento.
 
 ## Dónde trabajar
 

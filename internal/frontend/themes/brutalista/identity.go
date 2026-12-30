@@ -2,10 +2,8 @@ package brutalistagio
 
 import (
 	_ "embed"
-	"sync"
 
 	"gioui.org/font"
-	"gioui.org/font/opentype"
 	materialicons "golang.org/x/exp/shiny/materialdesign/icons"
 
 	icons "musica-nativa/internal/frontend/lucideicons"
@@ -24,17 +22,7 @@ var archivoExtraBoldTTF []byte
 
 // Parse only when this identity is selected. Go faces provide the existing
 // fallback for characters that are outside the imported families.
-var nativeBrutalistaFaces = sync.OnceValue(func() []font.FontFace {
-	var faces []font.FontFace
-	for _, data := range [][]byte{archivoSemiBoldTTF, archivoExtraBoldTTF, antonTTF} {
-		parsed, err := opentype.ParseCollection(data)
-		if err != nil {
-			panic(err)
-		}
-		faces = append(faces, parsed...)
-	}
-	return append(faces, standardgio.Faces()...)
-})
+var nativeBrutalistaFaces = visual.LazyFaces(standardgio.Faces, archivoSemiBoldTTF, archivoExtraBoldTTF, antonTTF)
 
 var Identity = visual.NewIdentity("Archivo, Go", "Anton, Archivo, Go", font.SemiBold, font.ExtraBold, font.Normal, nativeBrutalistaFaces, map[*byte][]byte{
 	&icons.ArrowDown[0]:                   materialicons.NavigationArrowDownward,

@@ -124,15 +124,7 @@ func renderVaporwaveBackdrop(key ui.VaporwaveBackdropKey) *image.RGBA {
 	palm := func(x, y, n int) {
 		p := func(a, b int) image.Point { return image.Pt(x+a*n/100, y+b*n/100) }
 		polygon(p(-3, 100), p(-5, 58), p(0, 18), p(5, 18), p(2, 59), p(4, 100))
-		leaves := [6][6]image.Point{
-			{{-8, -5}, {-37, -5}, {-55, 16}, {-33, 7}, {-18, 15}, {2, 20}},
-			{{0, -12}, {-16, -23}, {-28, -18}, {-16, -9}, {-8, 7}, {2, 20}},
-			{{17, -12}, {41, -6}, {58, 12}, {38, 4}, {21, 10}, {2, 20}},
-			{{25, 9}, {43, 24}, {55, 44}, {36, 27}, {19, 23}, {2, 20}},
-			{{-19, 14}, {-42, 29}, {-48, 53}, {-31, 36}, {-12, 25}, {2, 20}},
-			{{10, -16}, {27, -23}, {34, -15}, {19, -8}, {14, 8}, {2, 20}},
-		}
-		for _, l := range leaves {
+		for _, l := range vaporwavePalmLeaves {
 			a := p(2, 20)
 			z.MoveTo(float32(a.X), float32(a.Y))
 			for i := 0; i < 2; i++ {

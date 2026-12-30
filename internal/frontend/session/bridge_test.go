@@ -75,12 +75,14 @@ func TestBridgePassesCommandsAndEventsThroughContract(t *testing.T) {
 		t.Fatal("stale scan state")
 	}
 	failure := errors.New("command failed")
-	b.Send(func(s contract.Service) error {
+	if !b.TrySend(func(s contract.Service) error {
 		if s != service {
 			return errors.New("unexpected session")
 		}
 		return failure
-	})
+	}) {
+		t.Fatal("bridge rejected a command with space in the queue")
+	}
 	if err := receive(t, b.Errors); !errors.Is(err, failure) {
 		t.Fatal(err)
 	}

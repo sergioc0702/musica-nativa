@@ -6,26 +6,32 @@ import (
 	"musica-nativa/internal/frontend/ui"
 )
 
-func LoadPlaylist(u *ui.State, id string) {
-	u.Playlists.Generation++
-	generation := u.Playlists.Generation
-	u.Send(func(s ui.Service) error {
+func LoadPlaylist(u *ui.State, id string) bool {
+	generation := u.Playlists.Generation + 1
+	results, stop := u.Playlists.Results, u.Stop
+	if !u.Send(func(s ui.Service) error {
 		tracks, err := s.GetPlaylistTracks(id)
 		select {
-		case u.Playlists.Results <- ui.PlaylistViewResult{ID: id, Generation: generation, Rows: tracks, Err: err}:
-		case <-u.Stop:
+		case results <- ui.PlaylistViewResult{ID: id, Generation: generation, Rows: tracks, Err: err}:
+		case <-stop:
 		}
 		return nil
-	})
+	}) {
+		return false
+	}
+	u.Playlists.Generation = generation
+	return true
 }
 
 func OpenPlaylist(u *ui.State, id string) {
+	if !LoadPlaylist(u, id) {
+		return
+	}
 	u.LibrarySortExplicit = false
 	u.Playlists.ID = id
 	u.Playlists.Rows = nil
 	u.Playlists.ConfirmDelete = false
 	u.Navigate("Lista")
-	LoadPlaylist(u, id)
 }
 
 func RemoveSelectedFromPlaylist(u *ui.State) {

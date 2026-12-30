@@ -8,6 +8,7 @@ import (
 
 	"musica-nativa/internal/backend/scanner"
 	"musica-nativa/internal/domain/artwork"
+	"musica-nativa/internal/domain/collection"
 	"musica-nativa/internal/domain/library"
 )
 
@@ -105,55 +106,38 @@ func (s *Store) queryTracks(ctx context.Context, query string, args ...any) ([]l
 	return result, rows.Err()
 }
 
-// Tracks lists the library: the tracks inside the music folders, optionally
-// filtered by a search over title, artist and album.
+// Tracks filters the visible catalog by title, artist or album.
 func (s *Store) Tracks(ctx context.Context, query string) ([]library.Track, error) {
-	folders, err := s.Folders(ctx)
+	tracks, _, err := s.TracksAndFolders(ctx)
 	if err != nil {
 		return nil, err
+	}
+	return collection.Rows(tracks, query, collection.OriginalOrder, false), nil
+}
+
+// TracksAndFolders returns the tracks and the exact folder list used to filter them.
+func (s *Store) TracksAndFolders(ctx context.Context) ([]library.Track, []string, error) {
+	folders, err := s.Folders(ctx)
+	if err != nil {
+		return nil, nil, err
 	}
 	all, err := s.queryTracks(ctx, `SELECT `+trackColumns+` FROM tracks ORDER BY title COLLATE NOCASE`)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	roots := folderKeys(folders)
-	needle := strings.ToLower(strings.TrimSpace(query))
 	result := make([]library.Track, 0, len(all))
 	for _, track := range all {
-		if !insideAnyFolder(track.Path, roots) {
-			continue
+		if insideAnyFolder(track.Path, roots) {
+			result = append(result, track)
 		}
-		if needle != "" && !strings.Contains(strings.ToLower(track.Title+" "+track.Artist+" "+track.Album), needle) {
-			continue
-		}
-		result = append(result, track)
 	}
-	return result, nil
+	return result, folders, nil
 }
 
 // Track returns one catalog entry, inside the library or not, or sql.ErrNoRows.
 func (s *Store) Track(ctx context.Context, id string) (library.Track, error) {
 	return scanTrack(s.db.QueryRowContext(ctx, `SELECT `+trackColumns+` FROM tracks WHERE id=?`, id))
-}
-
-// TracksByIDs returns the catalog entries for ids, in the same order, skipping
-// unknown ids.
-func (s *Store) TracksByIDs(ctx context.Context, ids []string) ([]library.Track, error) {
-	all, err := s.queryTracks(ctx, `SELECT `+trackColumns+` FROM tracks`)
-	if err != nil {
-		return nil, err
-	}
-	byID := make(map[string]library.Track, len(all))
-	for _, track := range all {
-		byID[track.ID] = track
-	}
-	result := make([]library.Track, 0, len(ids))
-	for _, id := range ids {
-		if track, ok := byID[id]; ok {
-			result = append(result, track)
-		}
-	}
-	return result, nil
 }
 
 // KnownTracks returns every catalog entry keyed by scanner.PathKey, so a scan

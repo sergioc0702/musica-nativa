@@ -6,6 +6,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"musica-nativa/internal/domain/themes/family"
 	"musica-nativa/internal/frontend/platform"
 	"musica-nativa/internal/frontend/session"
 )
@@ -23,7 +24,7 @@ func New(b *session.Bridge) *State {
 		AnimationSystemReduced: platform.SystemReducedMotion(),
 		CurrentQueueIndex:      -1,
 	}
-	u.ApplyIdentity("")
+	u.ApplyIdentity(designfamily.Standard)
 	u.List.Axis = layout.Vertical
 	u.Playlists.List.Axis = layout.Vertical
 	u.SettingsList.Axis = layout.Vertical

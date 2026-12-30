@@ -2,6 +2,7 @@ package window
 
 import (
 	"fmt"
+	"image"
 
 	"gioui.org/op/paint"
 
@@ -45,15 +46,25 @@ func draw(u *ui.State, g ui.Context) ui.PlaybackState {
 	p, cur := nativePlaybackSnapshot(u)
 	drawNativeSidebar(u, g, chrome.Sidebar, W)
 	drawNativeHeader(u, g, chrome.Header, chrome.RightWidth > 0)
-	drawNativeContent(u, g, chrome.Content.Min.X, chrome.Content.Dx(), chrome.Player.Min.Y, p, cur)
-	if !chrome.NowPlaying.Empty() {
-		playerview.DrawNowPlaying(u, g, chrome.NowPlaying, p, cur)
-	} else {
-		u.NowPlayingMenuTrack = ""
-	}
-	playerview.DrawFloating(u, g, W, chrome.Player.Min.Y, p, cur)
-	playerview.DrawBar(u, g, W, chrome.Player.Min.Y, p, cur)
+	drawMainPanels(u, g, chrome.Content, chrome.NowPlaying, p, cur)
+	drawPlayerLayers(u, g, chrome.Player, p, cur)
 	return p
+}
+
+// Content and details share the theme's clipping region. Floating panels and
+// the bottom bar are drawn later in window coordinates.
+func drawMainPanels(u *ui.State, g ui.Context, content, detail image.Rectangle, p ui.PlaybackState, cur ui.Song) {
+	drawNativeContent(u, g, content.Min.X, content.Dx(), content.Max.Y, p, cur)
+	if detail.Empty() {
+		u.NowPlayingMenuTrack = ""
+		return
+	}
+	playerview.DrawNowPlaying(u, g, detail, p, cur)
+}
+
+func drawPlayerLayers(u *ui.State, g ui.Context, player image.Rectangle, p ui.PlaybackState, cur ui.Song) {
+	playerview.DrawFloating(u, g, player.Dx(), player.Min.Y, p, cur)
+	playerview.DrawBar(u, g, player.Dx(), player.Min.Y, p, cur)
 }
 
 // Refresh only when queue/current-track state changes; components use the same snapshot.

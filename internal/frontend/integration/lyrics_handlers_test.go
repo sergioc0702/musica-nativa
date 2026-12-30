@@ -127,3 +127,51 @@ func TestNativeLyricsPreferenceHandlersExplicitOnly(t *testing.T) {
 		t.Fatal("explicit fake lookup failed")
 	}
 }
+
+func TestLyricsQueueFullPreservesDraftAndAllowsRetry(t *testing.T) {
+	svc, song := lyricsTestService(t, onlineSong("unused"))
+	u := nativeLyricsTestUI(svc, song)
+	u.Lyrics.TrackID = "previous"
+	u.Lyrics.Generation = 7
+	u.Lyrics.Editing = true
+	u.Lyrics.Editor.SetText("Borrador")
+	for len(u.Jobs) < cap(u.Jobs) {
+		u.Jobs <- func(ui.Service) error { return nil }
+	}
+
+	lyricsview.OpenLyrics(u, song.ID)
+	window.Drain(u)
+	if u.Message == "" || !u.Lyrics.Loaded || u.Lyrics.TrackID != "previous" || u.Lyrics.Generation != 7 ||
+		!u.Lyrics.Editing || u.Lyrics.Editor.Text() != "Borrador" {
+		t.Fatalf("rejected request changed the editor: track=%q loaded=%v generation=%d message=%q", u.Lyrics.TrackID, u.Lyrics.Loaded, u.Lyrics.Generation, u.Message)
+	}
+	for len(u.Jobs) > 0 {
+		runNativeLyricJob(t, u, svc)
+	}
+	lyricsview.OpenLyrics(u, song.ID)
+	if u.Lyrics.Loaded || u.Lyrics.Generation != 8 || len(u.Jobs) != 1 {
+		t.Fatal("expected one pending lyric request after retry")
+	}
+	runNativeLyricJob(t, u, svc)
+	if !u.Lyrics.Loaded || u.Lyrics.TrackID != song.ID || u.Lyrics.Editing || u.Message != "" {
+		t.Fatalf("retry did not complete for the new track: %q", u.Message)
+	}
+}
+
+func TestFullQueueDoesNotOpenLyricsPreferencesOrInvalidatePendingResults(t *testing.T) {
+	u := nativeLyricsTestUI(nil, ui.Song{ID: "song"})
+	u.Jobs = make(chan session.Command)
+	u.Page = "Ajustes"
+	lyricsview.OpenSettings(u)
+	if u.Page != "Ajustes" || u.Lyrics.Tools.Busy || u.Lyrics.Tools.Settings {
+		t.Fatal("preferences left in loading state without a job")
+	}
+	u.Page = "Letras"
+	u.Lyrics.Generation = 3
+	u.Lyrics.Editor.SetText("Letra pendiente")
+	lyricsview.SearchLyrics(u)
+	lyricsview.SaveLyrics(u)
+	if !u.Lyrics.Loaded || u.Lyrics.Tools.Searching || u.Lyrics.Generation != 3 {
+		t.Fatal("rejected lyric operation invalidated the current result")
+	}
+}

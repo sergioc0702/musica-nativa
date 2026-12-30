@@ -53,8 +53,7 @@ func sendThemeJob(u *ui.State, kind string, task func(ui.Service) ui.ThemeResult
 	}
 	gen := x.Generation
 	results, stop := x.Results, u.Stop
-	select {
-	case u.Jobs <- func(s ui.Service) error {
+	x.Busy = u.Send(func(s ui.Service) error {
 		r := task(s)
 		r.Generation, r.Kind = gen, kind
 		select {
@@ -65,11 +64,7 @@ func sendThemeJob(u *ui.State, kind string, task func(ui.Service) ui.ThemeResult
 			u.Reload()
 		}
 		return nil
-	}:
-		x.Busy = true
-	default:
-		u.Message = "Espera un momento"
-	}
+	})
 }
 
 func PreviewThemeImage(u *ui.State) {
@@ -138,17 +133,19 @@ func DeleteTheme(u *ui.State, id string) {
 			u.Message = "Pulsa Confirmar para eliminar " + t.Name + "."
 			return
 		}
-		u.ThemeUI.DeleteID = ""
-		commands.ChangeLibrary(u, func(s ui.Service) error { _, err := s.DeleteTheme(id); return err })
-		u.Message = "Eliminando tema..."
+		if commands.ChangeLibrary(u, func(s ui.Service) error { return s.DeleteTheme(id) }) {
+			u.ThemeUI.DeleteID = ""
+			u.Message = "Eliminando tema..."
+		}
 		return
 	}
 }
 
 func ApplyTheme(u *ui.State, id string) {
-	u.ThemeUI.DeleteID = ""
-	commands.ChangeLibrary(u, func(s ui.Service) error { return s.ApplyTheme(id) })
-	u.Message = "Aplicando paleta..."
+	if commands.ChangeLibrary(u, func(s ui.Service) error { return s.ApplyTheme(id) }) {
+		u.ThemeUI.DeleteID = ""
+		u.Message = "Aplicando paleta..."
+	}
 }
 
 func ThemeByID(u *ui.State, id string) (ui.Theme, bool) {

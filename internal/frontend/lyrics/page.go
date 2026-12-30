@@ -16,8 +16,32 @@ import (
 	"musica-nativa/internal/frontend/ui"
 )
 
+// requestLyrics keeps the current result valid when the queue rejects a job.
+// Only the UI thread advances the generation or changes the editor.
+func requestLyrics(u *ui.State, id string, saved bool, request func(ui.Service) (ui.Lyrics, error)) bool {
+	generation := u.Lyrics.Generation + 1
+	results, stop := u.Lyrics.Results, u.Stop
+	if !u.Send(func(s ui.Service) error {
+		l, err := request(s)
+		select {
+		case results <- ui.LyricResult{ID: id, Generation: generation, Lyrics: l, Err: err, Saved: saved}:
+		case <-stop:
+		}
+		return nil
+	}) {
+		return false
+	}
+	u.Lyrics.Generation = generation
+	return true
+}
+
 func OpenLyrics(u *ui.State, id string) {
 	if u.Lyrics.TrackID == id && u.Page == "Letras" && !u.Lyrics.Tools.Settings && (u.Lyrics.Timing.Open || u.Lyrics.Editing) {
+		return
+	}
+	if !requestLyrics(u, id, false, func(s ui.Service) (ui.Lyrics, error) {
+		return s.LocalLyrics(id)
+	}) {
 		return
 	}
 	u.Lyrics.Tools.Settings = false
@@ -26,43 +50,25 @@ func OpenLyrics(u *ui.State, id string) {
 		u.Lyrics.Timing.Open = false
 		u.Lyrics.Timing.Saving = false
 	}
-
 	u.Lyrics.TrackID = id
-	u.Lyrics.Generation++
-	generation := u.Lyrics.Generation
 	u.Lyrics.Data = ui.Lyrics{}
 	u.Lyrics.Editor.SetText("")
 	u.Lyrics.Editing = false
 	u.Lyrics.Loaded = false
 	u.Lyrics.Active = -1
 	u.Navigate("Letras")
-	u.Send(func(s ui.Service) error {
-		l, err := s.LocalLyrics(id)
-		select {
-		case u.Lyrics.Results <- ui.LyricResult{ID: id, Generation: generation, Lyrics: l, Err: err, Saved: false}:
-		case <-u.Stop:
-		}
-		return nil
-	})
 }
 
 func SaveLyrics(u *ui.State) {
 	id, text := u.Lyrics.TrackID, u.Lyrics.Editor.Text()
 	if id == "" || strings.TrimSpace(text) == "" {
 		u.Message = "Escribe o pega una letra para guardar"
+		u.Lyrics.Timing.Saving = false
 		return
 	}
-	u.Lyrics.Generation++
-	generation := u.Lyrics.Generation
-	sent := nativeLyricEnqueue(u, func(s ui.Service) error {
-		l, err := s.SaveLyrics(id, text)
-		select {
-		case u.Lyrics.Results <- ui.LyricResult{ID: id, Generation: generation, Lyrics: l, Err: err, Saved: true}:
-		case <-u.Stop:
-		}
-		return nil
-	})
-	if !sent {
+	if !requestLyrics(u, id, true, func(s ui.Service) (ui.Lyrics, error) {
+		return s.SaveLyrics(id, text)
+	}) {
 		u.Lyrics.Timing.Saving = false
 	}
 }
@@ -85,6 +91,9 @@ func LyricsPanel(u *ui.State, g ui.Context, x, y, w, h int, p ui.PlaybackState) 
 		for _, track := range u.Library.Tracks {
 			if track.Path == p.Path {
 				OpenLyrics(u, track.ID)
+				if u.Lyrics.TrackID != track.ID {
+					u.PlaybackEmpty(g, x, y, w, "Letras", u.Message, icons.Hourglass)
+				}
 				return
 			}
 		}

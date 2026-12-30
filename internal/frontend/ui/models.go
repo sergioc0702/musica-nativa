@@ -18,7 +18,6 @@ type (
 	LyricsBatchProgress = contract.LyricsBatchProgress
 	PlaybackState       = playback.State
 	AudioDevice         = playback.Device
-	PlayMode            = playback.Mode
 	ListeningHistory    = library.ListeningHistory
 	TrackPlays          = library.TrackPlays
 	Playlist            = library.Playlist
@@ -26,16 +25,13 @@ type (
 	Theme               = themes.Theme
 	Lyrics              = lyrics.Document
 	LyricLine           = lyrics.Line
-	LyricWord           = lyrics.Word
 )
 
 const (
-	RepeatOff                 = playback.RepeatOff
-	RepeatAll                 = playback.RepeatAll
-	RepeatOne                 = playback.RepeatOne
-	MaxArtworkThumbnailPixels = artwork.MaxThumbnailPixels
-	artworkPathPrefix         = artwork.PathPrefix
-	AuroraDesktopThemeID      = standard.DefaultID
+	RepeatOff            = playback.RepeatOff
+	RepeatOne            = playback.RepeatOne
+	artworkPathPrefix    = artwork.PathPrefix
+	AuroraDesktopThemeID = standard.DefaultID
 )
 
 var AppVersion = contract.Version()

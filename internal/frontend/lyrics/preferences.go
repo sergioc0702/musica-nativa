@@ -9,7 +9,6 @@ import (
 
 	geom "musica-nativa/internal/frontend/geometry"
 	icons "musica-nativa/internal/frontend/lucideicons"
-	"musica-nativa/internal/frontend/session"
 	"musica-nativa/internal/frontend/ui"
 )
 
@@ -20,24 +19,17 @@ func publishNativeLyricTool(u *ui.State, r ui.LyricToolResult) {
 	}
 }
 
-func nativeLyricEnqueue(u *ui.State, job session.Command) bool {
-	select {
-	case u.Jobs <- job:
-		return true
-	default:
-		u.Message = "Espera un momento"
-		return false
-	}
-}
-
 func OpenSettings(u *ui.State) {
+	ChangeLyricPreferences(u, "read")
+	if !u.Lyrics.Tools.Busy {
+		return
+	}
 	if !u.Lyrics.Tools.Settings || u.Page != "Letras" {
 		u.Lyrics.Tools.Back = u.Page
 		u.Lyrics.Tools.Settings = true
 		u.Lyrics.Tools.Loaded = false
 	}
 	u.Navigate("Letras")
-	ChangeLyricPreferences(u, "read")
 }
 
 func ChangeLyricPreferences(u *ui.State, action string) {
@@ -45,7 +37,7 @@ func ChangeLyricPreferences(u *ui.State, action string) {
 	if t.Busy {
 		return
 	}
-	t.Busy = nativeLyricEnqueue(u, func(s ui.Service) error {
+	t.Busy = u.Send(func(s ui.Service) error {
 		r := ui.LyricToolResult{Preferences: true}
 		switch action {
 		case "toggle":
@@ -69,21 +61,11 @@ func SearchLyrics(u *ui.State) {
 	if id == "" {
 		return
 	}
-	u.Lyrics.Generation++
-	gen := u.Lyrics.Generation
-	sent := nativeLyricEnqueue(u, func(s ui.Service) error {
-		var l ui.Lyrics
-		var e error
+	sent := requestLyrics(u, id, false, func(s ui.Service) (ui.Lyrics, error) {
 		if !s.LyricsOnline() {
-			e = fmt.Errorf("Activa la búsqueda en Ajustes de letras")
-		} else {
-			l, e = s.SearchLyricsAgain(id)
+			return ui.Lyrics{}, fmt.Errorf("Activa la búsqueda en Ajustes de letras")
 		}
-		select {
-		case u.Lyrics.Results <- ui.LyricResult{ID: id, Generation: gen, Lyrics: l, Err: e, Saved: false}:
-		case <-u.Stop:
-		}
-		return nil
+		return s.SearchLyricsAgain(id)
 	})
 	if sent {
 		u.Lyrics.Loaded = false

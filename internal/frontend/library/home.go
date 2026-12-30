@@ -163,7 +163,7 @@ func homeTopRanking(u *ui.State, g ui.Context, w int, p ui.PlaybackState, tracks
 				u.Caption(g, q.Artist.Min.X, q.Artist.Min.Y, q.Artist.Dx(), q.Artist.Dy(), t.Artist, ui.Muted)
 				u.PlaybackAlignedText(g, q.Duration.Min.X, q.Duration.Min.Y, q.Duration.Dx(), q.Duration.Dy(), ui.Clock(t.DurationSeconds), ui.TextStyle{Size: ui.TypeCaption, Color: ui.Muted, Align: text.End})
 				if hit {
-					commands.PlayMix(u, append(append([]ui.Song(nil), tracks[i:]...), tracks[:i]...))
+					commands.PlayMix(u, append(append([]ui.Song(nil), tracks[i:]...), tracks[:i]...), false)
 				}
 			})
 			if i+1 < n {
@@ -260,11 +260,7 @@ func homeMixes(u *ui.State, g ui.Context, w int, m *collection.Overview) int {
 		u.Text(g, c.Title.Min.X, c.Title.Min.Y, c.Title.Dx(), c.Title.Dy(), e.title, ui.TextStyle{Size: ui.TypeTitle, Bold: true})
 		u.Caption(g, c.Subtitle.Min.X, c.Subtitle.Min.Y, c.Subtitle.Dx(), c.Subtitle.Dy(), e.sub, ui.Muted)
 		if u.Button(g, e.id, r.Min.X, r.Min.Y, r.Dx(), r.Dy(), nil, "", ui.Ink{}, e.title) {
-			if e.id == "allmix" {
-				commands.ShuffleLibrary(u, e.tracks)
-			} else {
-				commands.PlayMix(u, e.tracks)
-			}
+			commands.PlayMix(u, e.tracks, e.id == "allmix")
 		}
 	}
 	return geo.Height

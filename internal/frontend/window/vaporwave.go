@@ -9,7 +9,6 @@ import (
 	"musica-nativa/internal/frontend/commands"
 	icons "musica-nativa/internal/frontend/lucideicons"
 	"musica-nativa/internal/frontend/palette"
-	playerview "musica-nativa/internal/frontend/player"
 	"musica-nativa/internal/frontend/scenes"
 	vaporwavegio "musica-nativa/internal/frontend/themes/vaporwave"
 	"musica-nativa/internal/frontend/ui"
@@ -23,15 +22,9 @@ func drawVaporwaveShell(u *ui.State, g ui.Context, w, h int) ui.PlaybackState {
 	drawVaporwaveHeader(u, g, q.Header, !q.Detail.Empty())
 	drawVaporwaveNav(u, g, q.Nav)
 	ui.Area(g, q.Body.Min.X, q.Body.Min.Y, q.Body.Dx(), q.Body.Dy(), func(g ui.Context) {
-		drawNativeContent(u, g, q.Content.Min.X, q.Content.Dx(), q.Content.Max.Y, p, cur)
-		if !q.Detail.Empty() {
-			playerview.DrawNowPlaying(u, g, q.Detail, p, cur)
-		} else {
-			u.NowPlayingMenuTrack = ""
-		}
+		drawMainPanels(u, g, q.Content, q.Detail, p, cur)
 	})
-	playerview.DrawFloating(u, g, w, q.Player.Min.Y, p, cur)
-	playerview.DrawBar(u, g, w, q.Player.Min.Y, p, cur)
+	drawPlayerLayers(u, g, q.Player, p, cur)
 	return p
 }
 

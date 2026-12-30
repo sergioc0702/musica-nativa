@@ -2,15 +2,8 @@ package audio
 
 import (
 	"context"
-	"fmt"
-	"os"
-	"path/filepath"
-	"strings"
 
 	"github.com/gopxl/beep"
-	"github.com/gopxl/beep/flac"
-	"github.com/gopxl/beep/mp3"
-	"github.com/gopxl/beep/wav"
 )
 
 // wakeDecoderLocked coalesces notifications from PCM consumption and resume.
@@ -42,30 +35,6 @@ func (p *AudioPlayer) awaitPlayback(ctx context.Context, generation uint64, wake
 		case <-wake:
 		}
 	}
-}
-
-func openAudio(path string) (beep.StreamSeekCloser, beep.Format, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, beep.Format{}, fmt.Errorf("no se puede abrir el archivo: %w", err)
-	}
-	var stream beep.StreamSeekCloser
-	var format beep.Format
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".mp3":
-		stream, format, err = mp3.Decode(file)
-	case ".wav":
-		stream, format, err = wav.Decode(file)
-	case ".flac":
-		stream, format, err = flac.Decode(file)
-	default:
-		err = fmt.Errorf("formato no compatible. Usa MP3, WAV o FLAC")
-	}
-	if err != nil {
-		_ = file.Close()
-		return nil, beep.Format{}, fmt.Errorf("no se pudo decodificar la canción: %w", err)
-	}
-	return stream, format, nil
 }
 
 func audioDurationMs(samples int, sampleRate beep.SampleRate) int64 {

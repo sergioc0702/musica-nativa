@@ -53,11 +53,7 @@ func (s *LibraryService) Close() error {
 
 func (s *LibraryService) AppState() (contract.AppState, error) {
 	ctx := context.Background()
-	tracks, err := s.store.Tracks(ctx, "")
-	if err != nil {
-		return contract.AppState{}, err
-	}
-	folders, err := s.store.Folders(ctx)
+	tracks, folders, err := s.store.TracksAndFolders(ctx)
 	if err != nil {
 		return contract.AppState{}, err
 	}

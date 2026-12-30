@@ -21,8 +21,8 @@ func OpenGroup(u *ui.State, g collection.Group, album bool) {
 	u.Navigate("Grupo")
 }
 
-func ChangeLibrary(u *ui.State, action session.Command) {
-	u.Send(func(s ui.Service) error {
+func ChangeLibrary(u *ui.State, action session.Command) bool {
+	return u.Send(func(s ui.Service) error {
 		if err := action(s); err != nil {
 			return err
 		}

@@ -6,9 +6,15 @@ import (
 	"musica-nativa/internal/domain/library"
 )
 
+const removeUnusedArtworkSQL = `DELETE FROM artwork
+		WHERE id NOT IN (SELECT cover_id FROM tracks WHERE cover_id<>'')
+		AND id NOT IN (SELECT background_image_id FROM themes WHERE background_image_id<>'')`
+
+const insertArtworkSQL = `INSERT OR IGNORE INTO artwork(id,mime,data) VALUES(?,?,?)`
+
 // SaveArtwork guarda una imagen una sola vez; repetir el mismo ID no la reemplaza.
 func (s *Store) SaveArtwork(ctx context.Context, art library.Artwork) error {
-	_, err := s.db.ExecContext(ctx, `INSERT OR IGNORE INTO artwork(id,mime,data) VALUES(?,?,?)`, art.ID, art.MIME, art.Data)
+	_, err := s.db.ExecContext(ctx, insertArtworkSQL, art.ID, art.MIME, art.Data)
 	return err
 }
 
@@ -21,8 +27,6 @@ func (s *Store) Artwork(ctx context.Context, id string) (library.Artwork, error)
 
 // RemoveUnusedArtwork elimina imágenes que no estén referenciadas por canciones ni temas.
 func (s *Store) RemoveUnusedArtwork(ctx context.Context) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM artwork
-		WHERE id NOT IN (SELECT cover_id FROM tracks WHERE cover_id<>'')
-		AND id NOT IN (SELECT background_image_id FROM themes WHERE background_image_id<>'')`)
+	_, err := s.db.ExecContext(ctx, removeUnusedArtworkSQL)
 	return err
 }

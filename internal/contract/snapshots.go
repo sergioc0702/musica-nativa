@@ -37,15 +37,3 @@ type LyricsBatchProgress struct {
 	Errors    int    `json:"errors"`
 	Message   string `json:"message,omitempty"`
 }
-
-// ThemeSaveResult is the theme as saved and the updated list of themes.
-type ThemeSaveResult struct {
-	Theme  themes.Theme   `json:"theme"`
-	Themes []themes.Theme `json:"themes"`
-}
-
-// ThemeDeleteResult is the list of themes left and the theme now active.
-type ThemeDeleteResult struct {
-	Themes      []themes.Theme `json:"themes"`
-	ActiveTheme string         `json:"activeTheme"`
-}

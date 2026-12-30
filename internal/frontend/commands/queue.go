@@ -1,10 +1,18 @@
 package commands
 
 import (
-	"strings"
-
+	"musica-nativa/internal/frontend/session"
 	"musica-nativa/internal/frontend/ui"
 )
+
+// ChangeQueue requests a fresh queue snapshot only for accepted commands.
+func ChangeQueue(u *ui.State, job session.Command) bool {
+	if !u.Send(job) {
+		return false
+	}
+	u.QueueDirty = true
+	return true
+}
 
 func TrackIDs(rows []ui.Song) []string {
 	out := make([]string, 0, len(rows))
@@ -20,8 +28,9 @@ func QueueEdit(u *ui.State, action string) {
 		return
 	}
 	ids, row := TrackIDs(u.Rows), u.Selected
-	u.Send(func(s ui.Service) error { return s.EditQueue(ids, row, action) })
-	u.QueueDirty = true
+	if !ChangeQueue(u, func(s ui.Service) error { return s.EditQueue(ids, row, action) }) {
+		return
+	}
 	if action == "up" && row > 0 {
 		u.Selected = row - 1
 	}
@@ -48,13 +57,5 @@ func PlayQueueSnapshot(u *ui.State, rows []ui.Song, i int) {
 	}
 	id := rows[i].ID
 	expected := TrackIDs(rows)
-	u.Send(func(s ui.Service) error { return s.PlayQueueSnapshot(expected, i, id) })
-	u.QueueDirty = true
-}
-
-func clearFilterForQueue(u *ui.State) {
-	if strings.TrimSpace(u.Search.Text()) != "" {
-		u.Search.SetText("")
-		u.Filter()
-	}
+	ChangeQueue(u, func(s ui.Service) error { return s.PlayQueueSnapshot(expected, i, id) })
 }

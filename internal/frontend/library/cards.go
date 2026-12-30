@@ -103,7 +103,7 @@ func drawNativeGroupTileLayout(u *ui.State, g ui.Context, x, y, w int, group col
 		}
 	}
 	if u.Button(g, id+":play", p.Min.X, p.Min.Y, p.Dx(), p.Dy(), icons.PlayFilled, "", fill, "Reproducir "+group.Name) {
-		commands.PlayMix(u, group.Tracks)
+		commands.PlayMix(u, group.Tracks, false)
 	}
 	// The play control has its own hit area. It may receive the first hover
 	// event after the containing card, so request one frame only on change.

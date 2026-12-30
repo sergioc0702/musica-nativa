@@ -3,7 +3,6 @@ package session
 
 import (
 	"context"
-	"fmt"
 	"sync"
 	"sync/atomic"
 
@@ -98,11 +97,13 @@ func (b *Bridge) serve() {
 	}
 }
 
-func (b *Bridge) Send(c Command) {
+// TrySend never blocks a frame. A rejected command cannot produce a result.
+func (b *Bridge) TrySend(c Command) bool {
 	select {
 	case b.Jobs <- c:
+		return true
 	default:
-		b.report(fmt.Errorf("Espera un momento"))
+		return false
 	}
 }
 

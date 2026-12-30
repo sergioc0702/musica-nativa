@@ -23,6 +23,8 @@ flowchart TD
     P --> A[audio · WASAPI]
     P --> Q[queue · orden y posición]
     L --> F[scanner · archivos y etiquetas]
+    A --> AF[audiofile · MP3, WAV y FLAC]
+    F --> AF
     L --> S[storage · SQLite]
     P --> S
     E --> S
@@ -43,8 +45,8 @@ Las flechas muestran las principales dependencias. Los archivos de entrada conec
 
 1. [main.go](../main.go) gestiona las opciones especiales y el bloqueo de perfil. Entrega a `frontend.Run` una función para abrir la sesión y un cliente de actualizaciones.
 2. [session/bridge.go](../internal/frontend/session/bridge.go) abre la sesión en segundo plano. [OpenProfile](../internal/backend/profile.go) localiza la base de datos y construye el servicio. [Start](../internal/backend/service.go) restaura preferencias, arranca el escaneo y activa los servicios de audio y controles multimedia.
-3. `AppState` contiene una vista inicial del catálogo. Si falla la apertura, [window/frame.go](../internal/frontend/window/frame.go) presenta el error. Si funciona, [window/events.go](../internal/frontend/window/events.go) actualiza los controles de la ventana.
-4. El puente serializa las órdenes y las lecturas completas del catálogo. `ScanChanged` y `HistoryChanged` conservan el resultado más reciente. `DevicesChanged` solicita una nueva lectura y `PlaybackChanged` pide otro cuadro. El trabajador de carátulas decodifica cada original una vez por lote y entrega las miniaturas al frontend.
+3. `AppState` contiene una vista inicial del catálogo. [TracksAndFolders](../internal/backend/storage/store_catalog.go) devuelve las pistas y las mismas carpetas que usó para filtrarlas. Si falla la apertura, [window/frame.go](../internal/frontend/window/frame.go) presenta el error. Si funciona, [window/events.go](../internal/frontend/window/events.go) actualiza los controles de la ventana.
+4. El puente serializa las órdenes y las lecturas completas del catálogo. Si la cola está llena, [State.Send](../internal/frontend/ui/commands.go) devuelve `false` para que la vista conserve su estado. `ScanChanged` y `HistoryChanged` conservan el resultado más reciente. `DevicesChanged` solicita una nueva lectura y `PlaybackChanged` pide otro cuadro. El trabajador de carátulas decodifica cada original una vez por lote y entrega las miniaturas al frontend.
 5. Al cerrar se cancela el contexto, se espera al trabajador de carátulas y se cierra la sesión. El backend detiene los trabajos de letras, eventos y escaneo antes de liberar el reproductor y SQLite.
 
 ## Reproducción y biblioteca
@@ -59,7 +61,7 @@ El [escáner](../internal/backend/scanner/scan.go) recorre las carpetas y comuni
 
 ## Datos persistentes
 
-[storage](../internal/backend/storage/) concentra las consultas, migraciones y copias de perfil. Las etiquetas JSON y el esquema SQLite se conservan en esta reorganización.
+[storage](../internal/backend/storage/) concentra las consultas, migraciones y copias de perfil. Los cambios de tema se reflejan al recargar el estado de la aplicación. Guardar un tema devuelve la paleta guardada y eliminarlo solo informa de posibles errores. El esquema SQLite se conserva.
 
 | Tabla | Contenido |
 | --- | --- |

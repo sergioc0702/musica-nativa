@@ -9,7 +9,6 @@ import (
 
 type (
 	TrackPlays       = library.TrackPlays
-	ResumePoint      = library.ResumePoint
 	ListeningHistory = library.ListeningHistory
 )
 

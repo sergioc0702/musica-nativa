@@ -302,14 +302,6 @@ func (u *State) buttonLayout(g Context, id string, x, y, w, h int, data []byte, 
 	return hit
 }
 
-func (u *State) art(g Context, x, y, n int, t Song) {
-	u.artSize(g, x, y, n, t, 96)
-}
-
-func (u *State) artSize(g Context, x, y, n int, t Song, size int) {
-	u.ArtRounded(g, x, y, n, t, size, RadiusSM)
-}
-
 func (u *State) ArtRounded(g Context, x, y, n int, t Song, size, radius int) {
 	if n <= 0 {
 		return

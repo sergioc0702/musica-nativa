@@ -24,7 +24,7 @@ func ThemePalette(t themes.Theme) (background, surface, text, subtle, accent col
 }
 
 func RGB(v int) color.NRGBA {
-	return color.NRGBA{R: byte(v >> 16), G: byte(v >> 8), B: byte(v), A: 255}
+	return colorutil.RGB(v)
 }
 
 func ParseInk(s string, fallback color.NRGBA) color.NRGBA {

@@ -6,6 +6,7 @@ import (
 
 	"musica-nativa/internal/domain/collection"
 	"musica-nativa/internal/domain/themes/brutalista"
+	"musica-nativa/internal/domain/themes/family"
 	"musica-nativa/internal/domain/themes/mixtape"
 	"musica-nativa/internal/domain/themes/terminal"
 	"musica-nativa/internal/domain/themes/vaporwave"
@@ -72,7 +73,7 @@ func LibraryDuration(seconds int) string {
 
 func DesignName(id string) string {
 	switch id {
-	case "":
+	case designfamily.Standard:
 		return "Estándar"
 	case vaporwave.Design:
 		return "Vaporwave"
@@ -88,7 +89,7 @@ func DesignName(id string) string {
 }
 
 func PaletteName(t Theme) string {
-	if t.BuiltIn && t.Design != "" {
+	if t.BuiltIn && t.Design != designfamily.Standard {
 		return strings.TrimPrefix(t.Name, DesignName(t.Design)+" · ")
 	}
 	return t.Name

@@ -5,8 +5,10 @@ import (
 	"database/sql"
 )
 
+const setPreferenceSQL = `INSERT INTO preferences(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`
+
 func (s *Store) SetPreference(ctx context.Context, key, value string) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO preferences(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, value)
+	_, err := s.db.ExecContext(ctx, setPreferenceSQL, key, value)
 	return err
 }
 

@@ -97,7 +97,7 @@ type LyricEditor interface {
 type Appearance interface {
 	ApplyTheme(id string) error
 	ApplyDesign(design string) error
-	DeleteTheme(id string) (ThemeDeleteResult, error)
+	DeleteTheme(id string) error
 	SetAnimationsDisabled(disabled bool) error
 	PreviewBackground(path string) (image.Image, error)
 	SaveThemeDraft(theme themes.Theme, path string) (themes.Theme, error)

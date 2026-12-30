@@ -2,10 +2,8 @@ package terminalgio
 
 import (
 	_ "embed"
-	"sync"
 
 	"gioui.org/font"
-	"gioui.org/font/opentype"
 
 	standardgio "musica-nativa/internal/frontend/themes/standard"
 	"musica-nativa/internal/frontend/themes/visual"
@@ -20,17 +18,8 @@ var terminalBoldTTF []byte
 //go:embed fonts/LICENSE-JetBrainsMono.txt
 var nativeTerminalFontLicense string
 
-var nativeTerminalFaces = sync.OnceValue(func() []font.FontFace {
-	var faces []font.FontFace
-	for _, data := range [][]byte{terminalRegularTTF, terminalBoldTTF} {
-		f, err := opentype.ParseCollection(data)
-		if err != nil {
-			panic(err)
-		}
-		faces = append(faces, f...)
-	}
-	return append(faces, standardgio.Faces()...)
-})
+var nativeTerminalFaces = visual.LazyFaces(standardgio.Faces, terminalRegularTTF, terminalBoldTTF)
+
 var Identity = visual.NewIdentity("JetBrains Mono, Go", "JetBrains Mono, Go", font.Normal, font.Bold, font.Bold, nativeTerminalFaces, nativeTerminalGlyphs())
 
 func Licenses() string { return nativeTerminalFontLicense }

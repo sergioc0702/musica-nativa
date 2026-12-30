@@ -13,6 +13,7 @@ import (
 	"musica-nativa/internal/domain/library"
 	"musica-nativa/internal/domain/themes"
 	"musica-nativa/internal/domain/themes/catalog"
+	"musica-nativa/internal/domain/themes/family"
 )
 
 type Theme = themes.Theme
@@ -71,7 +72,7 @@ func (s *Store) SaveTheme(ctx context.Context, theme Theme) (Theme, error) {
 		return Theme{}, fmt.Errorf("los temas incluidos no se pueden sobrescribir")
 	}
 	if newImage != nil {
-		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO artwork(id,mime,data) VALUES(?,?,?)`, newImage.ID, newImage.MIME, newImage.Data); err != nil {
+		if _, err := tx.ExecContext(ctx, insertArtworkSQL, newImage.ID, newImage.MIME, newImage.Data); err != nil {
 			return Theme{}, err
 		}
 	} else if imageID != "" {
@@ -122,16 +123,18 @@ func (s *Store) DeleteTheme(ctx context.Context, id string) error {
 	if _, err := tx.ExecContext(ctx, `DELETE FROM themes WHERE id=?`, id); err != nil {
 		return err
 	}
-	fallback := "nocturno"
-	if design != "" && DefaultPalette(design) != "" {
+	// Standard themes historically fall back to Nocturno on deletion.
+	var fallback string
+	if design != designfamily.Standard {
 		fallback = DefaultPalette(design)
+	}
+	if fallback == "" {
+		fallback = "nocturno"
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE preferences SET value=? WHERE key IN ('activeTheme',?) AND value=?`, fallback, PaletteKey(design), id); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM artwork
-		WHERE id NOT IN (SELECT cover_id FROM tracks WHERE cover_id<>'')
-		AND id NOT IN (SELECT background_image_id FROM themes WHERE background_image_id<>'')`); err != nil {
+	if _, err := tx.ExecContext(ctx, removeUnusedArtworkSQL); err != nil {
 		return err
 	}
 	return tx.Commit()

@@ -8,11 +8,8 @@ import (
 	"strings"
 
 	"github.com/dhowden/tag"
-	"github.com/gopxl/beep"
-	"github.com/gopxl/beep/flac"
-	"github.com/gopxl/beep/mp3"
-	"github.com/gopxl/beep/wav"
 
+	"musica-nativa/internal/backend/audiofile"
 	"musica-nativa/internal/domain/library"
 )
 
@@ -74,28 +71,14 @@ func readTrack(path string, info os.FileInfo) (library.Track, *library.Artwork, 
 }
 
 func probeDuration(path string) int {
-	file, err := os.Open(path)
+	stream, format, err := audiofile.Open(path)
 	if err != nil {
 		return 0
 	}
-	defer file.Close()
-
-	var stream beep.StreamSeekCloser
-	var format beep.Format
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".mp3":
-		stream, format, err = mp3.Decode(file)
-	case ".wav":
-		stream, format, err = wav.Decode(file)
-	case ".flac":
-		stream, format, err = flac.Decode(file)
-	default:
-		return 0
-	}
-	if err != nil || stream == nil || format.SampleRate <= 0 {
-		return 0
-	}
 	defer stream.Close()
+	if format.SampleRate <= 0 {
+		return 0
+	}
 	seconds := stream.Len() / int(format.SampleRate)
 	if stream.Len()%int(format.SampleRate) > 0 {
 		seconds++

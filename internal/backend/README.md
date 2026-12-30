@@ -7,7 +7,8 @@
 | Carpeta | Responsabilidad |
 | --- | --- |
 | [catalog](catalog/) | Carpetas, listas, carátulas y [coordinación del escaneo](catalog/controller.go). |
-| [scanner](scanner/) | Recorrido del disco, formatos admitidos y lectura de metadatos. |
+| [scanner](scanner/) | Recorrido del disco y lectura de metadatos. |
+| [audiofile](audiofile/) | Detección de formatos y apertura de MP3, WAV y FLAC para el escáner y el reproductor. |
 | [playback](playback/) | [Selección](playback/selection.go), controles, sincronización de la cola, historial, preferencias y controles multimedia de Windows. |
 | [audio](audio/) | Decodificación, búfer PCM, ecualización y salida WASAPI. |
 | [queue](queue/) | Orden de pistas, cursor, repeticiones y modo aleatorio. |

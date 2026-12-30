@@ -120,6 +120,16 @@ func DrawVaporwaveMark(u *ui.State, g ui.Context, x, y, n int) {
 	}
 }
 
+// The live vector scene and the cached raster use the same Bézier curves.
+var vaporwavePalmLeaves = [6][6]image.Point{
+	{{-8, -5}, {-37, -5}, {-55, 16}, {-33, 7}, {-18, 15}, {2, 20}},
+	{{0, -12}, {-16, -23}, {-28, -18}, {-16, -9}, {-8, 7}, {2, 20}},
+	{{17, -12}, {41, -6}, {58, 12}, {38, 4}, {21, 10}, {2, 20}},
+	{{25, 9}, {43, 24}, {55, 44}, {36, 27}, {19, 23}, {2, 20}},
+	{{-19, 14}, {-42, 29}, {-48, 53}, {-31, 36}, {-12, 25}, {2, 20}},
+	{{10, -16}, {27, -23}, {34, -15}, {19, -8}, {14, 8}, {2, 20}},
+}
+
 func vaporwavePalm(g ui.Context, x, y, h int, c ui.Ink) {
 	if h < 18 {
 		return
@@ -127,18 +137,9 @@ func vaporwavePalm(g ui.Context, x, y, h int, c ui.Ink) {
 	p := func(a, b int) image.Point { return image.Pt(x+a*h/100, y+b*h/100) }
 	q := func(a, b int) f32.Point { v := p(a, b); return f32.Pt(float32(ui.Px(g, v.X)), float32(ui.Px(g, v.Y))) }
 	vaporwavePolygon(g, c, p(-3, 100), p(-5, 58), p(0, 18), p(5, 18), p(2, 59), p(4, 100))
-	// Curved leaves are small fixed native Bezier outlines, not raster assets.
 	var path clip.Path
 	path.Begin(g.Ops)
-	leaves := [6][6]image.Point{
-		{{-8, -5}, {-37, -5}, {-55, 16}, {-33, 7}, {-18, 15}, {2, 20}},
-		{{0, -12}, {-16, -23}, {-28, -18}, {-16, -9}, {-8, 7}, {2, 20}},
-		{{17, -12}, {41, -6}, {58, 12}, {38, 4}, {21, 10}, {2, 20}},
-		{{25, 9}, {43, 24}, {55, 44}, {36, 27}, {19, 23}, {2, 20}},
-		{{-19, 14}, {-42, 29}, {-48, 53}, {-31, 36}, {-12, 25}, {2, 20}},
-		{{10, -16}, {27, -23}, {34, -15}, {19, -8}, {14, 8}, {2, 20}},
-	}
-	for _, l := range leaves {
+	for _, l := range vaporwavePalmLeaves {
 		path.MoveTo(q(2, 20))
 		path.CubeTo(q(l[0].X, l[0].Y), q(l[1].X, l[1].Y), q(l[2].X, l[2].Y))
 		path.CubeTo(q(l[3].X, l[3].Y), q(l[4].X, l[4].Y), q(l[5].X, l[5].Y))
@@ -301,7 +302,7 @@ func DrawVaporwaveGroupTile(u *ui.State, g ui.Context, x, y, w int, group collec
 	if hover {
 		p := d.Play.Add(image.Pt(x, y))
 		if u.Button(g, id+":play", p.Min.X, p.Min.Y, p.Dx(), p.Dy(), icons.PlayFilled, "", ui.Coral, "Reproducir "+group.Name) {
-			commands.PlayMix(u, group.Tracks)
+			commands.PlayMix(u, group.Tracks, false)
 		}
 	}
 	if hover != u.ShelfPlayEmphasized(g, id) {

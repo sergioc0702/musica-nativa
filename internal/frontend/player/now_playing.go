@@ -199,8 +199,7 @@ func nowPlayingContextActions(u *ui.State, g ui.Context, r image.Rectangle, t ui
 		{"heart", "Favorito", favoriteIcon, func() { commands.ToggleFavorite(u, t.ID) }},
 		{"addqueue", "Añadir a cola", icons.ListMusic, func() {
 			id := t.ID
-			u.Send(func(s ui.Service) error { return s.AddToQueue(id) })
-			u.QueueDirty = true
+			commands.ChangeQueue(u, func(s ui.Service) error { return s.AddToQueue(id) })
 		}},
 		{"addtoplaylist", "Añadir a playlist", icons.ListPlus, func() { u.Playlists.PendingTrack = t.ID; u.Navigate("Playlists") }},
 	}

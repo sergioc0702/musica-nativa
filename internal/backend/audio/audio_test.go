@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"musica-nativa/internal/backend/audiofile"
 	"musica-nativa/internal/testsupport"
 )
 
@@ -13,7 +14,7 @@ func TestOpenAudioStreamsWaveAndReportsSampleRate(t *testing.T) {
 	if err := writeTestWAV(path, 8000, 8000); err != nil {
 		t.Fatal(err)
 	}
-	stream, format, err := openAudio(path)
+	stream, format, err := audiofile.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +35,7 @@ func TestOpenAudioStreamsWaveAndReportsSampleRate(t *testing.T) {
 func TestOpenAudioDecodesMP3AndFLAC(t *testing.T) {
 	for _, name := range []string{"sample.mp3", "sample.flac"} {
 		t.Run(name, func(t *testing.T) {
-			stream, format, err := openAudio(filepath.Join("testdata", "audio", name))
+			stream, format, err := audiofile.Open(filepath.Join("testdata", "audio", name))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -56,7 +57,7 @@ func TestAudioDurationDoesNotShrinkAfterSeek(t *testing.T) {
 	if err := writeTestWAV(path, 8000, 8000); err != nil {
 		t.Fatal(err)
 	}
-	stream, format, err := openAudio(path)
+	stream, format, err := audiofile.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +99,7 @@ func TestOpenAudioRejectsUnsupportedFormat(t *testing.T) {
 	if err := os.WriteFile(path, []byte("audio"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := openAudio(path); err == nil {
+	if _, _, err := audiofile.Open(path); err == nil {
 		t.Fatal("expected unsupported-format error")
 	}
 }

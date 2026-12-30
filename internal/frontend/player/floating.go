@@ -57,13 +57,12 @@ func DrawFloating(u *ui.State, g ui.Context, w, h int, p ui.PlaybackState, cur u
 		ui.Icon(g, q.Icon.Min.X, q.Icon.Min.Y, q.Icon.Dx(), glyphs[i], ui.Coral)
 		u.Text(g, q.Title.Min.X, q.Title.Min.Y, q.Title.Dx(), q.Title.Dy(), ui.FloatTitles[i], ui.TextStyle{Size: ui.TypeTitle, Bold: true})
 		if u.Button(g, fmt.Sprintf("float-full-%d", i), q.Expand.Min.X, q.Expand.Min.Y, q.Expand.Dx(), q.Expand.Dy(), icons.ExternalLink, "Ampliar", ui.Ink{}, "Abrir vista de "+ui.FloatTitles[i]) {
-			f.Open = false
-			if i == ui.FloatLyrics {
-				if cur.ID != "" {
-					lyricsview.OpenLyrics(u, cur.ID)
-				}
-			} else {
+			if i != ui.FloatLyrics {
 				u.Navigate(ui.FloatTitles[i])
+			} else if cur.ID != "" {
+				lyricsview.OpenLyrics(u, cur.ID)
+			} else {
+				f.Open = false
 			}
 		}
 		if u.Button(g, fmt.Sprintf("float-close-%d", i), q.Close.Min.X, q.Close.Min.Y, q.Close.Dx(), q.Close.Dy(), icons.X, "", ui.Ink{}, "Cerrar panel") {
@@ -96,20 +95,18 @@ func floatLyrics(u *ui.State, g ui.Context, x, y, w, h int, p ui.PlaybackState, 
 	if f.LyricID != t.ID {
 		id := t.ID
 		// Enqueue only once per track; retry if the command queue was full.
-		select {
-		case u.Jobs <- func(s ui.Service) error {
+		if u.TrySend(func(s ui.Service) error {
 			l, err := s.LocalLyrics(id)
 			select {
 			case u.Lyrics.FloatResults <- ui.FloatLyricsResult{ID: id, Lyrics: l, Err: err}:
 			case <-u.Stop:
 			}
 			return nil
-		}:
+		}) {
 			f.LyricID = id
 			f.LyricLoaded = false
 			f.LyricActive = -1
 			f.List.ScrollTo(0)
-		default:
 		}
 	}
 	// Compact track context; the window heading already says Letras.

@@ -17,7 +17,7 @@
 
 1. Declara la operación en la interfaz más específica y utiliza tipos de [domain](../domain/README.md) cuando ya existan.
 2. Implementa la operación en el backend y comprueba sus efectos con una prueba local.
-3. En el frontend, envía las operaciones que requieren trabajo de fondo mediante `Bridge.Send`. Aplica el resultado al estado visual durante el procesamiento de eventos.
+3. En el frontend, envía las operaciones que requieren trabajo de fondo mediante [State.Send](../frontend/ui/commands.go). Si devuelve `false`, conserva la vista actual. Si acepta la orden, aplica el resultado al estado visual durante el procesamiento de eventos.
 4. Ejecuta `go test ./internal/architecture ./internal/backend/... ./internal/frontend/...`.
 
 `Session` incluye `Start` y `Close`. Los manejadores reciben solo `Service`, así que un botón no tiene acceso al cierre ni al almacén. El compilador comprueba la compatibilidad de ambas implementaciones. [Las pruebas del puente](../frontend/session/bridge_test.go) muestran cómo simular una sesión.

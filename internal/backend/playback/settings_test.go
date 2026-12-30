@@ -3,22 +3,11 @@ package playback
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"testing"
 
 	"musica-nativa/internal/backend/internal/testkit"
 )
-
-func slicesEqual(a, b []float64) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
-}
 
 func TestEqualizerSettingsAreRemembered(t *testing.T) {
 	store := testkit.OpenStore(t)
@@ -29,7 +18,7 @@ func TestEqualizerSettingsAreRemembered(t *testing.T) {
 	reopened := New(store, newTestPlayer(&fakeOutputs{}))
 	reopened.loadEqualizer(context.Background())
 
-	if state := reopened.player.State(); !state.EqualizerOn || !slicesEqual(state.Equalizer, bands) {
+	if state := reopened.player.State(); !state.EqualizerOn || !slices.Equal(state.Equalizer, bands) {
 		t.Fatalf("after reopening: on=%v bands=%v; want on with %v", state.EqualizerOn, state.Equalizer, bands)
 	}
 }
@@ -53,7 +42,7 @@ func TestThreeBandSettingsMoveToTenBandsOnStartup(t *testing.T) {
 	}
 	raw, _ := store.Preference(ctx, "equalizerBands", "")
 	var saved []float64
-	if err := json.Unmarshal([]byte(raw), &saved); err != nil || !slicesEqual(saved, state.Equalizer) {
+	if err := json.Unmarshal([]byte(raw), &saved); err != nil || !slices.Equal(saved, state.Equalizer) {
 		t.Fatalf("saved bands = %s; want the ten converted bands %v", raw, state.Equalizer)
 	}
 }

@@ -229,7 +229,7 @@ func DrawMixtapeRack(u *ui.State, g ui.Context, w int, title string, items []col
 			commands.OpenGroup(u, a, true)
 		}
 		if u.Button(g, "mixtape:rack:play:"+a.Key, x+width-33, y+66, 26, 24, icons.PlayFilled, "", ui.Ink{}, "Reproducir "+a.Name) {
-			commands.PlayMix(u, a.Tracks)
+			commands.PlayMix(u, a.Tracks, false)
 		}
 	}
 	return 141
@@ -249,7 +249,7 @@ func DrawMixtapeGroupTile(u *ui.State, g ui.Context, x, y, w int, group collecti
 	}
 	p := d.Play.Add(image.Pt(x, y))
 	if u.Button(g, id+":play", p.Min.X, p.Min.Y, p.Dx(), p.Dy(), icons.PlayFilled, "", c.Key, "Reproducir "+group.Name) {
-		commands.PlayMix(u, group.Tracks)
+		commands.PlayMix(u, group.Tracks, false)
 	}
 }
 

@@ -8,10 +8,6 @@ import (
 	"musica-nativa/internal/domain/library"
 )
 
-func (s *Catalog) SearchTracks(query string) ([]library.Track, error) {
-	return s.store.Tracks(context.Background(), query)
-}
-
 func (s *Catalog) GetPlaylistTracks(playlistID string) ([]library.Track, error) {
 	return s.store.PlaylistTracks(context.Background(), playlistID)
 }

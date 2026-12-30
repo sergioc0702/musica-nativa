@@ -1,6 +1,7 @@
 # Local task files and builds
 .task/
 bin/
+/build/appicon.png
 
 # Local configuration and secrets
 .env

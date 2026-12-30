@@ -71,9 +71,10 @@ func ApplyDesign(u *ui.State, id string) {
 	if u.ActiveTheme().Design == id {
 		return
 	}
-	u.ThemeUI.DeleteID = ""
-	commands.ChangeLibrary(u, func(s ui.Service) error { return s.ApplyDesign(id) })
-	u.Message = "Aplicando diseño..."
+	if commands.ChangeLibrary(u, func(s ui.Service) error { return s.ApplyDesign(id) }) {
+		u.ThemeUI.DeleteID = ""
+		u.Message = "Aplicando diseño..."
+	}
 }
 
 func DesignPanel(u *ui.State, g ui.Context, x, y, w, h int) {
